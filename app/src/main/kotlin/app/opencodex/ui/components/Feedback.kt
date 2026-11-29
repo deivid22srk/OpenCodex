@@ -66,6 +66,7 @@ fun SkeletonBar(
     width: Dp,
     height: Dp = 12.dp,
     modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(OCRadius.sm),
     reducedMotion: Boolean = rememberReducedMotion(),
 ) {
     val c = OCColors.current
@@ -88,7 +89,7 @@ fun SkeletonBar(
         modifier
             .width(width)
             .height(height)
-            .clip(RoundedCornerShape(OCRadius.sm))
+            .clip(shape)
             .background(c.surfaceHigh)
             .graphicsLayer { alpha = glow },
     )

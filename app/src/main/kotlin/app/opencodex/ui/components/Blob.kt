@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.opencodex.ui.theme.OC
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.rememberReducedMotion
 
@@ -131,17 +130,18 @@ private fun DrawScope.drawMascot(color: Color, theme: app.opencodex.ui.theme.OCC
 /** Low-poly desert floor reproduced from the marketing screenshots. */
 @Composable
 fun DesertBackdrop(modifier: Modifier = Modifier) {
+    val c = OCColors.current
     val triangles = listOf(
-        Triple(Triple(0.00f, 0.42f, OC.Sand0), Triple(0.18f, 0.30f, OC.Sand1), Triple(0.32f, 0.52f, OC.Sand2)),
-        Triple(Triple(0.18f, 0.30f, OC.Sand1), Triple(0.46f, 0.44f, OC.Sand3), Triple(0.32f, 0.52f, OC.Sand2)),
-        Triple(Triple(0.46f, 0.44f, OC.Sand3), Triple(0.72f, 0.26f, OC.Sand1), Triple(0.60f, 0.55f, OC.Sand2)),
-        Triple(Triple(0.72f, 0.26f, OC.Sand1), Triple(1.00f, 0.40f, OC.Sand0), Triple(0.60f, 0.55f, OC.Sand2)),
-        Triple(Triple(0.00f, 0.42f, OC.Sand0), Triple(0.32f, 0.52f, OC.Sand2), Triple(0.10f, 0.72f, OC.Sand1)),
-        Triple(Triple(0.32f, 0.52f, OC.Sand2), Triple(0.60f, 0.55f, OC.Sand2), Triple(0.44f, 0.80f, OC.Sand3)),
-        Triple(Triple(0.60f, 0.55f, OC.Sand2), Triple(1.00f, 0.40f, OC.Sand0), Triple(0.90f, 0.78f, OC.Sand1)),
-        Triple(Triple(0.10f, 0.72f, OC.Sand1), Triple(0.44f, 0.80f, OC.Sand3), Triple(0.00f, 1.00f, OC.Sand0)),
-        Triple(Triple(0.44f, 0.80f, OC.Sand3), Triple(0.90f, 0.78f, OC.Sand1), Triple(0.58f, 1.00f, OC.Sand2)),
-        Triple(Triple(0.90f, 0.78f, OC.Sand1), Triple(1.00f, 1.00f, OC.Sand0), Triple(0.58f, 1.00f, OC.Sand2)),
+        Triple(Triple(0.00f, 0.42f, c.sand0), Triple(0.18f, 0.30f, c.sand1), Triple(0.32f, 0.52f, c.sand2)),
+        Triple(Triple(0.18f, 0.30f, c.sand1), Triple(0.46f, 0.44f, c.sand3), Triple(0.32f, 0.52f, c.sand2)),
+        Triple(Triple(0.46f, 0.44f, c.sand3), Triple(0.72f, 0.26f, c.sand1), Triple(0.60f, 0.55f, c.sand2)),
+        Triple(Triple(0.72f, 0.26f, c.sand1), Triple(1.00f, 0.40f, c.sand0), Triple(0.60f, 0.55f, c.sand2)),
+        Triple(Triple(0.00f, 0.42f, c.sand0), Triple(0.32f, 0.52f, c.sand2), Triple(0.10f, 0.72f, c.sand1)),
+        Triple(Triple(0.32f, 0.52f, c.sand2), Triple(0.60f, 0.55f, c.sand2), Triple(0.44f, 0.80f, c.sand3)),
+        Triple(Triple(0.60f, 0.55f, c.sand2), Triple(1.00f, 0.40f, c.sand0), Triple(0.90f, 0.78f, c.sand1)),
+        Triple(Triple(0.10f, 0.72f, c.sand1), Triple(0.44f, 0.80f, c.sand3), Triple(0.00f, 1.00f, c.sand0)),
+        Triple(Triple(0.44f, 0.80f, c.sand3), Triple(0.90f, 0.78f, c.sand1), Triple(0.58f, 1.00f, c.sand2)),
+        Triple(Triple(0.90f, 0.78f, c.sand1), Triple(1.00f, 1.00f, c.sand0), Triple(0.58f, 1.00f, c.sand2)),
     )
     Canvas(modifier.fillMaxWidth().height(220.dp)) {
         triangles.forEach { (a, b, c) ->

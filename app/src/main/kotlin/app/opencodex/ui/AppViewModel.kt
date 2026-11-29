@@ -71,6 +71,24 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val _threads = MutableStateFlow<List<ThreadSummary>>(emptyList())
     val threads: StateFlow<List<ThreadSummary>> = _threads.asStateFlow()
 
+    /** Primeira carga da lista de conversas (skeleton) e erro recuperável. */
+    private val _threadsLoading = MutableStateFlow(false)
+    val threadsLoading: StateFlow<Boolean> = _threadsLoading.asStateFlow()
+    private val _threadsError = MutableStateFlow<String?>(null)
+    val threadsError: StateFlow<String?> = _threadsError.asStateFlow()
+
+    /** Carga do histórico de uma conversa (skeleton) e erro com "tentar de novo". */
+    private val _chatLoading = MutableStateFlow(false)
+    val chatLoading: StateFlow<Boolean> = _chatLoading.asStateFlow()
+    private val _chatError = MutableStateFlow<String?>(null)
+    val chatError: StateFlow<String?> = _chatError.asStateFlow()
+
+    /** Preferência de aparência: system | light | dark, e Material You opcional. */
+    private val _themeMode = MutableStateFlow(prefs.themeMode)
+    val themeMode: StateFlow<String> = _themeMode.asStateFlow()
+    private val _dynamicColor = MutableStateFlow(prefs.dynamicColor)
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+
     private val _files = MutableStateFlow<List<String>>(emptyList())
     val files: StateFlow<List<String>> = _files.asStateFlow()
 
@@ -281,16 +299,43 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun refreshThreads() {
         viewModelScope.launch {
-            if (!ensureConnected()) return@launch
+            _threadsLoading.value = true
+            _threadsError.value = null
+            if (!ensureConnected()) {
+                _threadsLoading.value = false
+                _threadsError.value = appContext.getString(R.string.oc_home_load_error)
+                return@launch
+            }
             container.codex.listThreads()
-                .onSuccess { _threads.value = it }
+                .onSuccess {
+                    _threads.value = it
+                    _threadsError.value = null
+                }
                 .onFailure {
-                    _toast.value = appContext.getString(
+                    _threadsError.value = appContext.getString(
                         R.string.oc_toast_list_threads_failed,
                         it.message.orEmpty(),
                     )
                 }
+            _threadsLoading.value = false
         }
+    }
+
+    /** Ação "Tentar novamente" da Home: limpa o erro e recarrega. */
+    fun retryThreads() {
+        _threadsError.value = null
+        refreshThreads()
+    }
+
+    fun setThemeMode(mode: String) {
+        if (mode !in setOf(THEME_SYSTEM, THEME_LIGHT, THEME_DARK)) return
+        prefs.themeMode = mode
+        _themeMode.value = mode
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        prefs.dynamicColor = enabled
+        _dynamicColor.value = enabled
     }
 
     fun codexInfo(): String = if (prefs.codexVersion == "local-import") {
@@ -409,21 +454,37 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         commandOutputs.clear()
         applyTurnEffects(turnMachine.selectThread(id))
         _screen.value = Screen.Agent(id)
+        _chatError.value = null
+        _chatLoading.value = true
         viewModelScope.launch {
-            if (!ensureConnected()) return@launch
+            if (!ensureConnected()) {
+                _chatLoading.value = false
+                _chatError.value = appContext.getString(R.string.oc_chat_load_error)
+                return@launch
+            }
             container.codex.resumeThread(id)
             container.codex.loadItems(id)
-                .onSuccess { items -> _messages.value = items.mapNotNull { item -> item.toMessage(id) } }
+                .onSuccess { items ->
+                    _messages.value = items.mapNotNull { item -> item.toMessage(id) }
+                    _chatError.value = null
+                }
                 .onFailure {
-                    _toast.value = appContext.getString(
+                    _chatError.value = appContext.getString(
                         R.string.oc_toast_load_thread_failed,
                         it.message.orEmpty(),
                     )
                 }
+            _chatLoading.value = false
         }
     }
 
-    fun newThread() {
+    /** Recarrega o histórico da conversa ativa sem sair da tela. */
+    fun retryChat() {
+        val id = activeThread ?: return
+        openThread(id)
+    }
+
+    fun newThread(firstMessage: String? = null) {
         _busy.value = true
         viewModelScope.launch {
             if (!ensureConnected()) { _busy.value = false; return@launch }
@@ -434,7 +495,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 _messages.value = emptyList()
                 commandOutputs.clear()
                 applyTurnEffects(turnMachine.selectThread(id))
+                _chatError.value = null
                 _screen.value = Screen.Agent(id)
+                if (!firstMessage.isNullOrBlank()) send(firstMessage)
             }.onFailure {
                 _toast.value = appContext.getString(
                     R.string.oc_toast_new_thread_failed,
@@ -744,6 +807,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     companion object {
         private const val TURN_TIMEOUT_MS = 180_000L
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
     }
 }
 

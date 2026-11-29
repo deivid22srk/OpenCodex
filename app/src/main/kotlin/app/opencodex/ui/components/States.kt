@@ -1,6 +1,7 @@
 package app.opencodex.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Pending
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -157,6 +160,66 @@ fun PendingApprovalBanner(onReview: () -> Unit, modifier: Modifier = Modifier) {
                 style = OCType.labelLarge,
                 color = c.purple,
             )
+        }
+    }
+}
+
+/**
+ * Banner de erro recuperável exibido sobre o conteúdo (chat, listas).
+ * Fundo `surfaceHigh` com borda de erro, ícone + mensagem em até 3 linhas e
+ * ação "Tentar novamente". Anunciado por TalkBack via `liveRegion` polite.
+ */
+@Composable
+fun ErrorBanner(
+    message: String,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
+) {
+    val c = OCColors.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceHigh)
+            .border(OCSize.divider, c.red.copy(alpha = 0.45f), RoundedCornerShape(OCRadius.md))
+            .padding(start = OCSpace.md, end = OCSpace.xs, top = OCSpace.sm, bottom = OCSpace.sm)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Default.ErrorOutline,
+            contentDescription = null,
+            tint = c.red,
+            modifier = Modifier.size(OCSize.iconInline),
+        )
+        Spacer(Modifier.width(OCSpace.sm))
+        Text(
+            message,
+            style = OCType.bodySmall,
+            color = c.text,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (onRetry != null) {
+            TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = OCSize.touch)) {
+                Text(
+                    stringResource(R.string.oc_state_retry),
+                    style = OCType.labelMedium,
+                    color = c.purple,
+                )
+            }
+        }
+        if (onDismiss != null) {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(OCSize.touch)) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.oc_action_dismiss),
+                    tint = c.textMuted,
+                    modifier = Modifier.size(OCSize.iconInline),
+                )
+            }
         }
     }
 }

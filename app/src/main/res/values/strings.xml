@@ -277,4 +277,112 @@
     <string name="oc_toast_login_result">Login: %s</string>
     <string name="oc_login_failed_generic">falhou</string>
     <string name="oc_toast_runtime_exited">Ambiente do Codex encerrado (código %d). Reabra a conversa para reconectar.</string>
+
+    <!-- Rodada 2: navegação principal -->
+    <string name="oc_tab_chats">Conversas</string>
+    <string name="oc_tab_files">Arquivos</string>
+    <string name="oc_tab_changes">Alterações</string>
+    <string name="oc_tab_settings">Ajustes</string>
+
+    <!-- Rodada 2: Home -->
+    <string name="oc_home_hero_title">O que vamos construir hoje?</string>
+    <string name="oc_home_hero_subtitle">Descreva a tarefa. O Codex lê o projeto, edita arquivos e roda os testes — sem terminal.</string>
+    <string name="oc_home_status_ready">Ambiente pronto</string>
+    <string name="oc_home_quick_label">Comece com</string>
+    <string name="oc_home_quick_explain">Entender o projeto</string>
+    <string name="oc_home_quick_explain_prompt">Explique a estrutura deste projeto e por onde eu devo começar.</string>
+    <string name="oc_home_quick_review">Revisar código</string>
+    <string name="oc_home_quick_review_prompt">Revise as alterações recentes e aponte bugs, riscos e melhorias.</string>
+    <string name="oc_home_quick_feature">Criar funcionalidade</string>
+    <string name="oc_home_quick_feature_prompt">Implemente uma funcionalidade nova neste projeto, com testes.</string>
+    <string name="oc_home_quick_tests">Escrever testes</string>
+    <string name="oc_home_quick_tests_prompt">Adicione testes para os pontos mais frágeis deste código.</string>
+    <string name="oc_home_results">Resultados</string>
+    <string name="oc_home_refresh">Atualizar</string>
+    <string name="oc_home_error_title">Não foi possível carregar as conversas</string>
+    <string name="oc_home_load_error">Verifique a conexão e se o ambiente do Codex está ativo.</string>
+    <string name="oc_cd_open_thread">Abrir conversa</string>
+
+    <!-- Rodada 2: Chat -->
+    <string name="oc_chat_status_ready">Pronto</string>
+    <string name="oc_chat_status_working">Trabalhando…</string>
+    <string name="oc_chat_menu_panel">Recursos do Codex</string>
+    <string name="oc_chat_menu_changes">Ver alterações</string>
+    <string name="oc_chat_menu_files">Arquivos do workspace</string>
+    <string name="oc_chat_menu_copy">Copiar conversa</string>
+    <string name="oc_chat_scroll_bottom">Ir para o fim da conversa</string>
+    <string name="oc_chat_empty_title">Como posso ajudar?</string>
+    <string name="oc_chat_empty_subtitle">Descreva a tarefa ou comece por um atalho.</string>
+    <string name="oc_chat_suggestion_1">Entender este projeto</string>
+    <string name="oc_chat_suggestion_1_prompt">Explique a estrutura deste projeto e por onde eu devo começar.</string>
+    <string name="oc_chat_suggestion_2">Encontrar um bug</string>
+    <string name="oc_chat_suggestion_2_prompt">Procure bugs prováveis neste projeto e mostre como reproduzir cada um.</string>
+    <string name="oc_chat_suggestion_3">Criar testes</string>
+    <string name="oc_chat_suggestion_3_prompt">Escreva testes para as partes mais críticas e rode a suíte.</string>
+    <string name="oc_chat_suggestion_4">Revisar alterações</string>
+    <string name="oc_chat_suggestion_4_prompt">Revise as alterações pendentes e sugira correções objetivas.</string>
+    <string name="oc_chat_tools">Ferramentas</string>
+    <string name="oc_chat_tools_title">Ferramentas do Codex</string>
+    <string name="oc_chat_tools_subtitle">Comandos do app-server para esta conversa.</string>
+    <string name="oc_chat_tool_unavailable">Indisponível agora</string>
+    <string name="oc_chat_mention_title">Arquivos</string>
+    <string name="oc_chat_load_error">Não foi possível carregar esta conversa.</string>
+    <string name="oc_cmd_new">Nova conversa</string>
+    <string name="oc_cmd_resume">Reabrir conversa</string>
+    <string name="oc_cmd_fork">Bifurcar conversa</string>
+    <string name="oc_cmd_compact">Compactar histórico</string>
+    <string name="oc_cmd_diff">Ver diffs da conversa</string>
+    <string name="oc_cmd_review">Revisar alterações</string>
+    <string name="oc_cmd_init">Criar AGENTS.md</string>
+    <string name="oc_cmd_status">Status da conta e modelo</string>
+
+    <!-- Rodada 2: estados e ações -->
+    <string name="oc_state_retry">Tentar novamente</string>
+    <string name="oc_action_dismiss">Dispensar</string>
+    <string name="oc_action_close">Fechar</string>
+
+    <!-- Rodada 2: Arquivos -->
+    <string name="oc_files_count">workspace · %1$d arquivos</string>
+    <string name="oc_files_search">Buscar arquivos</string>
+    <string name="oc_files_search_empty_title">Nenhum arquivo encontrado</string>
+    <string name="oc_files_search_empty_message">Tente outro nome ou pasta.</string>
+
+    <!-- Rodada 2: Alterações -->
+    <string name="oc_changes_none">Nenhuma alteração nesta sessão</string>
+    <string name="oc_changes_summary">%1$d arquivos · +%2$d −%3$d</string>
+    <string name="oc_changes_session_title">Resumo da sessão</string>
+    <string name="oc_changes_session_subtitle">Diffs gerados pelo Codex nesta conversa.</string>
+    <string name="oc_changes_metric_files">arquivos</string>
+    <string name="oc_changes_metric_added">adicionadas</string>
+    <string name="oc_changes_metric_removed">removidas</string>
+
+    <!-- Rodada 2: Ajustes -->
+    <string name="oc_settings_group_appearance">Aparência</string>
+    <string name="oc_settings_theme">Tema</string>
+    <string name="oc_settings_theme_detail">Escolha claro, escuro ou siga o sistema.</string>
+    <string name="oc_settings_theme_system">Sistema</string>
+    <string name="oc_settings_theme_light">Claro</string>
+    <string name="oc_settings_theme_dark">Escuro</string>
+    <string name="oc_settings_dynamic_color">Cor dinâmica</string>
+    <string name="oc_settings_dynamic_color_detail">Usa as cores do papel de parede (Material You).</string>
+    <string name="oc_settings_dynamic_color_unsupported">Requer Android 12 ou superior.</string>
+    <string name="oc_settings_group_about">Sobre</string>
+    <string name="oc_settings_version">Versão 0.1.0 · arm64-v8a</string>
+    <string name="oc_settings_about_note">Código do app em MIT. Codex (Apache-2.0) e proot (GPL-2.0+) são distribuídos nos termos originais — veja THIRD_PARTY_NOTICES.md.</string>
+    <string name="oc_settings_logout_short">Sair</string>
+    <string name="oc_settings_logout_confirm_title">Sair da conta?</string>
+    <string name="oc_settings_logout_confirm_body">A chave local será apagada e você voltará para a tela de login. O ambiente Debian continua instalado.</string>
+
+    <!-- Rodada 2: Provedor -->
+    <string name="oc_provider_section_identity">Identificação</string>
+    <string name="oc_provider_section_connection">Conexão</string>
+    <string name="oc_provider_show_key">Mostrar</string>
+    <string name="oc_provider_hide_key">Ocultar</string>
+    <string name="oc_provider_openai_auth_detail">Envia o token da sua conta OpenAI para este provedor.</string>
+    <string name="oc_code_copy">Copiar código</string>
+    <string name="oc_code_copied">Código copiado</string>
+    <string name="oc_code_label">Código</string>
+    <string name="oc_action_copied">Copiado</string>
+    <string name="oc_action_copy_text">Copiar texto</string>
+    <string name="oc_action_text_copied">Texto copiado</string>
 </resources>

@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -298,6 +299,7 @@ fun EmptyState(
     message: String,
     modifier: Modifier = Modifier,
     accent: Color = Color.Unspecified,
+    icon: ImageVector? = null,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
 ) {
@@ -309,17 +311,34 @@ fun EmptyState(
             .padding(horizontal = OCSpace.xxl, vertical = OCSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.size(88.dp)) {
-            val s = size.minDimension
-            drawCircle(accentColor.copy(alpha = 0.10f), s * 0.46f, Offset(s * 0.5f, s * 0.5f))
-            drawRoundRect(
-                color = accentColor.copy(alpha = 0.85f),
-                topLeft = Offset(s * 0.22f, s * 0.22f),
-                size = Size(s * 0.56f, s * 0.50f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.18f, s * 0.18f),
-            )
-            drawCircle(c.bg, s * 0.035f, Offset(s * 0.42f, s * 0.44f))
-            drawCircle(c.bg, s * 0.035f, Offset(s * 0.58f, s * 0.44f))
+        if (icon != null) {
+            Box(
+                Modifier
+                    .size(88.dp)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(36.dp),
+                )
+            }
+        } else {
+            Canvas(Modifier.size(88.dp)) {
+                val s = size.minDimension
+                drawCircle(accentColor.copy(alpha = 0.10f), s * 0.46f, Offset(s * 0.5f, s * 0.5f))
+                drawRoundRect(
+                    color = accentColor.copy(alpha = 0.85f),
+                    topLeft = Offset(s * 0.22f, s * 0.22f),
+                    size = Size(s * 0.56f, s * 0.50f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.18f, s * 0.18f),
+                )
+                drawCircle(c.bg, s * 0.035f, Offset(s * 0.42f, s * 0.44f))
+                drawCircle(c.bg, s * 0.035f, Offset(s * 0.58f, s * 0.44f))
+            }
         }
         Spacer(Modifier.height(OCSpace.lg))
         Text(title, style = OCType.titleLarge, color = c.text, textAlign = TextAlign.Center)

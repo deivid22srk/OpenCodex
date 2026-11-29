@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,9 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSpace
@@ -384,7 +384,7 @@ fun CodeBlock(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                language?.uppercase() ?: "CÓDIGO",
+                language?.uppercase() ?: stringResource(R.string.oc_code_label).uppercase(),
                 style = OCType.labelSmall,
                 color = c.textFaint,
                 modifier = Modifier.weight(1f),
@@ -399,7 +399,9 @@ fun CodeBlock(
             ) {
                 Icon(
                     if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-                    contentDescription = if (copied) "Código copiado" else "Copiar código",
+                    contentDescription = stringResource(
+                        if (copied) R.string.oc_code_copied else R.string.oc_code_copy,
+                    ),
                     tint = if (copied) c.green else c.textMuted,
                 )
             }
@@ -463,7 +465,7 @@ private fun MarkdownTable(block: MdBlock.Table) {
 fun CopyButton(
     text: String,
     modifier: Modifier = Modifier,
-    label: String = "Copiar",
+    label: String = stringResource(R.string.oc_action_copy),
 ) {
     val clipboard = LocalClipboardManager.current
     val c = OCColors.current
@@ -490,10 +492,15 @@ fun CopyButton(
     ) {
         Icon(
             if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-            contentDescription = if (copied) "Texto copiado" else "Copiar texto",
+            contentDescription = stringResource(
+                if (copied) R.string.oc_action_text_copied else R.string.oc_action_copy_text,
+            ),
             modifier = androidx.compose.ui.Modifier.size(18.dp),
         )
         Spacer(androidx.compose.ui.Modifier.width(OCSpace.xs))
-        Text(if (copied) "Copiado" else label, style = OCType.labelMedium)
+        Text(
+            if (copied) stringResource(R.string.oc_action_copied) else label,
+            style = OCType.labelMedium,
+        )
     }
 }

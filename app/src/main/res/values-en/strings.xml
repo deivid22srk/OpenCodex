@@ -277,4 +277,112 @@
     <string name="oc_toast_login_result">Sign-in: %s</string>
     <string name="oc_login_failed_generic">failed</string>
     <string name="oc_toast_runtime_exited">Codex environment exited (code %d). Reopen the conversation to reconnect.</string>
+
+    <!-- Round 2: main navigation -->
+    <string name="oc_tab_chats">Chats</string>
+    <string name="oc_tab_files">Files</string>
+    <string name="oc_tab_changes">Changes</string>
+    <string name="oc_tab_settings">Settings</string>
+
+    <!-- Round 2: Home -->
+    <string name="oc_home_hero_title">What are we building today?</string>
+    <string name="oc_home_hero_subtitle">Describe the task. Codex reads the project, edits files and runs the tests — no terminal needed.</string>
+    <string name="oc_home_status_ready">Environment ready</string>
+    <string name="oc_home_quick_label">Start with</string>
+    <string name="oc_home_quick_explain">Understand the project</string>
+    <string name="oc_home_quick_explain_prompt">Explain this project\'s structure and where I should start.</string>
+    <string name="oc_home_quick_review">Review code</string>
+    <string name="oc_home_quick_review_prompt">Review the recent changes and point out bugs, risks and improvements.</string>
+    <string name="oc_home_quick_feature">Build a feature</string>
+    <string name="oc_home_quick_feature_prompt">Implement a new feature in this project, with tests.</string>
+    <string name="oc_home_quick_tests">Write tests</string>
+    <string name="oc_home_quick_tests_prompt">Add tests for the most fragile parts of this codebase.</string>
+    <string name="oc_home_results">Results</string>
+    <string name="oc_home_refresh">Refresh</string>
+    <string name="oc_home_error_title">Could not load your chats</string>
+    <string name="oc_home_load_error">Check your connection and whether the Codex environment is running.</string>
+    <string name="oc_cd_open_thread">Open chat</string>
+
+    <!-- Round 2: Chat -->
+    <string name="oc_chat_status_ready">Ready</string>
+    <string name="oc_chat_status_working">Working…</string>
+    <string name="oc_chat_menu_panel">Codex features</string>
+    <string name="oc_chat_menu_changes">View changes</string>
+    <string name="oc_chat_menu_files">Workspace files</string>
+    <string name="oc_chat_menu_copy">Copy conversation</string>
+    <string name="oc_chat_scroll_bottom">Scroll to the end</string>
+    <string name="oc_chat_empty_title">How can I help?</string>
+    <string name="oc_chat_empty_subtitle">Describe the task or start from a shortcut.</string>
+    <string name="oc_chat_suggestion_1">Understand this project</string>
+    <string name="oc_chat_suggestion_1_prompt">Explain this project\'s structure and where I should start.</string>
+    <string name="oc_chat_suggestion_2">Find a bug</string>
+    <string name="oc_chat_suggestion_2_prompt">Look for likely bugs in this project and show how to reproduce each one.</string>
+    <string name="oc_chat_suggestion_3">Write tests</string>
+    <string name="oc_chat_suggestion_3_prompt">Write tests for the most critical parts and run the suite.</string>
+    <string name="oc_chat_suggestion_4">Review changes</string>
+    <string name="oc_chat_suggestion_4_prompt">Review the pending changes and suggest concrete fixes.</string>
+    <string name="oc_chat_tools">Tools</string>
+    <string name="oc_chat_tools_title">Codex tools</string>
+    <string name="oc_chat_tools_subtitle">App-server commands for this chat.</string>
+    <string name="oc_chat_tool_unavailable">Unavailable now</string>
+    <string name="oc_chat_mention_title">Files</string>
+    <string name="oc_chat_load_error">Could not load this chat.</string>
+    <string name="oc_cmd_new">New chat</string>
+    <string name="oc_cmd_resume">Reopen chat</string>
+    <string name="oc_cmd_fork">Fork chat</string>
+    <string name="oc_cmd_compact">Compact history</string>
+    <string name="oc_cmd_diff">View chat diffs</string>
+    <string name="oc_cmd_review">Review changes</string>
+    <string name="oc_cmd_init">Create AGENTS.md</string>
+    <string name="oc_cmd_status">Account and model status</string>
+
+    <!-- Round 2: states and actions -->
+    <string name="oc_state_retry">Try again</string>
+    <string name="oc_action_dismiss">Dismiss</string>
+    <string name="oc_action_close">Close</string>
+
+    <!-- Round 2: Files -->
+    <string name="oc_files_count">workspace · %1$d files</string>
+    <string name="oc_files_search">Search files</string>
+    <string name="oc_files_search_empty_title">No files found</string>
+    <string name="oc_files_search_empty_message">Try another name or folder.</string>
+
+    <!-- Round 2: Changes -->
+    <string name="oc_changes_none">No changes in this session</string>
+    <string name="oc_changes_summary">%1$d files · +%2$d −%3$d</string>
+    <string name="oc_changes_session_title">Session summary</string>
+    <string name="oc_changes_session_subtitle">Diffs produced by Codex in this chat.</string>
+    <string name="oc_changes_metric_files">files</string>
+    <string name="oc_changes_metric_added">added</string>
+    <string name="oc_changes_metric_removed">removed</string>
+
+    <!-- Round 2: Settings -->
+    <string name="oc_settings_group_appearance">Appearance</string>
+    <string name="oc_settings_theme">Theme</string>
+    <string name="oc_settings_theme_detail">Pick light, dark or follow the system.</string>
+    <string name="oc_settings_theme_system">System</string>
+    <string name="oc_settings_theme_light">Light</string>
+    <string name="oc_settings_theme_dark">Dark</string>
+    <string name="oc_settings_dynamic_color">Dynamic color</string>
+    <string name="oc_settings_dynamic_color_detail">Uses your wallpaper colors (Material You).</string>
+    <string name="oc_settings_dynamic_color_unsupported">Requires Android 12 or newer.</string>
+    <string name="oc_settings_group_about">About</string>
+    <string name="oc_settings_version">Version 0.1.0 · arm64-v8a</string>
+    <string name="oc_settings_about_note">App code is MIT. Codex (Apache-2.0) and proot (GPL-2.0+) ship under their original terms — see THIRD_PARTY_NOTICES.md.</string>
+    <string name="oc_settings_logout_short">Sign out</string>
+    <string name="oc_settings_logout_confirm_title">Sign out?</string>
+    <string name="oc_settings_logout_confirm_body">The local key will be erased and you will return to the login screen. The Debian environment stays installed.</string>
+
+    <!-- Round 2: Provider -->
+    <string name="oc_provider_section_identity">Identity</string>
+    <string name="oc_provider_section_connection">Connection</string>
+    <string name="oc_provider_show_key">Show</string>
+    <string name="oc_provider_hide_key">Hide</string>
+    <string name="oc_provider_openai_auth_detail">Sends your OpenAI account token to this provider.</string>
+    <string name="oc_code_copy">Copy code</string>
+    <string name="oc_code_copied">Code copied</string>
+    <string name="oc_code_label">Code</string>
+    <string name="oc_action_copied">Copied</string>
+    <string name="oc_action_copy_text">Copy text</string>
+    <string name="oc_action_text_copied">Text copied</string>
 </resources>

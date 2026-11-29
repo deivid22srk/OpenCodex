@@ -2,19 +2,19 @@ package app.opencodex.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,21 +23,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.opencodex.R
 import app.opencodex.data.DiffInfo
 import app.opencodex.features.FeatureProtocol
 import app.opencodex.features.FeatureViewModel
-import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.DiffCard
+import app.opencodex.ui.components.OcBackButton
+import app.opencodex.ui.components.OcChip
+import app.opencodex.ui.components.OcTextField
+import app.opencodex.ui.components.OcTopBar
 import app.opencodex.ui.components.PanelTab
 import app.opencodex.ui.components.SectionHeader
 import app.opencodex.ui.components.SmallPill
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
 
-/** Settings/status surface for the parity features, implemented with existing components. */
+/** Texto/ícone legível sobre o acento (roxo): branco no claro, `bg` no escuro. */
+@Composable
+private fun onAccentColor(c: OCColors) = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White
+
+/**
+ * Superfície de ajustes/status das funcionalidades de paridade. Continua
+ * disponível como tela cheia, mas o caminho principal é o
+ * [app.opencodex.ui.components.FeaturePanelSheet]; ambos compartilham as
+ * mesmas abas via [FeaturePanelTabContent]. Todas as cores vêm do tema.
+ */
 @Composable
 fun FeaturePanelScreen(
     feature: FeatureViewModel,
@@ -45,6 +63,7 @@ fun FeaturePanelScreen(
     onBack: () -> Unit,
     onOpenThread: (String) -> Unit,
 ) {
+    val c = OCColors.current
     var tab by remember { mutableStateOf(0) }
     val tabs = listOf(
         stringResource(R.string.oc_panel_tab_model),
@@ -54,99 +73,111 @@ fun FeaturePanelScreen(
         stringResource(R.string.oc_panel_tab_status),
     )
 
-    Box(Modifier.fillMaxSize().background(OC.Bg)) {
-        Column(Modifier.fillMaxSize()) {
-            AgentTopBar(
-                title = stringResource(R.string.oc_panel_title),
-                subtitle = stringResource(R.string.oc_panel_subtitle),
-                color = OC.Purple,
-                onBack = onBack,
-            )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tabs.forEachIndexed { index, label ->
-                    Text(
-                        label,
-                        modifier = Modifier
-                            .background(
-                                if (index == tab) OC.Purple else OC.SurfaceHigh,
-                                RoundedCornerShape(12.dp),
-                            )
-                            .clickable { tab = index }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = app.opencodex.ui.theme.Typography.labelSmall,
-                        color = if (index == tab) OC.Bg else OC.TextMuted,
-                    )
-                }
-            }
-
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                item {
-                    when (tab) {
-                        0 -> ModelsTab(feature)
-                        1 -> SecurityTab(feature)
-                        2 -> ThreadsTab(feature, onOpenThread)
-                        3 -> FilesTab(feature)
-                        4 -> StatusTab(feature, threadId)
-                    }
-                }
-            }
-
-            val message by feature.message.collectAsStateWithLifecycle()
-            if (message.isNotBlank()) {
-                Text(
-                    message,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .background(OC.SurfaceHigh, RoundedCornerShape(12.dp))
-                        .clickable { feature.clearMessage() }
-                        .padding(12.dp),
-                    style = app.opencodex.ui.theme.Typography.labelSmall,
-                    color = OC.Text,
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        OcTopBar(
+            title = stringResource(R.string.oc_panel_title),
+            subtitle = stringResource(R.string.oc_panel_subtitle),
+            navigationIcon = { OcBackButton(onClick = onBack) },
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
+            horizontalArrangement = Arrangement.spacedBy(OCSpace.sm),
+        ) {
+            tabs.forEachIndexed { index, label ->
+                OcChip(
+                    label = label,
+                    selected = index == tab,
+                    onClick = { tab = index },
                 )
             }
+        }
+
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            item {
+                when (tab) {
+                    0 -> ModelsTab(feature)
+                    1 -> SecurityTab(feature)
+                    2 -> ThreadsTab(feature, onOpenThread)
+                    3 -> FilesTab(feature)
+                    else -> StatusTab(feature, threadId)
+                }
+            }
+        }
+
+        val message by feature.message.collectAsStateWithLifecycle()
+        if (message.isNotBlank()) {
+            Text(
+                message,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm)
+                    .clip(RoundedCornerShape(OCRadius.md))
+                    .background(c.surfaceHigh)
+                    .clickable(role = Role.Button) { feature.clearMessage() }
+                    .padding(OCSpace.md),
+                style = OCType.labelSmall,
+                color = c.text,
+            )
         }
     }
 }
 
 @Composable
 private fun ModelsTab(feature: FeatureViewModel) {
+    val c = OCColors.current
     val models by feature.models.collectAsStateWithLifecycle()
     val selected by feature.model.collectAsStateWithLifecycle()
     val effort by feature.effort.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader(stringResource(R.string.oc_panel_models_header), stringResource(R.string.oc_action_refresh), feature::refreshAsync)
+    SectionHeader(
+        stringResource(R.string.oc_panel_models_header),
+        stringResource(R.string.oc_action_refresh),
+        feature::refreshAsync,
+    )
     disabled[FeatureProtocol.MODEL_LIST]?.let { Warning(it) }
     models.forEach { model ->
         val active = model.id == selected
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .background(if (active) OC.SurfaceHigh else OC.Surface, RoundedCornerShape(14.dp))
-                .clickable { feature.selectModel(model.id) }
-                .padding(14.dp),
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+                .clip(RoundedCornerShape(OCRadius.lg))
+                .background(if (active) c.surfaceHigh else c.surface)
+                .clickable(role = Role.Button) { feature.selectModel(model.id) }
+                .padding(OCSpace.md),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(model.displayName, style = app.opencodex.ui.theme.Typography.labelLarge, color = OC.Text)
+                Text(model.displayName, style = OCType.titleSmall, color = c.text)
                 Spacer(Modifier.weight(1f))
-                if (active) SmallPill(stringResource(R.string.oc_panel_active), OC.Green)
-                if (model.isDefault) SmallPill(stringResource(R.string.oc_panel_default), OC.Purple)
+                if (active) SmallPill(stringResource(R.string.oc_panel_active), c.green)
+                if (model.isDefault) SmallPill(stringResource(R.string.oc_panel_default), c.purple)
             }
-            Text(model.id, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
+            Text(
+                model.id,
+                style = OCType.labelSmall,
+                color = c.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (active && model.efforts.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(Modifier.height(OCSpace.sm))
+                Row(horizontalArrangement = Arrangement.spacedBy(OCSpace.sm)) {
                     model.efforts.forEach { option ->
+                        val on = option == effort
                         Text(
                             option,
                             modifier = Modifier
-                                .background(if (option == effort) OC.Purple else OC.SurfaceHigh, RoundedCornerShape(10.dp))
-                                .clickable { feature.selectEffort(option) }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            style = app.opencodex.ui.theme.Typography.labelSmall,
-                            color = if (option == effort) OC.Bg else OC.TextMuted,
+                                .heightIn(min = OCSize.touch)
+                                .clip(RoundedCornerShape(OCRadius.sm))
+                                .background(if (on) c.purple else c.surfaceHigh)
+                                .clickable(role = Role.RadioButton) { feature.selectEffort(option) }
+                                .padding(horizontal = OCSpace.md, vertical = OCSpace.md),
+                            style = OCType.labelSmall,
+                            color = if (on) onAccentColor(c) else c.textMuted,
                         )
                     }
                 }
@@ -155,14 +186,15 @@ private fun ModelsTab(feature: FeatureViewModel) {
     }
     Text(
         stringResource(R.string.oc_panel_models_footer),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        style = app.opencodex.ui.theme.Typography.labelSmall,
-        color = OC.TextFaint,
+        modifier = Modifier.padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
+        style = OCType.labelSmall,
+        color = c.textFaint,
     )
 }
 
 @Composable
 private fun SecurityTab(feature: FeatureViewModel) {
+    val c = OCColors.current
     val approval by feature.approval.collectAsStateWithLifecycle()
     val sandbox by feature.sandbox.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
@@ -179,7 +211,7 @@ private fun SecurityTab(feature: FeatureViewModel) {
             active = approval == option,
         ) { feature.setApproval(option) }
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(OCSpace.sm))
     SectionHeader(stringResource(R.string.oc_panel_sandbox_header))
     FeatureProtocol.SANDBOX_MODES.forEach { option ->
         OptionRow(
@@ -195,60 +227,84 @@ private fun SecurityTab(feature: FeatureViewModel) {
     disabled[FeatureProtocol.CONFIG_BATCH_WRITE]?.let { Warning(it) }
     Text(
         stringResource(R.string.oc_panel_security_footer),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        style = app.opencodex.ui.theme.Typography.labelSmall,
-        color = OC.TextFaint,
+        modifier = Modifier.padding(horizontal = OCSpace.lg, vertical = OCSpace.md),
+        style = OCType.labelSmall,
+        color = c.textFaint,
     )
 }
 
 @Composable
 private fun OptionRow(label: String, detail: String, active: Boolean, onClick: () -> Unit) {
+    val c = OCColors.current
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 3.dp)
-            .background(if (active) OC.SurfaceHigh else OC.Surface, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xxs)
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(if (active) c.surfaceHigh else c.surface)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(OCSpace.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = app.opencodex.ui.theme.Typography.labelLarge, color = OC.Text)
+            Text(label, style = OCType.titleSmall, color = c.text)
             Spacer(Modifier.weight(1f))
-            if (active) SmallPill(stringResource(R.string.oc_panel_active), OC.Green)
+            if (active) SmallPill(stringResource(R.string.oc_panel_active), c.green)
         }
-        Text(detail, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
+        Text(detail, style = OCType.labelSmall, color = c.textMuted)
     }
 }
 
 @Composable
 private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit) {
+    val c = OCColors.current
     val threads by feature.threads.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var confirmingDelete by remember { mutableStateOf<String?>(null) }
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader(stringResource(R.string.oc_panel_threads_header), stringResource(R.string.oc_action_refresh), feature::refreshThreadsAsync)
+    SectionHeader(
+        stringResource(R.string.oc_panel_threads_header),
+        stringResource(R.string.oc_action_refresh),
+        feature::refreshThreadsAsync,
+    )
     disabled["thread/list"]?.let { Warning(it) }
     threads.forEach { thread ->
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .background(OC.SurfaceHigh, RoundedCornerShape(14.dp))
-                .padding(12.dp),
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+                .clip(RoundedCornerShape(OCRadius.lg))
+                .background(c.surface)
+                .padding(OCSpace.md),
         ) {
             Text(
                 thread.name ?: thread.preview ?: thread.id.take(12),
-                style = app.opencodex.ui.theme.Typography.labelLarge,
-                color = OC.Text,
+                style = OCType.titleSmall,
+                color = c.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            Text(thread.id, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                thread.id,
+                style = OCType.labelSmall,
+                color = c.textFaint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(OCSpace.sm),
+            ) {
                 RowAction(stringResource(R.string.oc_panel_thread_open)) { onOpenThread(thread.id) }
-                RowAction(stringResource(R.string.oc_panel_thread_rename)) { renaming = thread.id; name = thread.name.orEmpty() }
+                RowAction(stringResource(R.string.oc_panel_thread_rename)) {
+                    renaming = thread.id
+                    name = thread.name.orEmpty()
+                }
                 RowAction(stringResource(R.string.oc_panel_thread_archive)) { feature.archiveThread(thread.id) }
-                RowAction(stringResource(R.string.oc_panel_thread_fork)) { feature.runCommand(app.opencodex.features.FeatureCommandId.FORK, thread.id) }
+                RowAction(stringResource(R.string.oc_panel_thread_fork)) {
+                    feature.runCommand(app.opencodex.features.FeatureCommandId.FORK, thread.id)
+                }
                 RowAction(
                     if (confirmingDelete == thread.id) {
                         stringResource(R.string.oc_panel_thread_delete_confirm)
@@ -259,20 +315,23 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
                     if (confirmingDelete == thread.id) {
                         feature.deleteThread(thread.id)
                         confirmingDelete = null
-                    } else confirmingDelete = thread.id
+                    } else {
+                        confirmingDelete = thread.id
+                    }
                 }
             }
             if (renaming == thread.id) {
-                BasicTextField(
+                Spacer(Modifier.height(OCSpace.sm))
+                OcTextField(
                     value = name,
                     onValueChange = { name = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(OC.Surface, RoundedCornerShape(10.dp))
-                        .padding(10.dp),
-                    textStyle = app.opencodex.ui.theme.Typography.bodyMedium.copy(color = OC.Text),
+                    label = stringResource(R.string.oc_panel_thread_rename),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                RowAction(stringResource(R.string.oc_panel_thread_save_name)) { feature.renameThread(thread.id, name); renaming = null }
+                RowAction(stringResource(R.string.oc_panel_thread_save_name)) {
+                    feature.renameThread(thread.id, name)
+                    renaming = null
+                }
             }
         }
     }
@@ -282,61 +341,78 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
 
 @Composable
 private fun FilesTab(feature: FeatureViewModel) {
+    val c = OCColors.current
     var query by remember { mutableStateOf("") }
     val matches by feature.matches.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader(stringResource(R.string.oc_panel_files_header), stringResource(R.string.oc_action_search)) { feature.searchFiles(query) }
+    SectionHeader(
+        stringResource(R.string.oc_panel_files_header),
+        stringResource(R.string.oc_action_search),
+    ) { feature.searchFiles(query) }
     Text(
         stringResource(R.string.oc_panel_files_hint),
-        modifier = Modifier.padding(horizontal = 16.dp),
-        style = app.opencodex.ui.theme.Typography.labelSmall,
-        color = OC.TextFaint,
+        modifier = Modifier.padding(horizontal = OCSpace.lg),
+        style = OCType.labelSmall,
+        color = c.textFaint,
     )
-    BasicTextField(
+    OcTextField(
         value = query,
-        onValueChange = { query = it; if (it.isNotBlank()) feature.searchFiles(it) else feature.clearSearch() },
+        onValueChange = {
+            query = it
+            if (it.isNotBlank()) feature.searchFiles(it) else feature.clearSearch()
+        },
+        placeholder = stringResource(R.string.oc_files_search),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(OC.SurfaceHigh, RoundedCornerShape(12.dp))
-            .padding(12.dp),
-        textStyle = app.opencodex.ui.theme.Typography.bodyMedium.copy(color = OC.Text),
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
     )
     disabled[FeatureProtocol.FUZZY_FILE_SEARCH]?.let { Warning(it) }
     matches.forEach { match ->
-        Text(
-            "${match.fileName} · ${match.path}",
-            modifier = Modifier
+        Column(
+            Modifier
                 .fillMaxWidth()
-                .clickable { feature.pickFile(match.path) }
-                .padding(horizontal = 16.dp, vertical = 7.dp),
-            style = app.opencodex.ui.theme.Typography.labelSmall,
-            color = OC.Text,
-        )
+                .heightIn(min = OCSize.row)
+                .clickable(role = Role.Button) { feature.pickFile(match.path) }
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
+        ) {
+            Text(match.fileName, style = OCType.bodySmall, color = c.text, maxLines = 1)
+            Text(
+                match.path,
+                style = OCType.labelSmall,
+                color = c.textFaint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
 @Composable
 private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
+    val c = OCColors.current
     val status by feature.status.collectAsStateWithLifecycle()
     val diffs by feature.diffs.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader(stringResource(R.string.oc_panel_status_header), stringResource(R.string.oc_action_refresh), feature::refreshAsync)
+    SectionHeader(
+        stringResource(R.string.oc_panel_status_header),
+        stringResource(R.string.oc_action_refresh),
+        feature::refreshAsync,
+    )
     Text(
         status.ifBlank { stringResource(R.string.oc_panel_status_empty) },
-        modifier = Modifier.padding(horizontal = 16.dp),
-        style = app.opencodex.ui.theme.Typography.bodySmall,
-        color = OC.Text,
+        modifier = Modifier.padding(horizontal = OCSpace.lg),
+        style = OCType.bodySmall,
+        color = c.text,
     )
     disabled[FeatureProtocol.RATE_LIMITS_READ]?.let { Warning(it) }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(OCSpace.md))
     SectionHeader(stringResource(R.string.oc_panel_diffs_header), stringResource(R.string.oc_panel_reload), {
         threadId?.let { feature.runCommand(app.opencodex.features.FeatureCommandId.DIFF, it) }
     })
     disabled[FeatureProtocol.THREAD_TURNS_LIST]?.let { Warning(it) }
-    diffs.map { entry ->
+    diffs.forEach { entry ->
         val added = entry.patch.lineSequence().count { it.startsWith("+") && !it.startsWith("+++") }
         val removed = entry.patch.lineSequence().count { it.startsWith("-") && !it.startsWith("---") }
         DiffCard(DiffInfo(entry.path, entry.patch, added, removed))
@@ -344,36 +420,43 @@ private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
 }
 
 @Composable
-private fun RowAction(label: String, onClick: () -> Unit) {
+private fun RowAction(label: String, onClick: () -> Unit) {    val c = OCColors.current
     Text(
         label,
         modifier = Modifier
-            .background(OC.Surface, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
-        style = app.opencodex.ui.theme.Typography.labelSmall,
-        color = OC.Purple,
+            .heightIn(min = OCSize.touch)
+            .clip(RoundedCornerShape(OCRadius.sm))
+            .background(c.surfaceHigh)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = OCSpace.md, vertical = OCSpace.md),
+        style = OCType.labelSmall,
+        color = c.purple,
     )
 }
 
 @Composable
 private fun Warning(text: String) {
-    Text(
-        stringResource(R.string.oc_panel_warning, text),
-        modifier = Modifier
+    val c = OCColors.current
+    Row(
+        Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .background(OC.SurfaceHigh, RoundedCornerShape(10.dp))
-            .padding(10.dp),
-        style = app.opencodex.ui.theme.Typography.labelSmall,
-        color = OC.Amber,
-    )
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+            .clip(RoundedCornerShape(OCRadius.sm))
+            .background(c.surfaceHigh)
+            .padding(OCSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.oc_panel_warning, text),
+            style = OCType.labelSmall,
+            color = c.amber,
+        )
+    }
 }
 
 /**
  * Dispatcher público das abas: permite que o shell [FeaturePanelSheet]
- * (MainActivity) reutilize o conteúdo atual das abas até o redesign do 1-c.
- * Não altera [FeaturePanelScreen].
+ * (MainActivity) reutilize o conteúdo atual das abas.
  */
 @Composable
 fun FeaturePanelTabContent(
