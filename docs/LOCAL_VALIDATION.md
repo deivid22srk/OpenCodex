@@ -45,6 +45,29 @@ O cliente Kotlin passou a usar `thread/turns/list` com `itemsView:"full"` (com `
 `thread/turns/list` antes da primeira mensagem responde
 `"thread ... is not materialized yet; thread/turns/list is unavailable before first user message"` — a UI trata isso como histórico vazio.
 
+## 4.1 Pipeline proot + rootfs real (validado no próprio aparelho, fora do sandbox do app)
+
+Extraímos o `rootfs-debian-arm64.tar.gz` publicado e executamos **exatamente** a linha de comando montada por `RuntimeManager.buildCommand()`, com o `proot` do Termux e o binário oficial do Codex dentro do rootfs:
+
+```
+CMD: proot --kill-on-exit --link2symlink -0 -r <rootfs> -b /dev -b /proc -b /sys \
+     -w /root/workspace /usr/bin/env -i HOME=/root LANG=C.UTF-8 TERM=dumb \
+     PATH=/usr/local/bin:/usr/bin:/bin CODEX_HOME=/root/.codex \
+     /usr/local/bin/codex app-server --listen stdio://
+<- id 0 {"result":{"userAgent":"opencodex/0.172.0 (Debian 13.0.0; aarch64) dumb ...","codexHome":"/root/.codex",...}}
+<- id 1 {"result":{"account":null,"requiresOpenaiAuth":true,...}}
+<- id 2 {"result":{"data":[],...}}
+<- id 3 {"result":{"data":[{"id":"gpt-6.2-sol",...}],...}}
+<- id 4 {"result":{"thread":{"id":"01a22907-...","environments":[{"cwd":"/root/workspace"}]}}}
+PROOT PIPELINE OK: initialize/account/read/thread/list/model/list/thread/start dentro do rootfs via proot
+```
+
+Isso confirma que o rootfs publicado, o `resolv.conf`, o `config.toml`, o binário `musl` e a invocação do proot estão corretos. **Ainda não** prova o `execve` dentro do sandbox da app Android (contexto SELinux diferente do Termux).
+
+### Descoberta da extração
+
+Ao extrair o rootfs com `tar` neste ambiente, hardlinks falharam com `Permission denied` (`usr/bin/perl` → `perl5.40.1`) e nós de dispositivo falharam com `Operation not permitted`. O `TarExtractor` do app já pulava device nodes, mas só tentava `Os.link` para hardlinks; agora faz **fallback para cópia** quando `link(2)` é negado, e remove symlinks parciais antes de recriá-los em uma retomada.
+
 ## 5. O que ainda exige aparelho com o app instalado
 
 - Execução do proot dentro do sandbox do Android (o binário musl sozinho roda, mas o `proot` ainda não foi testado dentro do app).

@@ -34,12 +34,23 @@ object TarExtractor {
                 '5' -> target?.mkdirs()
                 '2' -> target?.let {
                     it.parentFile?.mkdirs()
-                    runCatching { Os.symlink(link, it.path) }
+                    // A retried download may have left a partial symlink.
+                    runCatching {
+                        if (it.exists()) it.delete()
+                        Os.symlink(link, it.path)
+                    }
                 }
                 '1' -> target?.let {
                     it.parentFile?.mkdirs()
                     val origin = safeResolve(dest, link) ?: File(dest, link)
-                    runCatching { Os.link(origin.path, it.path) }
+                    // Android's sandbox often denies link(2) even inside
+                    // filesDir. Fall back to a byte copy so files such as
+                    // /usr/bin/perl are not silently missing.
+                    if (runCatching { Os.link(origin.path, it.path) }.isFailure) {
+                        runCatching {
+                            if (origin.isFile) origin.copyTo(it, overwrite = true)
+                        }
+                    }
                 }
                 'x', 'g', 'L', 'K' -> skip(input, size)
                 // Android apps cannot create device nodes/fifos. /dev is
