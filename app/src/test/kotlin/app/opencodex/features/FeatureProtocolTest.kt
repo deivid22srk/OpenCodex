@@ -109,7 +109,7 @@ class FeatureProtocolTest {
         val commands = featureCommands(null, thinking = false, disabled = emptyMap())
         assertEquals(8, commands.size)
         assertEquals(listOf("/new", "/resume", "/fork", "/compact", "/diff", "/review", "/init", "/status"),
-            commands.map { it.label })
+            commands.map { it.id.label })
         assertFalse(commands.first { it.id == FeatureCommandId.FORK }.enabled)
         assertTrue(commands.first { it.id == FeatureCommandId.NEW }.enabled)
 
