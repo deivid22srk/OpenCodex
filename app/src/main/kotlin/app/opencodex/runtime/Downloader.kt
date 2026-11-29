@@ -35,10 +35,10 @@ object Downloader {
         val contentLength = conn.contentLengthLong.takeIf { it > 0 } ?: 0L
         val total = if (resumed) existing + contentLength else contentLength
 
+        var read = existing
         val raf = RandomAccessFile(dest, "rw")
         raf.use { file ->
             if (resumed) file.seek(existing) else { file.setLength(0); file.seek(0) }
-            var read = existing
             conn.inputStream.use { input ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
