@@ -65,5 +65,6 @@ class SecureStore(context: Context) {
         private const val GCM_TAG_BITS = 128
         const val OPENAI_KEY = "openai_api_key"
         const val CODEX_AUTH = "codex_auth_json"
+        const val PROVIDER_KEY = "custom_provider_key"
     }
 }

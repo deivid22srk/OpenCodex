@@ -53,6 +53,17 @@ JSON delimitado por newline, sem campo `jsonrpc`. Pedidos de aprovação chegam 
 | Chat 60 fps | sem recomposição por delta | buffer no ViewModel + `LazyColumn` com key; **teste manual** |
 | Processo Linux sob demanda | sim | implementado (`RuntimeService` + watchdog de ociosidade) |
 
+## 5.1 Validação local sem aparelho
+
+`scripts/local_app_server_smoke.py` executa o binário oficial `codex-aarch64-unknown-linux-musl` diretamente (ele roda no próprio dispositivo ARM64) e conversa com `app-server` em JSONL. Validação realizada na v0.172.0:
+
+- `initialize` → `{"userAgent": "opencodex/0.172.0 ...", "codexHome": ...}` ✅
+- `initialized`, `account/read`, `thread/list`, `model/list`, `thread/start` ✅
+- `account/login/start` com `{"type":"apiKey","apiKey":"..."}` → `{"result":{"type":"apiKey"}}` ✅
+- `thread/items/list` **retorna `-32601 not supported yet`** nesta versão → o app usa `thread/turns/list` com `itemsView=full` e mantém `items/list` como fallback.
+- `thread/turns/list` só funciona depois da primeira mensagem do usuário ("not materialized yet"); a UI trata o histórico vazio sem erro.
+- `chatgptDeviceCode` abre o fluxo no servidor; a UI exibe `verificationUrl` + `userCode` recebidos e aguarda `account/login/completed`.
+
 ## 6. Limitações conhecidas da v1
 
 - O parser aceita os campos observados no app-server 0.172; mudanças no wire exigem atualizar `Protocol.kt`.

@@ -1,6 +1,9 @@
 package app.opencodex.runtime
 
 import android.content.Context
+import android.net.Uri
+import app.opencodex.data.Prefs
+import app.opencodex.data.ProviderConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -19,6 +22,7 @@ enum class SetupPhase(val title: String, val detail: String) {
 data class InstallProgress(val phase: SetupPhase, val fraction: Float, val detail: String = "")
 
 class RootfsInstaller(private val context: Context) {
+    private val prefs = Prefs(context)
     private val filesDir: File get() = context.filesDir
     val rootfs: File get() = File(filesDir, "rootfs")
     private val cache get() = File(context.cacheDir, "downloads")
@@ -86,24 +90,49 @@ class RootfsInstaller(private val context: Context) {
             )
         }
 
-        codexBinary.parentFile?.mkdirs()
-        val staging = File(filesDir, "codex-unpack")
-        staging.deleteRecursively()
-        GZIPInputStream(FileInputStream(codexArchive)).use { gzip ->
-            TarExtractor.extract(gzip, staging)
-        }
-        val binary = staging.walkTopDown().firstOrNull {
-            it.isFile && it.name.startsWith("codex") && it.length() > 1_000_000L
-        }
-        if (binary == null || !binary.copyTo(codexBinary, overwrite = true).exists()) {
-            throw IllegalStateException("Binário do Codex não encontrado no arquivo baixado")
-        }
-        codexBinary.setExecutable(true)
-        staging.deleteRecursively()
+        extractCodexArchive(codexArchive)
 
         onProgress(InstallProgress(SetupPhase.CONFIG, 0.5f))
         configure()
         onProgress(InstallProgress(SetupPhase.CONFIG, 1f))
+    }
+
+    /** Installs a Codex musl tarball chosen by the user via Storage Access Framework. */
+    suspend fun installCodexFromUri(uri: Uri) = withContext(Dispatchers.IO) {
+        cache.mkdirs()
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            codexArchive.outputStream().use { output -> input.copyTo(output) }
+        } ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado")
+        if (codexArchive.length() < 1_000_000L) {
+            codexArchive.delete()
+            throw IllegalStateException("Arquivo inválido: muito pequeno para ser o Codex")
+        }
+        extractCodexArchive(codexArchive)
+        configure()
+    }
+
+    private fun extractCodexArchive(archive: File) {
+        codexBinary.parentFile?.mkdirs()
+        val staging = File(filesDir, "codex-unpack")
+        staging.deleteRecursively()
+        GZIPInputStream(FileInputStream(archive)).use { gzip ->
+            TarExtractor.extract(gzip, staging)
+        }
+        // The official tarball contains a single executable named with the
+        // target triple (codex-aarch64-unknown-linux-musl).
+        val binary = staging.walkTopDown().firstOrNull {
+            it.isFile && it.name.startsWith("codex") && it.length() > 1_000_000L
+        }
+        if (binary == null || !binary.copyTo(codexBinary, overwrite = true).exists()) {
+            throw IllegalStateException("Binário do Codex não encontrado no arquivo selecionado")
+        }
+        codexBinary.setExecutable(true)
+        staging.deleteRecursively()
+    }
+
+    /** Rewrites the user-level config.toml after a provider change. */
+    fun applyProvider(provider: ProviderConfig?) {
+        configure(provider)
     }
 
     private fun verify(archive: File, sidecarUrl: String) {
@@ -124,7 +153,7 @@ class RootfsInstaller(private val context: Context) {
         }
     }
 
-    private fun configure() {
+    private fun configure(providerArg: ProviderConfig? = null) {
         File(rootfs, "etc/resolv.conf").apply {
             parentFile?.mkdirs()
             writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
@@ -132,16 +161,44 @@ class RootfsInstaller(private val context: Context) {
         File(rootfs, "root/workspace").mkdirs()
         val codexHome = File(rootfs, "root/.codex")
         codexHome.mkdirs()
-        File(codexHome, "config.toml").writeText(
-            """
-            # Sandbox nativo (Landlock/seccomp/bubblewrap) não funciona dentro de proot.
-            # O isolamento real é o sandbox de apps do Android + aprovações na UI.
+
+        val provider = providerArg ?: currentProvider()
+        val model = provider?.model?.ifBlank { null } ?: "gpt-5-codex"
+        val base = """
+            # Gerado pelo OpenCodex. Sandbox nativo não funciona sob proot:
+            # o isolamento é o sandbox do Android + aprovações na UI.
             sandbox_mode = "danger-full-access"
             approval_policy = "on-request"
             check_for_update_on_startup = false
-            model = "gpt-5-codex"
+            model = ${toml(model)}
             model_reasoning_effort = "medium"
-            """.trimIndent(),
+        """.trimIndent()
+        val block = provider?.let {
+            """
+
+            model_provider = ${toml(it.id)}
+            [model_providers.${it.id}]
+            name = ${toml(it.name)}
+            base_url = ${toml(it.baseUrl)}
+            wire_api = "responses"
+            env_key = "${ProviderConfig.ENV_KEY}"
+            requires_openai_auth = ${it.requiresOpenAiAuth}
+            """.trimIndent()
+        }.orEmpty()
+        File(codexHome, "config.toml").writeText(base + block)
+    }
+
+    private fun currentProvider(): ProviderConfig? = prefs.providerId.takeIf { it.isNotBlank() }?.let {
+        ProviderConfig(
+            id = it,
+            name = prefs.providerName,
+            baseUrl = prefs.providerBaseUrl,
+            model = prefs.providerModel,
+            apiKey = "",
+            requiresOpenAiAuth = prefs.providerOpenAiAuth,
         )
     }
+
+    private fun toml(value: String) = "\"" +
+        value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\""
 }

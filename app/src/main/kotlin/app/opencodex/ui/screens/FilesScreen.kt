@@ -29,7 +29,7 @@ import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.theme.OC
 
 @Composable
-fun FilesScreen(files: List<String>, onBack: () -> Unit) {
+fun FilesScreen(files: List<String>, onRead: (String) -> String?, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(OC.Bg)) {
         AgentTopBar("Files", "/root/workspace", OC.Blue, onBack)
@@ -73,7 +73,7 @@ fun FilesScreen(files: List<String>, onBack: () -> Unit) {
                     }
                     if (selected == name) {
                         Text(
-                            "Arquivo lido do workspace real do rootfs.",
+                            onRead(name) ?: "Arquivo muito grande ou binário.",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp)

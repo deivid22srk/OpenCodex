@@ -15,8 +15,10 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -49,6 +51,16 @@ class CodexClient(private val runtime: RuntimeManager) {
         scope.launch {
             runtime.events.collect { line -> handleLine(line) }
         }
+    }
+
+    /** Drops connection state so the client can reconnect after a config change. */
+    fun reset() {
+        connected.value = false
+        threadId = null
+        turnId = null
+        pending.values.forEach { runCatching { it.cancel() } }
+        pending.clear()
+        nextId = 1L
     }
 
     suspend fun connect(): Result<Unit> {
@@ -108,7 +120,14 @@ class CodexClient(private val runtime: RuntimeManager) {
 
     suspend fun account(): Result<AccountState> {
         val result = call("account/read", buildJsonObject { put("refreshToken", false) })
-        return result.mapCatching { json.decodeFromJsonElement(it) }
+        return result.mapCatching { element ->
+            val envelope = element as? JsonObject ?: throw IllegalStateException("account/read inválido")
+            val nested = envelope["account"] as? JsonObject
+            val state = if (nested != null) json.decodeFromJsonElement<AccountState>(nested) else AccountState()
+            state.copy(
+                requiresOpenaiAuth = envelope["requiresOpenaiAuth"]?.toString()?.toBooleanStrictOrNull() ?: true,
+            )
+        }
     }
 
     // ---------- Threads and history ----------
@@ -120,7 +139,13 @@ class CodexClient(private val runtime: RuntimeManager) {
                 put("limit", 50)
                 put("sortKey", "updated_at")
                 put("sortDirection", "desc")
-                put("sourceKinds", buildJsonArray { add("appServer"); add("cli") })
+                put(
+                    "sourceKinds",
+                    buildJsonArray {
+                        add(JsonPrimitive("appServer"))
+                        add(JsonPrimitive("cli"))
+                    },
+                )
             },
         )
         return result.mapCatching { json.decodeFromJsonElement<ThreadListResult>(it).data }
@@ -152,11 +177,39 @@ class CodexClient(private val runtime: RuntimeManager) {
     }
 
     suspend fun loadItems(threadId: String): Result<List<ItemInfo>> {
-        val result = call(
+        // `thread/items/list` is not implemented in several app-server versions.
+        // `thread/turns/list` with itemsView=full is the supported history API.
+        val turns = call(
+            "thread/turns/list",
+            buildJsonObject {
+                put("threadId", threadId)
+                put("limit", 100)
+                put("sortDirection", "asc")
+                put("itemsView", "full")
+            },
+        )
+        if (turns.isSuccess) {
+            val obj = turns.getOrThrow() as? JsonObject ?: return Result.success(emptyList())
+            val data = obj["data"] as? JsonArray ?: return Result.success(emptyList())
+            val items = mutableListOf<ItemInfo>()
+            data.forEach { turn ->
+                val itemsArray = (turn as? JsonObject)?.get("items") as? JsonArray ?: return@forEach
+                itemsArray.forEach { entry ->
+                    val candidate = (entry as? JsonObject)?.get("item") as? JsonObject
+                        ?: entry as? JsonObject
+                        ?: return@forEach
+                    runCatching { json.decodeFromJsonElement(ItemInfo.serializer(), candidate) }
+                        .getOrNull()?.let { items += it }
+                }
+            }
+            return Result.success(items)
+        }
+        // Older/newer servers may expose the paginated item API instead.
+        val fallback = call(
             "thread/items/list",
             buildJsonObject { put("threadId", threadId); put("limit", 200); put("sortDirection", "asc") },
         )
-        return result.mapCatching { element ->
+        return fallback.mapCatching { element ->
             json.decodeFromJsonElement<ItemsListResult>(element).data.mapNotNull { it.item }
         }
     }

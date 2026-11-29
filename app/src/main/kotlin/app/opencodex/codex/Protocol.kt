@@ -107,10 +107,14 @@ data class LoginStartResult(
 
 @Serializable
 data class AccountState(
-    val authMode: String? = null,
-    val planType: String? = null,
     val type: String? = null,
-)
+    val email: String? = null,
+    val planType: String? = null,
+    val requiresOpenaiAuth: Boolean = true,
+) {
+    val display: String
+        get() = listOfNotNull(type, email?.takeIf { it.isNotBlank() }, planType).joinToString(" · ")
+}
 
 data class DeviceLogin(val loginId: String, val url: String, val code: String)
 

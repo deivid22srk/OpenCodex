@@ -1,6 +1,7 @@
 package app.opencodex.runtime
 
 import android.content.Context
+import app.opencodex.data.ProviderConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +20,10 @@ import java.io.OutputStream
  * Nothing here is ever rendered as a terminal: stdout JSON lines and stderr
  * diagnostics are exposed as flows for the UI/CodexClient to consume.
  */
-class RuntimeManager(private val context: Context) {
+class RuntimeManager(
+    private val context: Context,
+    private val providerKey: () -> String? = { null },
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
     private var process: Process? = null
@@ -116,24 +120,30 @@ class RuntimeManager(private val context: Context) {
         stdin = null
     }
 
-    private fun buildCommand(proot: File, rootfs: File): List<String> = listOf(
-        proot.path,
-        "--kill-on-exit",
-        "--link2symlink",
-        "-0",
-        "-r", rootfs.path,
-        "-b", "/dev",
-        "-b", "/proc",
-        "-b", "/sys",
-        "-w", RuntimeConfig.WORKSPACE,
-        "/usr/bin/env", "-i",
-        "HOME=/root",
-        "LANG=C.UTF-8",
-        "TERM=dumb",
-        "PATH=/usr/local/bin:/usr/bin:/bin",
-        "CODEX_HOME=/root/.codex",
-        "/usr/local/bin/codex", "app-server", "--listen", "stdio://",
-    )
+    private fun buildCommand(proot: File, rootfs: File): List<String> {
+        val env = mutableListOf(
+            "HOME=/root",
+            "LANG=C.UTF-8",
+            "TERM=dumb",
+            "PATH=/usr/local/bin:/usr/bin:/bin",
+            "CODEX_HOME=/root/.codex",
+        )
+        // The custom provider key is passed only through the child's
+        // environment (never written to config.toml or logs).
+        providerKey()?.takeIf { it.isNotBlank() }?.let { env += "${ProviderConfig.ENV_KEY}=$it" }
+        return listOf(
+            proot.path,
+            "--kill-on-exit",
+            "--link2symlink",
+            "-0",
+            "-r", rootfs.path,
+            "-b", "/dev",
+            "-b", "/proc",
+            "-b", "/sys",
+            "-w", RuntimeConfig.WORKSPACE,
+            "/usr/bin/env", "-i",
+        ) + env + listOf("/usr/local/bin/codex", "app-server", "--listen", "stdio://")
+    }
 
     companion object {
         fun prootExecutable(context: Context): File? {

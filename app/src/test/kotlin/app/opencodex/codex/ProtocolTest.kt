@@ -39,6 +39,16 @@ class ProtocolTest {
     }
 
     @Test
+    fun `account read envelope is parsed`() {
+        val line = """{"id":1,"result":{"account":{"type":"chatgpt","email":"a@b.com","planType":"pro"},"requiresOpenaiAuth":true}}"""
+        val msg = json.decodeFromString<RpcMessage>(line)
+        val envelope = msg.result as kotlinx.serialization.json.JsonObject
+        val nested = envelope["account"] as kotlinx.serialization.json.JsonObject
+        val state = json.decodeFromJsonElement(AccountState.serializer(), nested)
+        assertEquals("chatgpt · a@b.com · pro", state.display)
+    }
+
+    @Test
     fun `item completed with command execution`() {
         val line = """{"method":"item/completed","params":{"item":{"id":"c1","type":"commandExecution","commandExecution":{"command":"ls","status":"completed","durationMs":120}}}}"""
         val msg = json.decodeFromString<RpcMessage>(line)

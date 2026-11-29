@@ -1,5 +1,6 @@
 package app.opencodex.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -14,6 +15,7 @@ import app.opencodex.data.CommandInfo
 import app.opencodex.data.CommandStatus
 import app.opencodex.data.DiffInfo
 import app.opencodex.data.MessageKind
+import app.opencodex.data.ProviderConfig
 import app.opencodex.data.SecureStore
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.RuntimeConfig
@@ -32,6 +34,7 @@ sealed interface Screen {
     data object Changes : Screen
     data object Files : Screen
     data object Settings : Screen
+    data object Providers : Screen
 }
 
 class AppViewModel(private val container: AppContainer) : ViewModel() {
@@ -173,9 +176,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private suspend fun completeLogin() {
         prefs.loggedIn = true
-        container.codex.account().onSuccess { state ->
-            _account.value = listOfNotNull(state.authMode, state.planType).joinToString(" · ")
-        }
+        container.codex.account().onSuccess { state -> _account.value = state.display }
         refreshThreads()
         _screen.value = Screen.Home
         _toast.value = "Conectado ao Codex."
@@ -199,6 +200,76 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 .onSuccess { _threads.value = it }
                 .onFailure { _toast.value = "Não foi possível listar conversas: ${it.message}" }
         }
+    }
+
+    fun codexInfo(): String = if (prefs.codexVersion == "local-import") {
+        "importado do dispositivo"
+    } else {
+        "v${RuntimeConfig.CODEX_VERSION} · oficial"
+    }
+
+    fun currentProvider(): ProviderConfig? = prefs.providerId.takeIf { it.isNotBlank() }?.let {
+        ProviderConfig(
+            id = it,
+            name = prefs.providerName,
+            baseUrl = prefs.providerBaseUrl,
+            model = prefs.providerModel,
+            apiKey = container.secure.get(SecureStore.PROVIDER_KEY).orEmpty(),
+            requiresOpenAiAuth = prefs.providerOpenAiAuth,
+        )
+    }
+
+    fun saveProvider(config: ProviderConfig) {
+        prefs.providerId = config.id.trim()
+        prefs.providerName = config.name.trim()
+        prefs.providerBaseUrl = config.baseUrl.trim().trimEnd('/')
+        prefs.providerModel = config.model.trim()
+        prefs.providerOpenAiAuth = config.requiresOpenAiAuth
+        container.secure.put(SecureStore.PROVIDER_KEY, config.apiKey.trim())
+        restartRuntime("Provedor ${config.name} ativado.")
+    }
+
+    fun clearProvider() {
+        prefs.clearProvider()
+        container.secure.remove(SecureStore.PROVIDER_KEY)
+        restartRuntime("Provedor removido. Usando OpenAI.")
+    }
+
+    private fun restartRuntime(message: String) {
+        _busy.value = true
+        viewModelScope.launch {
+            container.runtime.stop()
+            container.codex.reset()
+            runCatching { container.installer.applyProvider(currentProvider()) }
+            _busy.value = false
+            _toast.value = message
+        }
+    }
+
+    fun importCodex(uri: Uri) {
+        _busy.value = true
+        viewModelScope.launch {
+            runCatching { container.installer.installCodexFromUri(uri) }
+                .onSuccess {
+                    container.codex.reset()
+                    prefs.codexVersion = "local-import"
+                    _busy.value = false
+                    _toast.value = "Codex importado do arquivo selecionado."
+                }
+                .onFailure {
+                    _busy.value = false
+                    _toast.value = "Falha ao importar: ${it.message}"
+                }
+        }
+    }
+
+    fun readFile(path: String): String? {
+        val file = File(container.installer.rootfs, "root/workspace/$path")
+        if (!file.isFile || !file.canonicalPath.startsWith(
+                File(container.installer.rootfs, "root/workspace").canonicalPath,
+            )
+        ) return null
+        return runCatching { if (file.length() <= 200_000) file.readText() else null }.getOrNull()
     }
 
     fun refreshFiles() {

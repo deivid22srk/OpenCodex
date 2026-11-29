@@ -48,6 +48,20 @@ Na primeira abertura, o app baixa o ambiente (~70 MB de rootfs + ~120 MB do Code
 - `docs/ARCHITECTURE.md` — decisões e limitações.
 - `docs/CODEX_LIB_ANALYSIS.md` — por que o binário oficial no proot (opção A) e não uma lib JNI.
 
+## Provedor externo e Codex local
+
+- **Configurações → Provedor externo**: informe `id`, nome, `base_url`, modelo e (opcionalmente) chave. O app grava `[model_providers.<id>]` no `config.toml` do rootfs e reinicia o Codex passando a chave pela variável `OPENCODEX_PROVIDER_KEY` — nunca no arquivo de config nem em logs.
+- **Configurações → Importar codex musl.tar.gz do dispositivo**: escolhe o `.tar.gz` oficial (ou um build próprio) pelo seletor de arquivos do Android; o app extrai o executável para `/usr/local/bin/codex` no rootfs.
+
+### Teste local do protocolo (sem aparelho)
+
+```bash
+# Baixe codex-aarch64-unknown-linux-musl.tar.gz do Release do openai/codex e extraia
+python3 scripts/local_app_server_smoke.py ./codex-aarch64-unknown-linux-musl
+```
+
+O script fala com o `app-server` real usando exatamente os mesmos requests do cliente Kotlin.
+
 ## Checklist de teste manual (sem aparelho neste ambiente)
 
 - [ ] Install: setup completa, progresso retoma após sair/reabrir.

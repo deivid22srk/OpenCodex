@@ -33,6 +33,34 @@ class Prefs(context: Context) {
         get() = p.getString(KEY_CODEX_VERSION, "") ?: ""
         set(value) = p.edit().putString(KEY_CODEX_VERSION, value).apply()
 
+    var providerId: String
+        get() = p.getString(KEY_PROVIDER_ID, "") ?: ""
+        set(value) = p.edit().putString(KEY_PROVIDER_ID, value).apply()
+
+    var providerName: String
+        get() = p.getString(KEY_PROVIDER_NAME, "") ?: ""
+        set(value) = p.edit().putString(KEY_PROVIDER_NAME, value).apply()
+
+    var providerBaseUrl: String
+        get() = p.getString(KEY_PROVIDER_URL, "") ?: ""
+        set(value) = p.edit().putString(KEY_PROVIDER_URL, value).apply()
+
+    var providerModel: String
+        get() = p.getString(KEY_PROVIDER_MODEL, "") ?: ""
+        set(value) = p.edit().putString(KEY_PROVIDER_MODEL, value).apply()
+
+    var providerOpenAiAuth: Boolean
+        get() = p.getBoolean(KEY_PROVIDER_OAI_AUTH, false)
+        set(value) = p.edit().putBoolean(KEY_PROVIDER_OAI_AUTH, value).apply()
+
+    fun clearProvider() = p.edit()
+        .remove(KEY_PROVIDER_ID)
+        .remove(KEY_PROVIDER_NAME)
+        .remove(KEY_PROVIDER_URL)
+        .remove(KEY_PROVIDER_MODEL)
+        .remove(KEY_PROVIDER_OAI_AUTH)
+        .apply()
+
     companion object {
         private const val KEY_SETUP = "setup_done"
         private const val KEY_LOGIN = "logged_in"
@@ -41,5 +69,10 @@ class Prefs(context: Context) {
         private const val KEY_APPROVAL = "approval"
         private const val KEY_EFFORT = "effort"
         private const val KEY_CODEX_VERSION = "codex_version"
+        private const val KEY_PROVIDER_ID = "provider_id"
+        private const val KEY_PROVIDER_NAME = "provider_name"
+        private const val KEY_PROVIDER_URL = "provider_url"
+        private const val KEY_PROVIDER_MODEL = "provider_model"
+        private const val KEY_PROVIDER_OAI_AUTH = "provider_openai_auth"
     }
 }

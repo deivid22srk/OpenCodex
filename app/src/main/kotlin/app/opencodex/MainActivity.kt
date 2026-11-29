@@ -30,6 +30,7 @@ import app.opencodex.ui.screens.ChangesScreen
 import app.opencodex.ui.screens.FilesScreen
 import app.opencodex.ui.screens.HomeScreen
 import app.opencodex.ui.screens.LoginScreen
+import app.opencodex.ui.screens.ProviderScreen
 import app.opencodex.ui.screens.SetupScreen
 import app.opencodex.ui.screens.SettingsScreen
 import app.opencodex.ui.screens.WelcomeScreen
@@ -69,6 +70,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val deviceLogin by vm.deviceLogin.collectAsState()
     val account by vm.account.collectAsState()
     val busy by vm.busy.collectAsState()
+    val provider = vm.currentProvider()
 
     LaunchedEffect(toast) {
         if (toast != null) {
@@ -112,8 +114,28 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
             )
 
             Screen.Changes -> ChangesScreen(diffs = vm.diffs(), onBack = { vm.navigate(Screen.Home) })
-            Screen.Files -> FilesScreen(files = files, onBack = { vm.navigate(Screen.Home) })
-            Screen.Settings -> SettingsScreen(account = account, logs = logs, onBack = { vm.navigate(Screen.Home) })
+            Screen.Files -> FilesScreen(
+                files = files,
+                onRead = { vm.readFile(it) },
+                onBack = { vm.navigate(Screen.Home) },
+            )
+            Screen.Settings -> SettingsScreen(
+                account = account,
+                providerName = provider?.let { "${it.name} · ${it.model}" }.orEmpty(),
+                codexInfo = vm.codexInfo(),
+                busy = busy,
+                logs = logs,
+                onOpenProviders = { vm.navigate(Screen.Providers) },
+                onImportCodex = { vm.importCodex(it) },
+                onBack = { vm.navigate(Screen.Home) },
+            )
+            Screen.Providers -> ProviderScreen(
+                current = provider,
+                busy = busy,
+                onSave = { vm.saveProvider(it) },
+                onClear = { vm.clearProvider() },
+                onBack = { vm.navigate(Screen.Settings) },
+            )
         }
 
         approval?.let { ApprovalSheet(it, onChoice = { choice -> vm.resolveApproval(choice) }) }

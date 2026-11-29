@@ -14,7 +14,7 @@ class AppContainer(context: Context) {
     val prefs = Prefs(app)
     val secure = SecureStore(app)
     val installer = RootfsInstaller(app)
-    val runtime = RuntimeManager(app)
+    val runtime = RuntimeManager(app) { secure.get(SecureStore.PROVIDER_KEY) }
     val codex = CodexClient(runtime)
 
     /** Keeps the app process alive while the environment is downloaded. */
