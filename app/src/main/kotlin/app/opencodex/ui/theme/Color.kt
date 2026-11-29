@@ -79,7 +79,11 @@ data class OCColors(
     val sand4: Color,
     val isDark: Boolean,
 ) {
-    companion object
+    companion object {
+        /** Cores do tema atual. Uso: `OCColors.current`. */
+        val current: OCColors
+            @Composable @ReadOnlyComposable get() = LocalOCColors.current
+    }
 }
 
 val OCDarkColors = OCColors(
@@ -155,7 +159,3 @@ val OCLightColors = OCColors(
 )
 
 val LocalOCColors = compositionLocalOf { OCDarkColors }
-
-/** Cores do tema atual. Uso: `val c = OCColors.current`. */
-val OCColors.Companion.current
-    @Composable @ReadOnlyComposable get() = LocalOCColors.current
