@@ -36,7 +36,8 @@ P="$WORK/proot/data/data/com.termux/files/usr"
 mkdir -p "$OUT"
 cp "$P/bin/proot" "$OUT/libproot.so"
 cp "$P/libexec/proot/loader" "$OUT/libproot-loader.so"
-cp "$WORK/libtalloc/data/data/com.termux/files/usr/lib/"libtalloc.so.* "$OUT/libtalloc.so"
+TALLOC=$(find "$WORK/libtalloc/data/data/com.termux/files/usr/lib" -maxdepth 1 -name 'libtalloc.so*' | head -n 1)
+cp "$TALLOC" "$OUT/libtalloc.so"
 cp "$WORK/libandroid-shmem/data/data/com.termux/files/usr/lib/libandroid-shmem.so" "$OUT/libandroid-shmem.so"
 cp "$P/share/doc/proot/copyright" "$OUT/PRoot-copyright.txt"
 

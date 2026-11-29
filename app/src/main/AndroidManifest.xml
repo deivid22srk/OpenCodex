@@ -36,8 +36,7 @@
 
         <service
             android:name=".runtime.RuntimeService"
-            android:exported="false"
-            android:stopWhenTaskRemoved="false" />
+            android:exported="false" />
     </application>
 
 </manifest>
