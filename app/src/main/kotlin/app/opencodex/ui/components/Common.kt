@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +40,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.opencodex.R
@@ -49,6 +50,7 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.rememberReducedMotion
 
 /** Manchete de duas linhas: branca na primeira, acento na segunda. */
 @Composable
@@ -80,7 +82,11 @@ fun AppBackground(content: @Composable () -> Unit) {
     }
 }
 
-/** Barra superior com voltar, pill central de identidade e ação de menu. */
+/**
+ * Barra superior com voltar, pill central de identidade e ação de menu.
+ * DEPRECATED de fato: mantida até as telas migrarem para o novo desenho
+ * (rodada do 1-c). Novo código deve usar um `TopAppBar` M3 tokenizado.
+ */
 @Composable
 fun AgentTopBar(
     title: String,
@@ -185,22 +191,32 @@ fun SecondaryButton(
     )
 }
 
-/** Etiqueta colorida translúcida. */
+/**
+ * Etiqueta colorida translúcida. Não-clicável: altura visual estável (32 dp)
+ * e `contentDescription` opcional para TalkBack. Clicável: alvo ≥ 48 dp.
+ */
 @Composable
 fun SmallPill(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    contentDescription: String? = null,
 ) {
     val base = modifier
-        .heightIn(min = if (onClick != null) OCSize.touch else 32.dp)
+        .heightIn(min = if (onClick != null) OCSize.touch else OCSize.chipHeight)
         .clip(RoundedCornerShape(OCRadius.pill))
         .background(color.copy(alpha = if (OCColors.current.isDark) 0.18f else 0.14f))
         .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
     Text(
         text,
-        modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
+        modifier = (if (onClick != null) base.clickable(onClick = onClick) else base).then(
+            if (contentDescription != null) {
+                Modifier.semantics { this.contentDescription = contentDescription }
+            } else {
+                Modifier
+            },
+        ),
         style = OCType.labelSmall,
         color = color,
         textAlign = TextAlign.Center,
@@ -232,31 +248,44 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
     }
 }
 
-/** Indicador de streaming com altura estável: não empurra a lista. */
+/** Indicador de streaming com altura estável: não empurra a lista.
+ *
+ * Com `reducedMotion` o pulso infinito fica estático (alpha fixo), conforme
+ * a especificação de movimento (§2.5).
+ */
 @Composable
 fun ThinkingDots(color: Color = Color.Unspecified) {
-    val transition = rememberInfiniteTransition(label = "thinking")
     val dots = if (color == Color.Unspecified) OCColors.current.purple else color
+    val reducedMotion = rememberReducedMotion()
+    val transition = if (reducedMotion) {
+        null
+    } else {
+        rememberInfiniteTransition(label = "thinking")
+    }
     Row(
         Modifier.heightIn(min = OCSize.touch),
         horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(0, 1, 2).forEach { index ->
-            val alpha by transition.animateFloat(
-                initialValue = 0.25f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(600, delayMillis = index * 160, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "dot-$index",
-            )
+            val dotAlpha: Float = if (transition != null) {
+                transition.animateFloat(
+                    initialValue = 0.25f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(600, delayMillis = index * 160, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "dot-$index",
+                ).value
+            } else {
+                0.85f
+            }
             Box(
                 Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(dots.copy(alpha = alpha)),
+                    .background(dots.copy(alpha = dotAlpha)),
             )
         }
     }

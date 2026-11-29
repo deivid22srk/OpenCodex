@@ -44,7 +44,12 @@ object OCSize {
     val input: Dp = 52.dp
     val row: Dp = 56.dp
     val chipMinHeight: Dp = 48.dp
+    /** Altura VISUAL do chip; a área de toque é expandida por [chipMinHeight]. */
+    val chipHeight: Dp = 32.dp
     val sendButton: Dp = 48.dp
+    /** Ícones autônomos (ThemeIcon, estados) e inline com texto (pills, botões). */
+    val icon: Dp = 24.dp
+    val iconInline: Dp = 18.dp
     val bubbleMaxFraction: Float = 0.88f
     val divider: Dp = 1.dp
     val progress: Dp = 6.dp

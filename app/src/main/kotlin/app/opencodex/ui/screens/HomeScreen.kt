@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -58,6 +59,7 @@ fun HomeScreen(
     onNewThread: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenChanges: () -> Unit,
+    onOpenPanel: () -> Unit = {},
 ) {
     val c = OCColors.current
     var searching by remember { mutableStateOf(false) }
@@ -83,6 +85,13 @@ fun HomeScreen(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.app_name), style = OCType.titleLarge, color = c.text)
                         Text(stringResource(R.string.oc_home_subtitle), style = OCType.labelSmall, color = c.textMuted)
+                    }
+                    IconButton(onClick = onOpenPanel, modifier = Modifier.size(OCSize.touch)) {
+                        Icon(
+                            Icons.Default.Extension,
+                            contentDescription = stringResource(R.string.oc_panel_title),
+                            tint = c.textMuted,
+                        )
                     }
                     IconButton(
                         onClick = { searching = !searching },

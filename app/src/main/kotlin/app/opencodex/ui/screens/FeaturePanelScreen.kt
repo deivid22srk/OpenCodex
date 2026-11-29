@@ -32,6 +32,7 @@ import app.opencodex.features.FeatureProtocol
 import app.opencodex.features.FeatureViewModel
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.DiffCard
+import app.opencodex.ui.components.PanelTab
 import app.opencodex.ui.components.SectionHeader
 import app.opencodex.ui.components.SmallPill
 import app.opencodex.ui.theme.OC
@@ -367,4 +368,25 @@ private fun Warning(text: String) {
         style = app.opencodex.ui.theme.Typography.labelSmall,
         color = OC.Amber,
     )
+}
+
+/**
+ * Dispatcher público das abas: permite que o shell [FeaturePanelSheet]
+ * (MainActivity) reutilize o conteúdo atual das abas até o redesign do 1-c.
+ * Não altera [FeaturePanelScreen].
+ */
+@Composable
+fun FeaturePanelTabContent(
+    tab: PanelTab,
+    feature: FeatureViewModel,
+    threadId: String?,
+    onOpenThread: (String) -> Unit,
+) {
+    when (tab) {
+        PanelTab.MODELS -> ModelsTab(feature)
+        PanelTab.SECURITY -> SecurityTab(feature)
+        PanelTab.THREADS -> ThreadsTab(feature, onOpenThread)
+        PanelTab.FILES -> FilesTab(feature)
+        PanelTab.STATUS -> StatusTab(feature, threadId)
+    }
 }

@@ -23,12 +23,17 @@ import app.opencodex.data.ProviderConfig
 import app.opencodex.data.SecureStore
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.RuntimeConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 sealed interface Screen {
@@ -84,6 +89,26 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
+    /** Busy DEDICADO do setup/download: não conflita com [busy] (Login/Settings). BUG #1. */
+    private val _installBusy = MutableStateFlow(false)
+    val installBusy: StateFlow<Boolean> = _installBusy.asStateFlow()
+
+    /**
+     * Provedor em cache (estado do VM): evita ler Keystore a cada recomposição.
+     * Carregado uma vez no init (Dispatchers.IO) e atualizado em
+     * saveProvider/clearProvider/logout. BUG #11.
+     */
+    private val _provider = MutableStateFlow<ProviderConfig?>(null)
+    val provider: StateFlow<ProviderConfig?> = _provider.asStateFlow()
+
+    /**
+     * Diffs derivado de [messages] — nunca chamado na composição (BUG #11/#17
+     * de perf). Usa a MESMA extração de [diffs()].
+     */
+    val diffs: StateFlow<List<DiffInfo>> = _messages
+        .map { messages -> extractDiffs(messages) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
@@ -99,6 +124,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch {
             container.runtime.logs.collect { line -> _logs.value = (_logs.value + line).takeLast(120) }
+        }
+        viewModelScope.launch {
+            _provider.value = withContext(Dispatchers.IO) { currentProvider() }
         }
         refreshFiles()
     }
@@ -117,7 +145,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun beginSetup() {
         _installError.value = null
+        // Reseta o progresso anterior (fases/cronômetro do setup reiniciam).
+        _install.value = null
         _screen.value = Screen.Setup
+        _installBusy.value = true
         container.keepAlive()
         viewModelScope.launch {
             runCatching {
@@ -125,11 +156,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             }.onSuccess {
                 prefs.setupDone = true
                 _screen.value = Screen.Login
+                _installBusy.value = false
             }.onFailure { error ->
                 _installError.value = appContext.getString(
                     R.string.oc_setup_error_suffix,
                     error.message ?: appContext.getString(R.string.oc_setup_error_unknown),
                 )
+                _installBusy.value = false
             }
         }
     }
@@ -217,6 +250,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             _threads.value = emptyList()
             _approval.value = null
             _thinking.value = false
+            reloadProvider()
             _busy.value = false
             _screen.value = Screen.Login
             _toast.value = appContext.getString(R.string.oc_toast_logged_out)
@@ -283,13 +317,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         prefs.providerModel = config.model.trim()
         prefs.providerOpenAiAuth = config.requiresOpenAiAuth
         container.secure.put(SecureStore.PROVIDER_KEY, config.apiKey.trim())
+        viewModelScope.launch { reloadProvider() }
         restartRuntime(appContext.getString(R.string.oc_toast_provider_enabled, config.name.trim()))
     }
 
     fun clearProvider() {
         prefs.clearProvider()
         container.secure.remove(SecureStore.PROVIDER_KEY)
+        viewModelScope.launch { reloadProvider() }
         restartRuntime(appContext.getString(R.string.oc_toast_provider_removed))
+    }
+
+    /** Re-lê o provedor persistido e publica no estado do VM (Keystore em IO). */
+    private suspend fun reloadProvider() {
+        _provider.value = withContext(Dispatchers.IO) { currentProvider() }
     }
 
     private fun restartRuntime(message: String) {
@@ -339,9 +380,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         return runCatching { if (file.length() <= 200_000L) file.readText() else null }.getOrNull()
     }
 
+    /** Versão async para telas: I/O fora da main thread (BUG #12). */
+    suspend fun readFileAsync(name: String): String? = withContext(Dispatchers.IO) { readFile(name) }
+
     fun refreshFiles() {
+        viewModelScope.launch {
+            _files.value = withContext(Dispatchers.IO) { workspaceFiles() }
+        }
+    }
+
+    private fun workspaceFiles(): List<String> {
         val root = File(container.installer.rootfs, "root/workspace")
-        _files.value = if (root.exists()) {
+        return if (root.exists()) {
             runCatching {
                 root.walkTopDown()
                     .maxDepth(4)
@@ -479,7 +529,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _threads.value.firstOrNull { it.id == id }?.let { it.name ?: it.preview }?.take(48)?.ifBlank { null }
             ?: appContext.getString(R.string.oc_thread_fallback_title, id.take(8))
 
-    fun diffs(): List<DiffInfo> = _messages.value.mapNotNull { it.diff }
+    fun diffs(): List<DiffInfo> = extractDiffs(_messages.value)
 
     // ---------- Render state helpers ----------
 
@@ -696,6 +746,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         private const val TURN_TIMEOUT_MS = 180_000L
     }
 }
+
+/**
+ * Extração pura de diffs compartilhada por [AppViewModel.diffs] (estado)
+ * e [AppViewModel.diffs] (função, mantida por compat).
+ */
+fun extractDiffs(messages: List<ChatMessage>): List<DiffInfo> = messages.mapNotNull { it.diff }
 
 class AppViewModelFactory(private val container: AppContainer) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")

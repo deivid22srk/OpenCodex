@@ -236,6 +236,13 @@
     <string name="oc_cd_back">Voltar</string>
     <string name="oc_cd_more">Mais opções</string>
 
+    <!-- Estados e componentes compartilhados -->
+    <string name="oc_state_error_title">Algo deu errado</string>
+    <string name="oc_state_offline">Sem conexão</string>
+    <string name="oc_state_approval_pending">Comando aguardando aprovação</string>
+    <string name="oc_state_approval_review">Revisar</string>
+    <string name="oc_cd_clear_text">Limpar texto</string>
+
     <!-- Notificações do Codex -->
     <string name="oc_notif_channel_name">Eventos do Codex</string>
     <string name="oc_notif_channel_description">Fim de turno e aprovações pendentes</string>

@@ -236,6 +236,13 @@
     <string name="oc_cd_back">Back</string>
     <string name="oc_cd_more">More options</string>
 
+    <!-- Shared states and components -->
+    <string name="oc_state_error_title">Something went wrong</string>
+    <string name="oc_state_offline">No connection</string>
+    <string name="oc_state_approval_pending">Command awaiting approval</string>
+    <string name="oc_state_approval_review">Review</string>
+    <string name="oc_cd_clear_text">Clear text</string>
+
     <!-- Codex notifications -->
     <string name="oc_notif_channel_name">Codex events</string>
     <string name="oc_notif_channel_description">Turn completions and pending approvals</string>

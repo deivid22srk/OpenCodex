@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.rememberReducedMotion
 
 /** Feedback tátil leve, aplicado em ações confirmadas (aprovar, copiar, enviar). */
 @Composable
@@ -45,6 +46,8 @@ fun rememberOcHaptic(): () -> Unit {
  */
 @Composable
 fun Modifier.messageEnter(key: Any): Modifier {
+    // Reduce motion: entrada instantânea (sem slide/fade) — especificação §2.5.
+    if (rememberReducedMotion()) return this
     val alpha = remember(key) { Animatable(0f) }
     val offset = remember(key) { Animatable(10f) }
     LaunchedEffect(key) {
@@ -54,24 +57,33 @@ fun Modifier.messageEnter(key: Any): Modifier {
     return this.graphicsLayer(alpha = alpha.value, translationY = offset.value)
 }
 
-/** Barra de skeleton com brilho animado por `graphicsLayer` (zero recomposição). */
+/**
+ * Barra de skeleton com brilho animado por `graphicsLayer` (zero recomposição).
+ * Com `reducedMotion` (padrão: [rememberReducedMotion]) fica estática.
+ */
 @Composable
 fun SkeletonBar(
     width: Dp,
     height: Dp = 12.dp,
     modifier: Modifier = Modifier,
+    reducedMotion: Boolean = rememberReducedMotion(),
 ) {
     val c = OCColors.current
-    val transition = rememberInfiniteTransition(label = "skeleton")
-    val glow by transition.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "skeleton-alpha",
-    )
+    val glow = if (reducedMotion) {
+        0.85f
+    } else {
+        val transition = rememberInfiniteTransition(label = "skeleton")
+        val animated by transition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "skeleton-alpha",
+        )
+        animated
+    }
     Box(
         modifier
             .width(width)
@@ -84,7 +96,10 @@ fun SkeletonBar(
 
 /** Placeholder de carregamento no lugar de spinners em listas. */
 @Composable
-fun SkeletonList(items: Int = 5) {
+fun SkeletonList(
+    items: Int = 5,
+    reducedMotion: Boolean = rememberReducedMotion(),
+) {
     val c = OCColors.current
     androidx.compose.foundation.layout.Column(
         Modifier
@@ -92,7 +107,10 @@ fun SkeletonList(items: Int = 5) {
             .padding(horizontal = OCSpace.lg),
     ) {
         repeat(items) { index ->
-            SkeletonBar(width = if (index % 2 == 0) 220.dp else 160.dp)
+            SkeletonBar(
+                width = if (index % 2 == 0) 220.dp else 160.dp,
+                reducedMotion = reducedMotion,
+            )
             Spacer(Modifier.height(OCSpace.sm))
             SkeletonBar(width = 280.dp, height = 10.dp)
             Spacer(Modifier.height(OCSpace.lg))

@@ -26,8 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -62,6 +63,7 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.rememberReducedMotion
 
 /** Cor de texto legível sobre um bubble colorido pelo autor. */
 private fun onColorFor(background: Color): Color {
@@ -129,16 +131,23 @@ private fun TextMessage(message: ChatMessage) {
 
 @Composable
 private fun StreamingCursor() {
-    val transition = rememberInfiniteTransition(label = "cursor")
-    val alpha by transition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(520, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse,
-        ),
-        label = "cursor-alpha",
-    )
+    val c = OCColors.current
+    // Reduce motion: cursor estático (sem pulso infinito) — especificação §2.5.
+    val reducedMotion = rememberReducedMotion()
+    val alpha = if (reducedMotion) {
+        0.85f
+    } else {
+        val transition = rememberInfiniteTransition(label = "cursor")
+        transition.animateFloat(
+            initialValue = 0.15f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(520, easing = FastOutSlowInEasing),
+                RepeatMode.Reverse,
+            ),
+            label = "cursor-alpha",
+        ).value
+    }
     Spacer(
         Modifier
             .padding(top = OCSpace.xs)
@@ -388,31 +397,58 @@ private fun DiffSideBySide(
     }
 }
 
-/** Bottom sheet de aprovação: superfície clara sobre app escuro, como nas referências. */
+/**
+ * Bottom sheet de aprovação: superfície clara sobre app escuro, como nas
+ * referências. FECHAR NÃO NEGA (BUGS #2/#3/#8): o swipe-to-dismiss/handle
+ * chama [onDismiss] e o comando fica pendente (o host mostra banner de
+ * reabertura). Três ações explícitas ≥ 48 dp com cores/ícones semânticos:
+ * permitir uma vez (`purple`/Check), sempre nesta sessão (`amber`/Schedule)
+ * e negar (`red`/Close). Sem alpha < 0.7 sobre texto; sem emoji como ícone.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) {
+fun ApprovalSheet(
+    request: ApprovalRequest,
+    onChoice: (ApprovalChoice) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val c = OCColors.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptic = rememberOcHaptic()
     val onSheet = c.onSurfaceSheet
+    // Regra do design system: alpha sobre texto nunca abaixo de 0.7.
+    val onSheetMuted = onSheet.copy(alpha = 0.7f)
+    val onAccent = if (c.isDark) c.bg else Color.White
 
     ModalBottomSheet(
-        onDismissRequest = { haptic(); onChoice(ApprovalChoice.DENY) },
+        onDismissRequest = { haptic(); onDismiss() },
         sheetState = state,
         containerColor = c.surfaceSheet,
         contentColor = onSheet,
         shape = RoundedCornerShape(topStart = OCRadius.xl, topEnd = OCRadius.xl),
     ) {
-        Column(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)) {
+        Column(Modifier.padding(horizontal = OCSpace.xl).padding(bottom = OCSpace.xl)) {
             Text(
                 stringResource(R.string.oc_approval_requested_by, request.title),
                 style = OCType.labelSmall,
-                color = onSheet.copy(alpha = 0.65f),
+                color = onSheetMuted,
             )
             Spacer(Modifier.height(OCSpace.sm))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.oc_approval_warning_glyph), style = OCType.titleLarge, color = c.amber)
+                Box(
+                    Modifier
+                        .size(OCSpace.xxxl)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(c.amber.copy(alpha = if (c.isDark) 0.18f else 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Security,
+                        contentDescription = null,
+                        tint = c.amber,
+                        modifier = Modifier.size(OCSize.iconInline),
+                    )
+                }
                 Spacer(Modifier.width(OCSpace.sm))
                 Text(
                     request.title,
@@ -436,7 +472,7 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
                 Text(
                     request.reason,
                     style = OCType.bodySmall,
-                    color = onSheet.copy(alpha = 0.7f),
+                    color = onSheetMuted,
                     modifier = Modifier.weight(1f),
                 )
                 CopyButton(
@@ -446,34 +482,26 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
                 )
             }
             Spacer(Modifier.height(OCSpace.xl))
-            Row(horizontalArrangement = Arrangement.spacedBy(OCSpace.md)) {
-                Box(Modifier.weight(1f)) {
-                    SheetButton(
-                        text = stringResource(R.string.oc_approval_allow_once),
-                        icon = Icons.Default.Check,
-                        color = c.surfaceSheetControl,
-                        contentColor = onSheet,
-                    ) { haptic(); onChoice(ApprovalChoice.ONCE) }
-                }
-                Box(Modifier.weight(1f)) {
-                    SheetButton(
-                        text = stringResource(R.string.oc_approval_deny),
-                        icon = Icons.Default.Close,
-                        color = c.surfaceSheetControl,
-                        contentColor = onSheet,
-                    ) { haptic(); onChoice(ApprovalChoice.DENY) }
-                }
-            }
-            Spacer(Modifier.height(OCSpace.sm))
-            Box(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(OCSpace.sm)) {
+                SheetButton(
+                    text = stringResource(R.string.oc_approval_allow_once),
+                    icon = Icons.Default.Check,
+                    color = c.purple,
+                    contentColor = onAccent,
+                ) { haptic(); onChoice(ApprovalChoice.ONCE) }
                 SheetButton(
                     text = stringResource(R.string.oc_approval_always),
-                    icon = Icons.Default.ContentCopy,
-                    color = c.surfaceSheetControl,
-                    contentColor = onSheet,
+                    icon = Icons.Default.Schedule,
+                    color = c.amber,
+                    contentColor = onAccent,
                 ) { haptic(); onChoice(ApprovalChoice.ALWAYS) }
+                SheetButton(
+                    text = stringResource(R.string.oc_approval_deny),
+                    icon = Icons.Default.Close,
+                    color = c.red,
+                    contentColor = onAccent,
+                ) { haptic(); onChoice(ApprovalChoice.DENY) }
             }
-            Spacer(Modifier.height(OCSpace.xl))
         }
     }
 }
@@ -497,7 +525,7 @@ private fun SheetButton(
             contentColor = contentColor,
         ),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(OCSize.iconInline))
         Spacer(Modifier.width(OCSpace.sm))
         Text(text, style = OCType.labelMedium, textAlign = TextAlign.Center)
     }
