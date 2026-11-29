@@ -124,7 +124,12 @@ OK: initialize, initialized, account/read, thread/list, model/list, thread/start
 
 ### 4.3 CI
 
-`gh workflow run build.yml --ref feat/codex-parity` — resultado registrado no relatório final desta branch (sem push/merge).
+Branch publicada apenas para execução do CI (sem merge em `main`):
+
+- Commit final: `063c09b` (`feat/codex-parity`).
+- `gh workflow run build.yml --ref feat/codex-parity` → run **46304671456** ✅ (2m33s).
+- Etapas: `lintRelease`, `testReleaseUnitTest` (inclui os 14 testes novos de `features/`), `assembleRelease`, assinatura e upload do APK — todas verdes. O aviso de keystore ausente é o fallback conhecido do workflow (debug key).
+- Runs anteriores falharam por erros de compilação Kotlin (`awaitAll` com tipos heterogêneos, falta de `import put`, `command.label` em vez de `command.id.label`); corrigidos nos commits `705f7f9` e `063c09b`.
 
 ## 5. Pendências honestas
 
