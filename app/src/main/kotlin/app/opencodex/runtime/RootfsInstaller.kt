@@ -137,13 +137,9 @@ class RootfsInstaller(private val context: Context) {
             # O isolamento real é o sandbox de apps do Android + aprovações na UI.
             sandbox_mode = "danger-full-access"
             approval_policy = "on-request"
+            check_for_update_on_startup = false
             model = "gpt-5-codex"
             model_reasoning_effort = "medium"
-
-            [features]
-            apps = true
-
-            [mcp_servers]
             """.trimIndent(),
         )
     }

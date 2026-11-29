@@ -54,6 +54,13 @@ for f in "$OUT"/libproot.so "$OUT"/libproot-loader.so "$OUT"/libtalloc.so "$OUT"
   fi
 done
 
+# The Termux file is named libtalloc.so.2 (SONAME) but Android only extracts
+# names ending in .so from jniLibs. Align SONAME and the NEEDED entry.
+if [ -f "$OUT/libtalloc.so" ]; then
+  patchelf --set-soname libtalloc.so "$OUT/libtalloc.so"
+  patchelf --replace-needed libtalloc.so.2 libtalloc.so "$OUT/libproot.so"
+fi
+
 chmod 0755 "$OUT"/*
 echo "proot bundle ready in $OUT"
 ls -l "$OUT"
