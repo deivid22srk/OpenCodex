@@ -33,8 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.SetupPhase
 import app.opencodex.ui.components.BlobAvatar
@@ -46,9 +48,36 @@ import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 /** Pesos aproximados de cada fase no tempo total de instalação. */
 private val phaseWeights = floatArrayOf(0.42f, 0.05f, 0.20f, 0.06f, 0.20f, 0.07f)
+
+/** Título de cada [SetupPhase] resolvido por recursos (pt-BR/en). */
+@Composable
+private fun setupPhaseTitle(phase: SetupPhase): String = stringResource(
+    when (phase) {
+        SetupPhase.ROOTFS -> R.string.oc_setup_phase_rootfs_title
+        SetupPhase.VERIFY -> R.string.oc_setup_phase_verify_title
+        SetupPhase.EXTRACT -> R.string.oc_setup_phase_extract_title
+        SetupPhase.PROOT -> R.string.oc_setup_phase_proot_title
+        SetupPhase.CODEX -> R.string.oc_setup_phase_codex_title
+        SetupPhase.CONFIG -> R.string.oc_setup_phase_config_title
+    },
+)
+
+/** Detalhe de cada [SetupPhase] resolvido por recursos (pt-BR/en). */
+@Composable
+private fun setupPhaseDetail(phase: SetupPhase): String = stringResource(
+    when (phase) {
+        SetupPhase.ROOTFS -> R.string.oc_setup_phase_rootfs_detail
+        SetupPhase.VERIFY -> R.string.oc_setup_phase_verify_detail
+        SetupPhase.EXTRACT -> R.string.oc_setup_phase_extract_detail
+        SetupPhase.PROOT -> R.string.oc_setup_phase_proot_detail
+        SetupPhase.CODEX -> R.string.oc_setup_phase_codex_detail
+        SetupPhase.CONFIG -> R.string.oc_setup_phase_config_detail
+    },
+)
 
 @Composable
 fun SetupScreen(
@@ -94,12 +123,12 @@ fun SetupScreen(
             Spacer(Modifier.width(OCSpace.md))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Preparando seu ambiente",
+                    stringResource(R.string.oc_setup_title),
                     style = OCType.headlineMedium,
                     color = c.text,
                 )
                 Text(
-                    "Debian + Codex instalados sob demanda",
+                    stringResource(R.string.oc_setup_subtitle),
                     style = OCType.bodySmall,
                     color = c.textMuted,
                 )
@@ -114,7 +143,7 @@ fun SetupScreen(
                 color = c.text,
             )
             Spacer(Modifier.weight(1f))
-            SmallPill("Retomável", c.green)
+            SmallPill(stringResource(R.string.oc_setup_resumable), c.green)
         }
         Spacer(Modifier.height(OCSpace.sm))
         LinearProgressIndicator(
@@ -129,9 +158,9 @@ fun SetupScreen(
         Spacer(Modifier.height(OCSpace.sm))
         Text(
             listOfNotNull(
-                progress?.detail?.ifBlank { current?.title },
-                speed,
-                eta?.let { "≈ $it restantes" },
+                progress?.detail?.ifBlank { current?.let { setupPhaseTitle(it) } },
+                speed?.let { stringResource(R.string.oc_setup_speed, it) },
+                eta?.let { stringResource(R.string.oc_setup_eta_remaining, formatEta(it)) },
             ).joinToString(" · "),
             style = OCType.labelSmall,
             color = c.textMuted,
@@ -167,7 +196,7 @@ fun SetupScreen(
                     if (done) {
                         Icon(
                             Icons.Default.Check,
-                            contentDescription = "Etapa concluída",
+                            contentDescription = stringResource(R.string.oc_setup_step_done),
                             tint = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White,
                             modifier = Modifier.size(16.dp),
                         )
@@ -184,11 +213,11 @@ fun SetupScreen(
                 Spacer(Modifier.width(OCSpace.md))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        phase.title,
+                        setupPhaseTitle(phase),
                         style = OCType.titleSmall,
                         color = if (done || active) c.text else c.textFaint,
                     )
-                    Text(phase.detail, style = OCType.labelSmall, color = c.textFaint)
+                    Text(setupPhaseDetail(phase), style = OCType.labelSmall, color = c.textFaint)
                 }
                 if (active && !failed) {
                     Text(
@@ -211,10 +240,10 @@ fun SetupScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(OCSpace.md))
-            PrimaryButton("Tentar novamente", Modifier.fillMaxWidth(), c.pink) { onRetry() }
+            PrimaryButton(stringResource(R.string.oc_setup_retry), Modifier.fillMaxWidth(), c.pink) { onRetry() }
             Spacer(Modifier.height(OCSpace.sm))
             PrimaryButton(
-                "Importar codex musl.tar.gz do dispositivo",
+                stringResource(R.string.oc_setup_import_codex),
                 Modifier.fillMaxWidth(),
                 c.surfaceHigh,
                 c.text,
@@ -222,7 +251,7 @@ fun SetupScreen(
             ) { picker.launch("application/gzip") }
         } else {
             Text(
-                "Não desinstale o app durante a instalação. Se o download parar, ele retoma de onde estava.",
+                stringResource(R.string.oc_setup_warning),
                 style = OCType.labelSmall,
                 color = c.textFaint,
                 textAlign = TextAlign.Center,
@@ -233,21 +262,25 @@ fun SetupScreen(
     }
 }
 
-private fun estimateRemaining(overall: Float, elapsedSeconds: Long): String? {
+/** Segundos restantes estimados (ou null antes de haver base de cálculo). */
+private fun estimateRemaining(overall: Float, elapsedSeconds: Long): Long? {
     if (overall < 0.04f || elapsedSeconds < 3) return null
-    val remaining = ((elapsedSeconds / overall) - elapsedSeconds).toLong().coerceAtLeast(0)
-    return when {
-        remaining < 60 -> "$remaining s"
-        else -> "${remaining / 60} min ${remaining % 60} s"
-    }
+    return ((elapsedSeconds / overall) - elapsedSeconds).toLong().coerceAtLeast(0)
 }
 
-/** Extrai "X / Y MB" do detalhe do download para estimar velocidade. */
+@Composable
+private fun formatEta(seconds: Long): String = if (seconds < 60) {
+    stringResource(R.string.oc_setup_eta_seconds, seconds)
+} else {
+    stringResource(R.string.oc_setup_eta_minutes, seconds / 60, seconds % 60)
+}
+
+/** Extrai "X / Y MB" do detalhe do download e retorna a velocidade formatada (número por locale). */
 private fun downloadSpeed(progress: InstallProgress?, elapsedSeconds: Long): String? {
     if (elapsedSeconds < 2 || progress == null) return null
     if (progress.phase != SetupPhase.ROOTFS && progress.phase != SetupPhase.CODEX) return null
     val read = Regex("""^(\d+)\s*/\s*\d+\s*MB""").find(progress.detail)?.groupValues?.getOrNull(1)
         ?.toLongOrNull() ?: return null
     val perSecond = read.toFloat() / elapsedSeconds
-    return if (perSecond >= 0.1f) "%.1f MB/s".format(perSecond) else null
+    return if (perSecond >= 0.1f) String.format(Locale.getDefault(), "%.1f", perSecond) else null
 }

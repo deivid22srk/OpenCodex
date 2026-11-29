@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31+: splash screen nativa do sistema, sem biblioteca extra.
+         Mantém TODOS os itens do tema base (resource de config substitui o
+         style inteiro) e adiciona os atributos de splash. -->
+    <style name="Theme.OpenCodex" parent="Theme.OpenCodex.Base">
+        <item name="android:windowSplashScreenBackground">@color/oc_window_light</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

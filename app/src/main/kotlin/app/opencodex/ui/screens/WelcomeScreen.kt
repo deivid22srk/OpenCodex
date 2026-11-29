@@ -19,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.ui.components.BrandHeader
 import app.opencodex.ui.components.DesertBackdrop
 import app.opencodex.ui.components.Mascot
@@ -51,21 +53,21 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                 ) {
                     BrandHeader(
-                        first = "Your agents,",
-                        accent = "anywhere.",
+                        first = stringResource(R.string.oc_welcome_headline_1),
+                        accent = stringResource(R.string.oc_welcome_headline_2),
                         accentColor = c.purple,
-                        subtitle = "Every chat from your computer.",
+                        subtitle = stringResource(R.string.oc_welcome_subtitle),
                     )
                     Spacer(Modifier.height(OCSpace.xxxl))
                     PrimaryButton(
-                        text = "Começar",
+                        text = stringResource(R.string.oc_welcome_get_started),
                         modifier = Modifier.width(260.dp),
                         color = c.purple,
                         onClick = onGetStarted,
                     )
                     Spacer(Modifier.height(OCSpace.md))
                     Text(
-                        "Codex no seu bolso. Sem terminal.",
+                        stringResource(R.string.oc_welcome_tagline),
                         style = OCType.labelSmall,
                         color = c.textFaint,
                     )
@@ -89,10 +91,10 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
             ) {
                 Spacer(Modifier.height(if (short) OCSpace.xl else OCSpace.hero))
                 BrandHeader(
-                    first = "Your agents,",
-                    accent = "anywhere.",
+                    first = stringResource(R.string.oc_welcome_headline_1),
+                    accent = stringResource(R.string.oc_welcome_headline_2),
                     accentColor = c.purple,
-                    subtitle = "Every chat from your computer.",
+                    subtitle = stringResource(R.string.oc_welcome_subtitle),
                 )
                 Spacer(Modifier.height(if (short) OCSpace.md else OCSpace.xl))
 
@@ -107,14 +109,14 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                 }
 
                 PrimaryButton(
-                    text = "Começar",
+                    text = stringResource(R.string.oc_welcome_get_started),
                     modifier = Modifier.fillMaxWidth(),
                     color = c.purple,
                     onClick = onGetStarted,
                 )
                 Spacer(Modifier.height(OCSpace.lg))
                 Text(
-                    "Codex no seu bolso. Sem terminal.",
+                    stringResource(R.string.oc_welcome_tagline),
                     style = OCType.labelSmall,
                     color = c.textFaint,
                     textAlign = TextAlign.Center,
@@ -135,7 +137,7 @@ private fun PhonePreview(modifier: Modifier = Modifier) {
             .background(c.bgSoft, RoundedCornerShape(28.dp))
             .padding(OCSpace.lg),
     ) {
-        Text("9:30", style = OCType.labelSmall, color = c.textMuted)
+        Text(stringResource(R.string.oc_welcome_preview_time), style = OCType.labelSmall, color = c.textMuted)
         Spacer(Modifier.height(OCSpace.md))
         Box(
             Modifier
@@ -143,11 +145,11 @@ private fun PhonePreview(modifier: Modifier = Modifier) {
                 .background(c.surfaceHigh, RoundedCornerShape(20.dp))
                 .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
         ) {
-            Text("launch-room", style = OCType.labelSmall, color = c.text)
+            Text(stringResource(R.string.oc_welcome_preview_room), style = OCType.labelSmall, color = c.text)
         }
         Spacer(Modifier.height(OCSpace.xxl))
         Text(
-            "We launch on Thursday. What is still open?",
+            stringResource(R.string.oc_welcome_preview_user),
             modifier = Modifier
                 .align(Alignment.End)
                 .background(c.indigo, RoundedCornerShape(OCRadius.lg))
@@ -156,7 +158,7 @@ private fun PhonePreview(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(OCSpace.md))
         Text(
-            "Two items: the pricing fix and the press note. Builder takes the fix, Research checks the numbers.",
+            stringResource(R.string.oc_welcome_preview_agent),
             modifier = Modifier
                 .background(c.surfaceHigh, RoundedCornerShape(OCRadius.lg))
                 .padding(OCSpace.md),
@@ -164,7 +166,7 @@ private fun PhonePreview(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(OCSpace.md))
         Text(
-            "Research: fixing the note now.",
+            stringResource(R.string.oc_welcome_preview_reply),
             modifier = Modifier
                 .background(c.green.copy(alpha = 0.2f), RoundedCornerShape(OCRadius.lg))
                 .padding(OCSpace.md),

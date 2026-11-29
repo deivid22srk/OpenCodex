@@ -36,9 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.opencodex.R
 import app.opencodex.data.ApprovalChoice
 import app.opencodex.data.ApprovalRequest
 import app.opencodex.data.ChatMessage
@@ -104,7 +106,7 @@ fun FeatureChatScreen(
         Column(Modifier.fillMaxSize()) {
             AgentTopBar(
                 title = title,
-                subtitle = "Codex · ${threadId.take(8)}",
+                subtitle = stringResource(R.string.oc_chat_subtitle, threadId.take(8)),
                 color = OC.Indigo,
                 onBack = onBack,
                 onMenu = onOpenPanel,
@@ -121,7 +123,7 @@ fun FeatureChatScreen(
                             ThinkingDots()
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "Codex está pensando…",
+                                stringResource(R.string.oc_chat_thinking),
                                 style = app.opencodex.ui.theme.Typography.labelSmall,
                                 color = OC.TextFaint,
                             )
@@ -152,7 +154,7 @@ fun FeatureChatScreen(
             }
             commands.firstOrNull { !it.enabled && it.reason != null }?.reason?.let { reason ->
                 Text(
-                    "ⓘ $reason",
+                    stringResource(R.string.oc_chat_command_reason, reason),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                     style = app.opencodex.ui.theme.Typography.labelSmall,
                     color = OC.Amber,
@@ -160,17 +162,29 @@ fun FeatureChatScreen(
             }
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                SmallPill("${model ?: "modelo padrão"}${effort?.let { " · $it" } ?: ""}", OC.Purple)
+                val modelLabel = model ?: stringResource(R.string.oc_chat_model_default)
+                val effortValue = effort
+                val modelPill = if (effortValue != null) {
+                    stringResource(R.string.oc_chat_model_effort, modelLabel, effortValue)
+                } else modelLabel
+                SmallPill(modelPill, OC.Purple)
                 Spacer(Modifier.width(6.dp))
-                SmallPill(if (approval == "never") "sem aprovação" else "ask to approve", OC.Amber)
+                SmallPill(
+                    if (approval == "never") {
+                        stringResource(R.string.oc_chat_approval_none)
+                    } else {
+                        stringResource(R.string.oc_chat_approval_ask)
+                    },
+                    OC.Amber,
+                )
                 Spacer(Modifier.width(6.dp))
                 if (sandbox != null && sandbox != "danger-full-access") {
-                    SmallPill("sandbox não confiável", OC.Red)
+                    SmallPill(stringResource(R.string.oc_chat_sandbox_untrusted), OC.Red)
                 }
                 Spacer(Modifier.weight(1f))
                 if (thinking) {
                     IconButton(onClick = onStop) {
-                        Icon(Icons.Default.Stop, "Interromper", tint = OC.Red)
+                        Icon(Icons.Default.Stop, stringResource(R.string.oc_chat_stop), tint = OC.Red)
                     }
                 }
             }
@@ -217,7 +231,7 @@ fun FeatureChatScreen(
                         decorationBox = { inner ->
                             if (input.isEmpty()) {
                                 Text(
-                                    "Ask Codex · / comandos · @ arquivos",
+                                    stringResource(R.string.oc_chat_hint),
                                     style = app.opencodex.ui.theme.Typography.bodyMedium,
                                     color = OC.TextFaint,
                                 )
@@ -239,7 +253,11 @@ fun FeatureChatScreen(
                 ) {
                     Icon(
                         Icons.Default.Send,
-                        if (thinking) "Enviar para o turno ativo" else "Enviar",
+                        if (thinking) {
+                            stringResource(R.string.oc_chat_send_steer)
+                        } else {
+                            stringResource(R.string.oc_chat_send)
+                        },
                         tint = OC.Bg,
                     )
                 }

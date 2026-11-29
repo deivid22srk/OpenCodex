@@ -40,8 +40,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
@@ -97,7 +99,7 @@ fun AgentTopBar(
         IconButton(onClick = onBack, modifier = Modifier.size(OCSize.iconButton)) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar",
+                contentDescription = stringResource(R.string.oc_cd_back),
                 tint = c.textMuted,
             )
         }
@@ -121,7 +123,7 @@ fun AgentTopBar(
         }
         Spacer(Modifier.width(OCSpace.xs))
         IconButton(onClick = onMenu, modifier = Modifier.size(OCSize.iconButton)) {
-            Icon(Icons.Default.MoreVert, contentDescription = "Mais opções", tint = c.textMuted)
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.oc_cd_more), tint = c.textMuted)
         }
     }
 }

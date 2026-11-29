@@ -25,7 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.CodeBlock
 import app.opencodex.ui.components.EmptyState
@@ -40,7 +42,7 @@ fun FilesScreen(files: List<String>, onRead: (String) -> String?, onBack: () -> 
     val c = OCColors.current
     var selected by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        AgentTopBar("Arquivos", "/root/workspace", c.blue, onBack)
+        AgentTopBar(stringResource(R.string.oc_files_title), stringResource(R.string.oc_files_subtitle), c.blue, onBack)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
                 Row(
@@ -51,18 +53,18 @@ fun FilesScreen(files: List<String>, onRead: (String) -> String?, onBack: () -> 
                 ) {
                     Icon(
                         Icons.Default.Folder,
-                        contentDescription = "Pasta do projeto",
+                        contentDescription = stringResource(R.string.oc_files_folder_cd),
                         tint = c.blue,
                     )
                     Spacer(Modifier.width(OCSpace.md))
-                    Text("workspace", style = OCType.titleSmall, color = c.text)
+                    Text(stringResource(R.string.oc_files_workspace), style = OCType.titleSmall, color = c.text)
                 }
             }
             if (files.isEmpty()) {
                 item {
                     EmptyState(
-                        title = "Pasta vazia",
-                        message = "Crie um projeto ou peça ao Codex para gerar arquivos. O conteúdo aparece aqui em modo de leitura.",
+                        title = stringResource(R.string.oc_files_empty_title),
+                        message = stringResource(R.string.oc_files_empty_message),
                         accent = c.blue,
                     )
                 }
@@ -92,7 +94,7 @@ fun FilesScreen(files: List<String>, onRead: (String) -> String?, onBack: () -> 
                             val content = remember(name) { onRead(name) }
                             if (content == null) {
                                 Text(
-                                    "Arquivo muito grande ou binário.",
+                                    stringResource(R.string.oc_files_too_large),
                                     style = OCType.bodySmall,
                                     color = c.amber,
                                     modifier = Modifier

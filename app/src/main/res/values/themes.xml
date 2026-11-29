@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.OpenCodex" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
+    <!-- Tema CLARO como padrão de janela: fundo claro, ícones de barra escuras.
+         O tema escuro sobrepõe apenas `Theme.OpenCodex.Base` em values-night. -->
+    <style name="Theme.OpenCodex.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/oc_window_light</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/oc_window_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowContentOverlay">@null</item>
     </style>
+
+    <!-- Tema efetivo do manifest: aponta para a Base resolvida por configuração
+         (values-night troca o Base para o escuro; values-v31 adiciona o splash). -->
+    <style name="Theme.OpenCodex" parent="Theme.OpenCodex.Base" />
 </resources>

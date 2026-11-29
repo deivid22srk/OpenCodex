@@ -11,6 +11,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.opencodex.R
 import app.opencodex.data.DiffInfo
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.DiffCard
@@ -22,13 +25,18 @@ import app.opencodex.ui.theme.OCSpace
 fun ChangesScreen(diffs: List<DiffInfo>, onBack: () -> Unit) {
     val c = OCColors.current
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        AgentTopBar("Alterações", "${diffs.size} arquivo(s)", c.green, onBack)
+        AgentTopBar(
+            stringResource(R.string.oc_changes_title),
+            pluralStringResource(R.plurals.oc_changes_file_count, diffs.size, diffs.size),
+            c.green,
+            onBack,
+        )
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             if (diffs.isEmpty()) {
                 item {
                     EmptyState(
-                        title = "Nenhuma alteração",
-                        message = "Os arquivos modificados pelo Codex aparecem aqui com diff unificado ou lado a lado.",
+                        title = stringResource(R.string.oc_changes_empty_title),
+                        message = stringResource(R.string.oc_changes_empty_message),
                         accent = c.green,
                     )
                 }

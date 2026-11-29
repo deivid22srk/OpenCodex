@@ -25,7 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import app.opencodex.R
 import app.opencodex.data.ProviderConfig
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.PrimaryButton
@@ -61,7 +63,12 @@ fun ProviderScreen(
     )
 
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        AgentTopBar("Provedor externo", "model_providers", c.amber, onBack)
+        AgentTopBar(
+            stringResource(R.string.oc_provider_title),
+            stringResource(R.string.oc_provider_subtitle),
+            c.amber,
+            onBack,
+        )
         Column(
             Modifier
                 .weight(1f)
@@ -70,21 +77,20 @@ fun ProviderScreen(
         ) {
             Spacer(Modifier.height(OCSpace.md))
             Text(
-                "Configure um provedor compatível com a Responses API da OpenAI (por exemplo um gateway local). " +
-                    "A configuração fica em config.toml do rootfs; a chave fica apenas no Keystore e é passada por variável de ambiente.",
+                stringResource(R.string.oc_provider_intro),
                 style = OCType.bodySmall,
                 color = c.textMuted,
             )
             Spacer(Modifier.height(OCSpace.xl))
-            ProviderField("id (ex.: meu-gateway)", id, fieldColors) { id = it }
+            ProviderField(stringResource(R.string.oc_provider_field_id), id, fieldColors) { id = it }
             Spacer(Modifier.height(OCSpace.md))
-            ProviderField("Nome de exibição", name, fieldColors) { name = it }
+            ProviderField(stringResource(R.string.oc_provider_field_name), name, fieldColors) { name = it }
             Spacer(Modifier.height(OCSpace.md))
-            ProviderField("Base URL (https://…)", url, fieldColors) { url = it }
+            ProviderField(stringResource(R.string.oc_provider_field_url), url, fieldColors) { url = it }
             Spacer(Modifier.height(OCSpace.md))
-            ProviderField("Modelo (ex.: gpt-5-codex)", model, fieldColors) { model = it }
+            ProviderField(stringResource(R.string.oc_provider_field_model), model, fieldColors) { model = it }
             Spacer(Modifier.height(OCSpace.md))
-            ProviderField("Chave do provedor (opcional)", key, fieldColors, true) { key = it }
+            ProviderField(stringResource(R.string.oc_provider_field_key), key, fieldColors, true) { key = it }
             Spacer(Modifier.height(OCSpace.md))
             Row(
                 Modifier.heightIn(min = OCSize.touch),
@@ -97,7 +103,7 @@ fun ProviderScreen(
                 )
                 Spacer(Modifier.width(OCSpace.sm))
                 Text(
-                    "Usar autenticação OpenAI (requires_openai_auth)",
+                    stringResource(R.string.oc_provider_openai_auth),
                     style = OCType.bodySmall,
                     color = c.textMuted,
                 )
@@ -107,14 +113,18 @@ fun ProviderScreen(
         val valid = id.isNotBlank() && url.startsWith("http")
         if (!valid && id.isNotBlank()) {
             Text(
-                "Informe uma Base URL válida começando com http:// ou https://",
+                stringResource(R.string.oc_provider_url_error),
                 style = OCType.labelSmall,
                 color = c.amber,
                 modifier = Modifier.padding(horizontal = OCSpace.xl),
             )
         }
         PrimaryButton(
-            text = if (busy) "Aplicando…" else "Salvar e reiniciar Codex",
+            text = if (busy) {
+                stringResource(R.string.oc_provider_applying)
+            } else {
+                stringResource(R.string.oc_provider_save)
+            },
             modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
             color = c.green,
             contentColor = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White,
@@ -134,7 +144,7 @@ fun ProviderScreen(
         )
         Spacer(Modifier.height(OCSpace.sm))
         PrimaryButton(
-            text = "Remover provedor personalizado",
+            text = stringResource(R.string.oc_provider_remove),
             modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
             color = c.surfaceHigh,
             contentColor = c.text,

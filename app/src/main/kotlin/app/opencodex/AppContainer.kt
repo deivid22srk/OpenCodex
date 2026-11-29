@@ -10,7 +10,8 @@ import app.opencodex.runtime.RuntimeService
 
 /** Manual dependency injection — no Hilt/Dagger (see docs/ARCHITECTURE.md). */
 class AppContainer(context: Context) {
-    private val app = context.applicationContext
+    /** Contexto da aplicação: usado por ViewModels para resolver recursos (`getString`). */
+    val app: Context = context.applicationContext
     val prefs = Prefs(app)
     val secure = SecureStore(app)
     val installer = RootfsInstaller(app)

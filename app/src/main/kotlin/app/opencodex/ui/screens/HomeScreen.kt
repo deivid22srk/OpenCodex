@@ -33,8 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.codex.ThreadSummary
 import app.opencodex.ui.components.BlobAvatar
 import app.opencodex.ui.components.EmptyState
@@ -79,8 +81,8 @@ fun HomeScreen(
                     BlobAvatar(c.orange, size = 34.dp)
                     Spacer(Modifier.width(OCSpace.md))
                     Column(Modifier.weight(1f)) {
-                        Text("OpenCodex", style = OCType.titleLarge, color = c.text)
-                        Text("Conversas do Codex", style = OCType.labelSmall, color = c.textMuted)
+                        Text(stringResource(R.string.app_name), style = OCType.titleLarge, color = c.text)
+                        Text(stringResource(R.string.oc_home_subtitle), style = OCType.labelSmall, color = c.textMuted)
                     }
                     IconButton(
                         onClick = { searching = !searching },
@@ -88,21 +90,25 @@ fun HomeScreen(
                     ) {
                         Icon(
                             Icons.Default.Search,
-                            contentDescription = if (searching) "Fechar busca" else "Buscar conversas",
+                            contentDescription = if (searching) {
+                                stringResource(R.string.oc_home_search_close)
+                            } else {
+                                stringResource(R.string.oc_home_search)
+                            },
                             tint = c.textMuted,
                         )
                     }
                     IconButton(onClick = onOpenChanges, modifier = Modifier.size(OCSize.touch)) {
                         Icon(
                             Icons.Default.Description,
-                            contentDescription = "Ver alterações",
+                            contentDescription = stringResource(R.string.oc_home_open_changes),
                             tint = c.textMuted,
                         )
                     }
                     IconButton(onClick = onOpenSettings, modifier = Modifier.size(OCSize.touch)) {
                         Icon(
                             Icons.Default.Settings,
-                            contentDescription = "Configurações",
+                            contentDescription = stringResource(R.string.oc_home_open_settings),
                             tint = c.textMuted,
                         )
                     }
@@ -114,7 +120,7 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        label = { Text("Buscar conversas") },
+                        label = { Text(stringResource(R.string.oc_home_search)) },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -134,7 +140,7 @@ fun HomeScreen(
 
             item {
                 PrimaryButton(
-                    text = "Nova conversa",
+                    text = stringResource(R.string.oc_home_new_conversation),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
                     color = c.purple,
                     onClick = onNewThread,
@@ -143,20 +149,24 @@ fun HomeScreen(
 
             item {
                 Spacer(Modifier.height(OCSpace.lg))
-                SectionHeader("Conversas", "${visible.size}") { onNewThread() }
+                SectionHeader(stringResource(R.string.oc_home_threads), stringResource(R.string.oc_home_thread_count, visible.size)) { onNewThread() }
             }
 
             if (visible.isEmpty()) {
                 item {
                     EmptyState(
-                        title = if (query.isBlank()) "Nenhuma conversa ainda" else "Nenhum resultado",
-                        message = if (query.isBlank()) {
-                            "Toque em “Nova conversa” para começar a programar com o Codex."
+                        title = if (query.isBlank()) {
+                            stringResource(R.string.oc_home_empty_title)
                         } else {
-                            "Tente outro termo de busca."
+                            stringResource(R.string.oc_home_search_empty_title)
+                        },
+                        message = if (query.isBlank()) {
+                            stringResource(R.string.oc_home_empty_message)
+                        } else {
+                            stringResource(R.string.oc_home_search_empty_message)
                         },
                         accent = c.purple,
-                        actionLabel = if (query.isBlank()) "Nova conversa" else null,
+                        actionLabel = if (query.isBlank()) stringResource(R.string.oc_home_new_conversation) else null,
                         onAction = onNewThread,
                     )
                 }
@@ -207,7 +217,8 @@ private fun ThreadRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    thread.name ?: thread.preview?.take(48) ?: "Conversa ${thread.id.take(8)}",
+                    thread.name ?: thread.preview?.take(48)
+                        ?: stringResource(R.string.oc_thread_fallback_title, thread.id.take(8)),
                     style = OCType.titleSmall,
                     color = c.text,
                     modifier = Modifier.weight(1f),

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App / system (used by RuntimeService and the launcher) -->
+    <string name="app_name">OpenCodex</string>
+    <string name="channel_name">Codex runtime</string>
+    <string name="channel_description">Keeps the Codex agent alive while it works.</string>
+    <string name="notification_title">OpenCodex is working</string>
+
+    <!-- Welcome -->
+    <string name="oc_welcome_headline_1">Your agents,</string>
+    <string name="oc_welcome_headline_2">anywhere.</string>
+    <string name="oc_welcome_subtitle">Every chat from your computer.</string>
+    <string name="oc_welcome_get_started">Get started</string>
+    <string name="oc_welcome_tagline">Codex in your pocket. No terminal.</string>
+    <string name="oc_welcome_preview_time">9:30</string>
+    <string name="oc_welcome_preview_room">launch-room</string>
+    <string name="oc_welcome_preview_user">We launch on Thursday. What is still open?</string>
+    <string name="oc_welcome_preview_agent">Two items: the pricing fix and the press note. Builder takes the fix, Research checks the numbers.</string>
+    <string name="oc_welcome_preview_reply">Research: fixing the note now.</string>
+
+    <!-- Setup -->
+    <string name="oc_setup_title">Preparing your environment</string>
+    <string name="oc_setup_subtitle">Debian + Codex installed on demand</string>
+    <string name="oc_setup_resumable">Resumable</string>
+    <string name="oc_setup_eta_remaining">≈ %s left</string>
+    <string name="oc_setup_eta_seconds">%d s</string>
+    <string name="oc_setup_eta_minutes">%1$d min %2$d s</string>
+    <string name="oc_setup_speed">%s MB/s</string>
+    <string name="oc_setup_step_done">Step completed</string>
+    <string name="oc_setup_retry">Try again</string>
+    <string name="oc_setup_import_codex">Import codex musl.tar.gz from the device</string>
+    <string name="oc_setup_warning">Do not uninstall the app during the installation. If the download stops, it resumes where it left off.</string>
+    <string name="oc_setup_error_suffix">%s. Tap Try again.</string>
+    <string name="oc_setup_error_unknown">Unknown installation failure</string>
+    <string name="oc_setup_phase_rootfs_title">Downloading Debian environment</string>
+    <string name="oc_setup_phase_rootfs_detail">arm64 rootfs · resumable</string>
+    <string name="oc_setup_phase_verify_title">Verifying integrity</string>
+    <string name="oc_setup_phase_verify_detail">SHA-256 of the downloaded file</string>
+    <string name="oc_setup_phase_extract_title">Extracting environment</string>
+    <string name="oc_setup_phase_extract_detail">permissions, links and symlinks preserved</string>
+    <string name="oc_setup_phase_proot_title">Installing proot</string>
+    <string name="oc_setup_phase_proot_detail">native loader to run without root</string>
+    <string name="oc_setup_phase_codex_title">Installing Codex</string>
+    <string name="oc_setup_phase_codex_detail">official aarch64-musl binary</string>
+    <string name="oc_setup_phase_config_title">Configuring agent</string>
+    <string name="oc_setup_phase_config_detail">network, sandbox and approvals</string>
+
+    <!-- Login -->
+    <string name="oc_login_headline_1">Connect in</string>
+    <string name="oc_login_headline_2">seconds</string>
+    <string name="oc_login_subtitle">Sign in with ChatGPT or an OpenAI API key.</string>
+    <string name="oc_login_connecting">Connecting…</string>
+    <string name="oc_login_continue_chatgpt">Continue with ChatGPT</string>
+    <string name="oc_login_use_api_key">Use an API key</string>
+    <string name="oc_login_key_label">sk-…</string>
+    <string name="oc_login_saving">Signing in…</string>
+    <string name="oc_login_save_key">Save key and continue</string>
+    <string name="oc_login_footer">Authentication is handled by the Codex app-server. Nothing is sent to this app.</string>
+    <string name="oc_login_waiting">Waiting for confirmation in the browser</string>
+    <string name="oc_login_device_code">Device code</string>
+    <string name="oc_login_copy_code">Copy code</string>
+    <string name="oc_login_open_browser">Open browser</string>
+    <string name="oc_login_auto_advance">This screen advances automatically as soon as the sign-in is confirmed.</string>
+
+    <!-- Shared actions -->
+    <string name="oc_action_cancel">Cancel</string>
+    <string name="oc_action_copy">Copy</string>
+    <string name="oc_action_refresh">refresh</string>
+    <string name="oc_action_search">search</string>
+
+    <!-- Home -->
+    <string name="oc_home_subtitle">Codex conversations</string>
+    <string name="oc_home_search">Search conversations</string>
+    <string name="oc_home_search_close">Close search</string>
+    <string name="oc_home_open_changes">View changes</string>
+    <string name="oc_home_open_settings">Settings</string>
+    <string name="oc_home_new_conversation">New conversation</string>
+    <string name="oc_home_threads">Conversations</string>
+    <string name="oc_home_thread_count">%d</string>
+    <string name="oc_home_empty_title">No conversations yet</string>
+    <string name="oc_home_empty_message">Tap “New conversation” to start building with Codex.</string>
+    <string name="oc_home_search_empty_title">No results</string>
+    <string name="oc_home_search_empty_message">Try a different search term.</string>
+    <string name="oc_thread_fallback_title">Conversation %s</string>
+
+    <!-- Chat -->
+    <string name="oc_chat_subtitle">Codex · %s</string>
+    <string name="oc_chat_thinking">Codex is thinking…</string>
+    <string name="oc_chat_command_reason">ⓘ %s</string>
+    <string name="oc_chat_model_default">default model</string>
+    <string name="oc_chat_model_effort">%1$s · %2$s</string>
+    <string name="oc_chat_approval_none">no approval</string>
+    <string name="oc_chat_approval_ask">ask to approve</string>
+    <string name="oc_chat_sandbox_untrusted">untrusted sandbox</string>
+    <string name="oc_chat_stop">Stop</string>
+    <string name="oc_chat_send">Send</string>
+    <string name="oc_chat_send_steer">Send to the active turn</string>
+    <string name="oc_chat_hint">Ask Codex · / commands · @ files</string>
+
+    <!-- Feature panel -->
+    <string name="oc_panel_title">Codex features</string>
+    <string name="oc_panel_subtitle">app-server · real config</string>
+    <string name="oc_panel_tab_model">Model</string>
+    <string name="oc_panel_tab_security">Security</string>
+    <string name="oc_panel_tab_threads">Conversations</string>
+    <string name="oc_panel_tab_files">Files</string>
+    <string name="oc_panel_tab_status">Status</string>
+    <string name="oc_panel_models_header">Model (model/list)</string>
+    <string name="oc_panel_active">active</string>
+    <string name="oc_panel_default">default</string>
+    <string name="oc_panel_models_footer">Model and effort are saved with config/batchWrite and applied on the next turn via turn/start.</string>
+    <string name="oc_panel_approval_header">Approval (approval_policy)</string>
+    <string name="oc_panel_approval_on_request_detail">Confirms each sensitive action in the UI.</string>
+    <string name="oc_panel_approval_never_detail">Runs without asking for confirmation.</string>
+    <string name="oc_panel_sandbox_header">Sandbox (sandbox_mode)</string>
+    <string name="oc_panel_sandbox_full_access_detail">Viable mode under proot/Android; the barrier is UI approval.</string>
+    <string name="oc_panel_sandbox_other_detail">Provides no real isolation on this device.</string>
+    <string name="oc_panel_security_footer">No key is written here: credentials stay only in the Keystore or in CODEX_HOME inside the rootfs.</string>
+    <string name="oc_panel_threads_header">Conversations (thread/list)</string>
+    <string name="oc_panel_thread_open">Open</string>
+    <string name="oc_panel_thread_rename">Rename</string>
+    <string name="oc_panel_thread_archive">Archive</string>
+    <string name="oc_panel_thread_fork">Fork</string>
+    <string name="oc_panel_thread_delete">Delete</string>
+    <string name="oc_panel_thread_delete_confirm">Confirm?</string>
+    <string name="oc_panel_thread_save_name">Save name</string>
+    <string name="oc_panel_files_header">Workspace files</string>
+    <string name="oc_panel_files_hint">Use @ in the message box or search here (fuzzyFileSearch with roots = /root/workspace).</string>
+    <string name="oc_panel_status_header">Status (config/read + account + limits)</string>
+    <string name="oc_panel_status_empty">Tap refresh to load the real app-server state.</string>
+    <string name="oc_panel_diffs_header">Saved diffs (thread/turns/list)</string>
+    <string name="oc_panel_reload">reload</string>
+    <string name="oc_panel_warning">⚠ %s</string>
+
+    <!-- Files -->
+    <string name="oc_files_title">Files</string>
+    <string name="oc_files_subtitle">/root/workspace</string>
+    <string name="oc_files_workspace">workspace</string>
+    <string name="oc_files_folder_cd">Project folder</string>
+    <string name="oc_files_empty_title">Empty folder</string>
+    <string name="oc_files_empty_message">Create a project or ask Codex to generate files. Content appears here in read-only mode.</string>
+    <string name="oc_files_too_large">File is too large or binary.</string>
+
+    <!-- Changes -->
+    <string name="oc_changes_title">Changes</string>
+    <string name="oc_changes_empty_title">No changes</string>
+    <string name="oc_changes_empty_message">Files modified by Codex appear here as unified or side-by-side diffs.</string>
+    <plurals name="oc_changes_file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="many">%d files</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="oc_settings_title">Settings</string>
+    <string name="oc_settings_subtitle">OpenCodex 0.1.0</string>
+    <string name="oc_settings_group_account">Account</string>
+    <string name="oc_settings_account">Account</string>
+    <string name="oc_settings_not_authenticated">Not signed in</string>
+    <string name="oc_settings_api_key">API key</string>
+    <string name="oc_settings_api_key_value">Stored in the Keystore</string>
+    <string name="oc_settings_logout">Sign out</string>
+    <string name="oc_settings_logout_value">Disconnect and erase the local key</string>
+    <string name="oc_settings_group_agent">Agent</string>
+    <string name="oc_settings_model">Model</string>
+    <string name="oc_settings_model_default">account default</string>
+    <string name="oc_settings_approvals">Approvals</string>
+    <string name="oc_settings_approvals_value">Always ask</string>
+    <string name="oc_settings_instructions">Instructions</string>
+    <string name="oc_settings_instructions_value">Project AGENTS.md</string>
+    <string name="oc_settings_provider">External provider</string>
+    <string name="oc_settings_provider_default">OpenAI (default)</string>
+    <string name="oc_settings_group_environment">Environment</string>
+    <string name="oc_settings_environment">Debian environment</string>
+    <string name="oc_settings_environment_value">rootfs in filesDir</string>
+    <string name="oc_settings_codex">Codex</string>
+    <string name="oc_settings_codex_imported">imported from the device</string>
+    <string name="oc_settings_codex_official">v%s · official</string>
+    <string name="oc_settings_installing">Installing…</string>
+    <string name="oc_settings_import_codex">Import codex musl.tar.gz from the device</string>
+    <string name="oc_settings_group_advanced">Advanced</string>
+    <string name="oc_settings_logs">Diagnostic logs</string>
+    <string name="oc_settings_logs_hide">Hide</string>
+    <string name="oc_settings_logs_readonly">Read-only</string>
+    <string name="oc_settings_logs_empty">No logs yet. The runtime starts on demand.</string>
+    <string name="oc_settings_open_row">Open %s</string>
+
+    <!-- External provider -->
+    <string name="oc_provider_title">External provider</string>
+    <string name="oc_provider_subtitle">model_providers</string>
+    <string name="oc_provider_intro">Configure a provider compatible with the OpenAI Responses API (for example a local gateway). The configuration goes in the rootfs config.toml; the key stays in the Keystore and is passed via an environment variable.</string>
+    <string name="oc_provider_field_id">id (e.g. my-gateway)</string>
+    <string name="oc_provider_field_name">Display name</string>
+    <string name="oc_provider_field_url">Base URL (https://…)</string>
+    <string name="oc_provider_field_model">Model (e.g. gpt-5-codex)</string>
+    <string name="oc_provider_field_key">Provider key (optional)</string>
+    <string name="oc_provider_openai_auth">Use OpenAI authentication (requires_openai_auth)</string>
+    <string name="oc_provider_url_error">Enter a valid Base URL starting with http:// or https://</string>
+    <string name="oc_provider_applying">Applying…</string>
+    <string name="oc_provider_save">Save and restart Codex</string>
+    <string name="oc_provider_remove">Remove custom provider</string>
+
+    <!-- Command card -->
+    <string name="oc_command_title">Command</string>
+    <string name="oc_command_cd">Executed command</string>
+    <string name="oc_command_status_done">Done</string>
+    <string name="oc_command_status_failed">Failed</string>
+    <string name="oc_command_status_running">Running</string>
+    <string name="oc_command_expand">Expand output</string>
+    <string name="oc_command_collapse">Collapse output</string>
+    <string name="oc_command_output">Output</string>
+    <string name="oc_command_copy_output">Copy output</string>
+    <string name="oc_command_no_output">No output.</string>
+    <string name="oc_duration_none">—</string>
+    <string name="oc_duration_ms">%d ms</string>
+    <string name="oc_duration_s">%s s</string>
+    <string name="oc_duration_min_s">%1$d min %2$d s</string>
+
+    <!-- Diff -->
+    <string name="oc_diff_unified">Unified</string>
+    <string name="oc_diff_side_by_side">Side by side</string>
+    <plurals name="oc_diff_line_count">
+        <item quantity="one">%d line</item>
+        <item quantity="many">%d lines</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+
+    <!-- Approval -->
+    <string name="oc_approval_requested_by">%s requests approval</string>
+    <string name="oc_approval_warning_glyph">⚠</string>
+    <string name="oc_approval_allow_once">Allow once</string>
+    <string name="oc_approval_deny">Deny</string>
+    <string name="oc_approval_always">Always allow in this session</string>
+
+    <!-- Top bar -->
+    <string name="oc_cd_back">Back</string>
+    <string name="oc_cd_more">More options</string>
+
+    <!-- Codex notifications -->
+    <string name="oc_notif_channel_name">Codex events</string>
+    <string name="oc_notif_channel_description">Turn completions and pending approvals</string>
+    <string name="oc_notif_turn_completed">The turn finished.</string>
+    <string name="oc_notif_turn_interrupted">The turn was interrupted.</string>
+    <string name="oc_notif_turn_failed">The turn ended with an error. Open the app for details.</string>
+    <string name="oc_notif_title_codex">Codex</string>
+    <string name="oc_notif_approval_title">Pending approval</string>
+    <string name="oc_notif_approval_body">Codex requested permission (%s). Decide in the app.</string>
+
+    <!-- Authors and ViewModel toasts -->
+    <string name="oc_author_you">You</string>
+    <string name="oc_author_codex">Codex</string>
+    <string name="oc_toast_environment">Environment: %s</string>
+    <string name="oc_toast_login_failed">Sign-in failed: %s</string>
+    <string name="oc_toast_login_start_failed">Could not start sign-in: %s</string>
+    <string name="oc_toast_logged_out">Account disconnected.</string>
+    <string name="oc_toast_connected">Connected to Codex.</string>
+    <string name="oc_toast_environment_not_started">Environment not started: %s</string>
+    <string name="oc_toast_list_threads_failed">Could not list conversations: %s</string>
+    <string name="oc_toast_provider_enabled">Provider %s enabled.</string>
+    <string name="oc_toast_provider_removed">Provider removed. Using OpenAI.</string>
+    <string name="oc_toast_codex_imported_ready">Codex imported. Environment ready.</string>
+    <string name="oc_toast_codex_imported_partial">Codex imported. Finish the Debian/proot download with “Try again”.</string>
+    <string name="oc_toast_import_failed">Import failed: %s</string>
+    <string name="oc_toast_load_thread_failed">Could not load the conversation: %s</string>
+    <string name="oc_toast_new_thread_failed">Could not create the conversation: %s</string>
+    <string name="oc_toast_resume_failed">Could not resume the conversation: %s</string>
+    <string name="oc_toast_send_failed">Send failed: %s</string>
+    <string name="oc_toast_turn_timeout">The turn took too long; the interface was released.</string>
+    <string name="oc_toast_turn_failed">Codex: %s</string>
+    <string name="oc_toast_login_result">Sign-in: %s</string>
+    <string name="oc_login_failed_generic">failed</string>
+    <string name="oc_toast_runtime_exited">Codex environment exited (code %d). Reopen the conversation to reconnect.</string>
+</resources>

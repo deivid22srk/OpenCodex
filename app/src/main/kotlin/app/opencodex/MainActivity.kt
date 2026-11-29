@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,12 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opencodex.features.FeatureAction
 import app.opencodex.features.FeatureNotificationController
 import app.opencodex.features.FeatureViewModel
 import app.opencodex.features.FeatureViewModelFactory
+import app.opencodex.R
 import app.opencodex.ui.AppViewModel
 import app.opencodex.ui.AppViewModelFactory
 import app.opencodex.ui.Screen
@@ -54,6 +57,7 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -189,7 +193,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 onClick = { featurePanel = true },
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
             ) {
-                Icon(Icons.Default.Settings, "Recursos do Codex", tint = OC.Purple)
+                Icon(Icons.Default.Settings, stringResource(R.string.oc_panel_title), tint = OC.Purple)
             }
         }
 

@@ -23,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.opencodex.R
 import app.opencodex.data.DiffInfo
 import app.opencodex.features.FeatureProtocol
 import app.opencodex.features.FeatureViewModel
@@ -43,13 +45,19 @@ fun FeaturePanelScreen(
     onOpenThread: (String) -> Unit,
 ) {
     var tab by remember { mutableStateOf(0) }
-    val tabs = listOf("Modelo", "Segurança", "Conversas", "Arquivos", "Status")
+    val tabs = listOf(
+        stringResource(R.string.oc_panel_tab_model),
+        stringResource(R.string.oc_panel_tab_security),
+        stringResource(R.string.oc_panel_tab_threads),
+        stringResource(R.string.oc_panel_tab_files),
+        stringResource(R.string.oc_panel_tab_status),
+    )
 
     Box(Modifier.fillMaxSize().background(OC.Bg)) {
         Column(Modifier.fillMaxSize()) {
             AgentTopBar(
-                title = "Recursos do Codex",
-                subtitle = "app-server · config real",
+                title = stringResource(R.string.oc_panel_title),
+                subtitle = stringResource(R.string.oc_panel_subtitle),
                 color = OC.Purple,
                 onBack = onBack,
             )
@@ -107,7 +115,7 @@ private fun ModelsTab(feature: FeatureViewModel) {
     val effort by feature.effort.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader("Modelo (model/list)", "atualizar", feature::refreshAsync)
+    SectionHeader(stringResource(R.string.oc_panel_models_header), stringResource(R.string.oc_action_refresh), feature::refreshAsync)
     disabled[FeatureProtocol.MODEL_LIST]?.let { Warning(it) }
     models.forEach { model ->
         val active = model.id == selected
@@ -122,8 +130,8 @@ private fun ModelsTab(feature: FeatureViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(model.displayName, style = app.opencodex.ui.theme.Typography.labelLarge, color = OC.Text)
                 Spacer(Modifier.weight(1f))
-                if (active) SmallPill("ativo", OC.Green)
-                if (model.isDefault) SmallPill("padrão", OC.Purple)
+                if (active) SmallPill(stringResource(R.string.oc_panel_active), OC.Green)
+                if (model.isDefault) SmallPill(stringResource(R.string.oc_panel_default), OC.Purple)
             }
             Text(model.id, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
             if (active && model.efforts.isNotEmpty()) {
@@ -145,7 +153,7 @@ private fun ModelsTab(feature: FeatureViewModel) {
         }
     }
     Text(
-        "Modelo e esforço são salvos com config/batchWrite e aplicados no próximo turno via turn/start.",
+        stringResource(R.string.oc_panel_models_footer),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         style = app.opencodex.ui.theme.Typography.labelSmall,
         color = OC.TextFaint,
@@ -158,22 +166,26 @@ private fun SecurityTab(feature: FeatureViewModel) {
     val sandbox by feature.sandbox.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader("Aprovação (approval_policy)")
+    SectionHeader(stringResource(R.string.oc_panel_approval_header))
     FeatureProtocol.APPROVAL_POLICIES.forEach { option ->
         OptionRow(
             label = option,
-            detail = if (option == "on-request") "Confirma cada ação sensível na UI." else "Executa sem pedir confirmação.",
+            detail = if (option == "on-request") {
+                stringResource(R.string.oc_panel_approval_on_request_detail)
+            } else {
+                stringResource(R.string.oc_panel_approval_never_detail)
+            },
             active = approval == option,
         ) { feature.setApproval(option) }
     }
     Spacer(Modifier.height(8.dp))
-    SectionHeader("Sandbox (sandbox_mode)")
+    SectionHeader(stringResource(R.string.oc_panel_sandbox_header))
     FeatureProtocol.SANDBOX_MODES.forEach { option ->
         OptionRow(
             label = option,
             detail = when (option) {
-                "danger-full-access" -> "Modo viável sob proot/Android; a barreira é a aprovação na UI."
-                else -> "Não oferece isolamento real neste dispositivo."
+                "danger-full-access" -> stringResource(R.string.oc_panel_sandbox_full_access_detail)
+                else -> stringResource(R.string.oc_panel_sandbox_other_detail)
             },
             active = sandbox == option,
         ) { feature.setSandbox(option) }
@@ -181,7 +193,7 @@ private fun SecurityTab(feature: FeatureViewModel) {
     FeatureProtocol.riskWarning(approval, sandbox)?.let { Warning(it) }
     disabled[FeatureProtocol.CONFIG_BATCH_WRITE]?.let { Warning(it) }
     Text(
-        "Nenhuma chave é gravada aqui: credenciais ficam apenas no Keystore ou no CODEX_HOME dentro do rootfs.",
+        stringResource(R.string.oc_panel_security_footer),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         style = app.opencodex.ui.theme.Typography.labelSmall,
         color = OC.TextFaint,
@@ -201,7 +213,7 @@ private fun OptionRow(label: String, detail: String, active: Boolean, onClick: (
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = app.opencodex.ui.theme.Typography.labelLarge, color = OC.Text)
             Spacer(Modifier.weight(1f))
-            if (active) SmallPill("ativo", OC.Green)
+            if (active) SmallPill(stringResource(R.string.oc_panel_active), OC.Green)
         }
         Text(detail, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
     }
@@ -215,7 +227,7 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
     var confirmingDelete by remember { mutableStateOf<String?>(null) }
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader("Conversas (thread/list)", "atualizar", feature::refreshThreadsAsync)
+    SectionHeader(stringResource(R.string.oc_panel_threads_header), stringResource(R.string.oc_action_refresh), feature::refreshThreadsAsync)
     disabled["thread/list"]?.let { Warning(it) }
     threads.forEach { thread ->
         Column(
@@ -232,11 +244,17 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
             )
             Text(thread.id, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RowAction("Abrir") { onOpenThread(thread.id) }
-                RowAction("Renomear") { renaming = thread.id; name = thread.name.orEmpty() }
-                RowAction("Arquivar") { feature.archiveThread(thread.id) }
-                RowAction("Bifurcar") { feature.runCommand(app.opencodex.features.FeatureCommandId.FORK, thread.id) }
-                RowAction(if (confirmingDelete == thread.id) "Confirmar?" else "Apagar") {
+                RowAction(stringResource(R.string.oc_panel_thread_open)) { onOpenThread(thread.id) }
+                RowAction(stringResource(R.string.oc_panel_thread_rename)) { renaming = thread.id; name = thread.name.orEmpty() }
+                RowAction(stringResource(R.string.oc_panel_thread_archive)) { feature.archiveThread(thread.id) }
+                RowAction(stringResource(R.string.oc_panel_thread_fork)) { feature.runCommand(app.opencodex.features.FeatureCommandId.FORK, thread.id) }
+                RowAction(
+                    if (confirmingDelete == thread.id) {
+                        stringResource(R.string.oc_panel_thread_delete_confirm)
+                    } else {
+                        stringResource(R.string.oc_panel_thread_delete)
+                    },
+                ) {
                     if (confirmingDelete == thread.id) {
                         feature.deleteThread(thread.id)
                         confirmingDelete = null
@@ -253,7 +271,7 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
                         .padding(10.dp),
                     textStyle = app.opencodex.ui.theme.Typography.bodyMedium.copy(color = OC.Text),
                 )
-                RowAction("Salvar nome") { feature.renameThread(thread.id, name); renaming = null }
+                RowAction(stringResource(R.string.oc_panel_thread_save_name)) { feature.renameThread(thread.id, name); renaming = null }
             }
         }
     }
@@ -267,9 +285,9 @@ private fun FilesTab(feature: FeatureViewModel) {
     val matches by feature.matches.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader("Arquivos do workspace", "buscar", { feature.searchFiles(query) })
+    SectionHeader(stringResource(R.string.oc_panel_files_header), stringResource(R.string.oc_action_search)) { feature.searchFiles(query) }
     Text(
-        "Use @ na caixa de mensagens ou busque aqui (fuzzyFileSearch com roots = /root/workspace).",
+        stringResource(R.string.oc_panel_files_hint),
         modifier = Modifier.padding(horizontal = 16.dp),
         style = app.opencodex.ui.theme.Typography.labelSmall,
         color = OC.TextFaint,
@@ -304,16 +322,16 @@ private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
     val diffs by feature.diffs.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
 
-    SectionHeader("Status (config/read + account + limites)", "atualizar", feature::refreshAsync)
+    SectionHeader(stringResource(R.string.oc_panel_status_header), stringResource(R.string.oc_action_refresh), feature::refreshAsync)
     Text(
-        status.ifBlank { "Toque em atualizar para carregar o estado real do app-server." },
+        status.ifBlank { stringResource(R.string.oc_panel_status_empty) },
         modifier = Modifier.padding(horizontal = 16.dp),
         style = app.opencodex.ui.theme.Typography.bodySmall,
         color = OC.Text,
     )
     disabled[FeatureProtocol.RATE_LIMITS_READ]?.let { Warning(it) }
     Spacer(Modifier.height(12.dp))
-    SectionHeader("Diffs salvos (thread/turns/list)", "recarregar", {
+    SectionHeader(stringResource(R.string.oc_panel_diffs_header), stringResource(R.string.oc_panel_reload), {
         threadId?.let { feature.runCommand(app.opencodex.features.FeatureCommandId.DIFF, it) }
     })
     disabled[FeatureProtocol.THREAD_TURNS_LIST]?.let { Warning(it) }
@@ -340,7 +358,7 @@ private fun RowAction(label: String, onClick: () -> Unit) {
 @Composable
 private fun Warning(text: String) {
     Text(
-        "⚠ $text",
+        stringResource(R.string.oc_panel_warning, text),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)

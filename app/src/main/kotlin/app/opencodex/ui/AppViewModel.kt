@@ -1,10 +1,12 @@
 package app.opencodex.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.opencodex.AppContainer
+import app.opencodex.R
 import app.opencodex.codex.DeviceLogin
 import app.opencodex.codex.ItemInfo
 import app.opencodex.codex.ThreadSummary
@@ -42,6 +44,7 @@ sealed interface Screen {
 }
 
 class AppViewModel(private val container: AppContainer) : ViewModel() {
+    private val appContext: Context = container.app
     private val prefs = container.prefs
     private val turnMachine = TurnStateMachine()
     private var turnTimeout: Job? = null
@@ -123,8 +126,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 prefs.setupDone = true
                 _screen.value = Screen.Login
             }.onFailure { error ->
-                _installError.value =
-                    "${error.message ?: "Falha desconhecida na instalação"}. Toque em Tentar novamente."
+                _installError.value = appContext.getString(
+                    R.string.oc_setup_error_suffix,
+                    error.message ?: appContext.getString(R.string.oc_setup_error_unknown),
+                )
             }
         }
     }
@@ -139,14 +144,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val connected = container.codex.connect()
             if (connected.isFailure) {
-                _toast.value = "Ambiente: ${connected.exceptionOrNull()?.message}"
+                _toast.value = appContext.getString(
+                    R.string.oc_toast_environment,
+                    connected.exceptionOrNull()?.message.orEmpty(),
+                )
                 _busy.value = false
                 return@launch
             }
             val result = container.codex.loginWithApiKey(key)
             _busy.value = false
             if (result.isFailure) {
-                _toast.value = "Login falhou: ${result.exceptionOrNull()?.message}"
+                _toast.value = appContext.getString(
+                    R.string.oc_toast_login_failed,
+                    result.exceptionOrNull()?.message.orEmpty(),
+                )
                 return@launch
             }
             container.secure.put(SecureStore.OPENAI_KEY, key.trim())
@@ -159,7 +170,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val connected = container.codex.connect()
             if (connected.isFailure) {
-                _toast.value = "Ambiente: ${connected.exceptionOrNull()?.message}"
+                _toast.value = appContext.getString(
+                    R.string.oc_toast_environment,
+                    connected.exceptionOrNull()?.message.orEmpty(),
+                )
                 _busy.value = false
                 return@launch
             }
@@ -169,7 +183,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 pendingLoginId = it.loginId
                 _deviceLogin.value = it
             }.onFailure {
-                _toast.value = "Não foi possível iniciar o login: ${it.message}"
+                _toast.value = appContext.getString(
+                    R.string.oc_toast_login_start_failed,
+                    it.message.orEmpty(),
+                )
             }
         }
     }
@@ -202,7 +219,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             _thinking.value = false
             _busy.value = false
             _screen.value = Screen.Login
-            _toast.value = "Conta desconectada."
+            _toast.value = appContext.getString(R.string.oc_toast_logged_out)
         }
     }
 
@@ -211,7 +228,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         container.codex.account().onSuccess { state -> _account.value = state.display }
         refreshThreads()
         _screen.value = Screen.Home
-        _toast.value = "Conectado ao Codex."
+        _toast.value = appContext.getString(R.string.oc_toast_connected)
     }
 
     // ---------- Real threads, files and turns ----------
@@ -220,7 +237,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (container.codex.connected.value && container.runtime.isRunning) return true
         val result = container.codex.connect()
         if (result.isFailure) {
-            _toast.value = "Ambiente não iniciado: ${result.exceptionOrNull()?.message}"
+            _toast.value = appContext.getString(
+                R.string.oc_toast_environment_not_started,
+                result.exceptionOrNull()?.message.orEmpty(),
+            )
         }
         return result.isSuccess
     }
@@ -230,14 +250,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             if (!ensureConnected()) return@launch
             container.codex.listThreads()
                 .onSuccess { _threads.value = it }
-                .onFailure { _toast.value = "Não foi possível listar conversas: ${it.message}" }
+                .onFailure {
+                    _toast.value = appContext.getString(
+                        R.string.oc_toast_list_threads_failed,
+                        it.message.orEmpty(),
+                    )
+                }
         }
     }
 
     fun codexInfo(): String = if (prefs.codexVersion == "local-import") {
-        "importado do dispositivo"
+        appContext.getString(R.string.oc_settings_codex_imported)
     } else {
-        "v${RuntimeConfig.CODEX_VERSION} · oficial"
+        appContext.getString(R.string.oc_settings_codex_official, RuntimeConfig.CODEX_VERSION)
     }
 
     fun currentProvider(): ProviderConfig? = prefs.providerId.takeIf { it.isNotBlank() }?.let {
@@ -258,13 +283,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         prefs.providerModel = config.model.trim()
         prefs.providerOpenAiAuth = config.requiresOpenAiAuth
         container.secure.put(SecureStore.PROVIDER_KEY, config.apiKey.trim())
-        restartRuntime("Provedor ${config.name} ativado.")
+        restartRuntime(appContext.getString(R.string.oc_toast_provider_enabled, config.name.trim()))
     }
 
     fun clearProvider() {
         prefs.clearProvider()
         container.secure.remove(SecureStore.PROVIDER_KEY)
-        restartRuntime("Provedor removido. Usando OpenAI.")
+        restartRuntime(appContext.getString(R.string.oc_toast_provider_removed))
     }
 
     private fun restartRuntime(message: String) {
@@ -290,14 +315,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     if (container.installer.isInstalled()) {
                         prefs.setupDone = true
                         _screen.value = Screen.Login
-                        _toast.value = "Codex importado. Ambiente pronto."
+                        _toast.value = appContext.getString(R.string.oc_toast_codex_imported_ready)
                     } else {
-                        _toast.value = "Codex importado. Conclua o download do Debian/proot com “Tentar novamente”."
+                        _toast.value = appContext.getString(R.string.oc_toast_codex_imported_partial)
                     }
                 }
                 .onFailure {
                     _busy.value = false
-                    _toast.value = "Falha ao importar: ${it.message}"
+                    _toast.value = appContext.getString(
+                        R.string.oc_toast_import_failed,
+                        it.message.orEmpty(),
+                    )
                 }
         }
     }
@@ -336,7 +364,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             container.codex.resumeThread(id)
             container.codex.loadItems(id)
                 .onSuccess { items -> _messages.value = items.mapNotNull { item -> item.toMessage(id) } }
-                .onFailure { _toast.value = "Não foi possível carregar a conversa: ${it.message}" }
+                .onFailure {
+                    _toast.value = appContext.getString(
+                        R.string.oc_toast_load_thread_failed,
+                        it.message.orEmpty(),
+                    )
+                }
         }
     }
 
@@ -352,7 +385,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 commandOutputs.clear()
                 applyTurnEffects(turnMachine.selectThread(id))
                 _screen.value = Screen.Agent(id)
-            }.onFailure { _toast.value = "Não foi possível criar a conversa: ${it.message}" }
+            }.onFailure {
+                _toast.value = appContext.getString(
+                    R.string.oc_toast_new_thread_failed,
+                    it.message.orEmpty(),
+                )
+            }
         }
     }
 
@@ -365,7 +403,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             ChatMessage(
                 id = "u-${System.currentTimeMillis()}",
                 threadId = thread,
-                author = "You",
+                author = appContext.getString(R.string.oc_author_you),
                 authorColor = 0xFFA78BFA.toLong(),
                 body = text.trim(),
                 fromUser = true,
@@ -378,14 +416,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 val resumed = container.codex.resumeThread(thread)
                 if (resumed.isFailure) {
                     _thinking.value = false
-                    _toast.value = "Não foi possível retomar a conversa: ${resumed.exceptionOrNull()?.message}"
+                    _toast.value = appContext.getString(
+                        R.string.oc_toast_resume_failed,
+                        resumed.exceptionOrNull()?.message.orEmpty(),
+                    )
                     return@launch
                 }
             }
             val sent = container.codex.startTurn(text.trim())
             if (sent.isFailure) {
                 _thinking.value = false
-                _toast.value = "Falha ao enviar: ${sent.exceptionOrNull()?.message}"
+                _toast.value = appContext.getString(
+                    R.string.oc_toast_send_failed,
+                    sent.exceptionOrNull()?.message.orEmpty(),
+                )
             } else {
                 // Some servers reply before `turn/started`; arm the watchdog
                 // so a missing notification can never leave "pensando" stuck.
@@ -433,7 +477,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun threadTitle(id: String): String =
         _threads.value.firstOrNull { it.id == id }?.let { it.name ?: it.preview }?.take(48)?.ifBlank { null }
-            ?: "Conversa ${id.take(8)}"
+            ?: appContext.getString(R.string.oc_thread_fallback_title, id.take(8))
 
     fun diffs(): List<DiffInfo> = _messages.value.mapNotNull { it.diff }
 
@@ -472,7 +516,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 applyTurnEffects(turnMachine.onTimeout())
                 _approval.value = null
                 _thinking.value = false
-                _toast.value = "O turno demorou demasiado; a interface foi liberada."
+                _toast.value = appContext.getString(R.string.oc_toast_turn_timeout)
             }
         }
     }
@@ -484,7 +528,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     ChatMessage(
                         id = "a-${effect.itemId}",
                         threadId = activeThread ?: "local",
-                        author = "Codex",
+                        author = appContext.getString(R.string.oc_author_codex),
                         authorColor = 0xFFA78BFA.toLong(),
                         body = effect.delta,
                         fromUser = false,
@@ -516,13 +560,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun app.opencodex.codex.ItemInfo.toMessage(thread: String): ChatMessage? = when (type) {
         "userMessage" -> ChatMessage(
-            id, thread, "You", 0xFFA78BFA.toLong(), effectiveText, true,
+            id, thread, appContext.getString(R.string.oc_author_you), 0xFFA78BFA.toLong(), effectiveText, true,
         )
         "agentMessage" -> ChatMessage(
-            id, thread, "Codex", 0xFFA78BFA.toLong(), effectiveText, false,
+            id, thread, appContext.getString(R.string.oc_author_codex), 0xFFA78BFA.toLong(), effectiveText, false,
         )
         "commandExecution" -> ChatMessage(
-            id, thread, "Codex", 0xFFA78BFA.toLong(), "", false,
+            id, thread, appContext.getString(R.string.oc_author_codex), 0xFFA78BFA.toLong(), "", false,
             kind = MessageKind.COMMAND,
             command = CommandInfo(
                 command = effectiveCommand.orEmpty(),
@@ -538,7 +582,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         "fileChange" -> {
             val change = effectiveChanges.firstOrNull()
             ChatMessage(
-                id, thread, "Codex", 0xFFA78BFA.toLong(), "", false,
+                id, thread, appContext.getString(R.string.oc_author_codex), 0xFFA78BFA.toLong(), "", false,
                 kind = MessageKind.DIFF,
                 diff = DiffInfo(
                     path = change?.path.orEmpty(),
@@ -594,7 +638,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 turnTimeout = null
                 _thinking.value = false
                 if (event.status == "failed" && !event.message.isNullOrBlank()) {
-                    _toast.value = "Codex: ${event.message}"
+                    _toast.value = appContext.getString(R.string.oc_toast_turn_failed, event.message)
                 }
             }
 
@@ -617,7 +661,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 if (event.success) {
                     completeLogin()
                 } else {
-                    _toast.value = "Login: ${event.error ?: "falhou"}"
+                    _toast.value = appContext.getString(
+                        R.string.oc_toast_login_result,
+                        event.error ?: appContext.getString(R.string.oc_login_failed_generic),
+                    )
                 }
             }
 
@@ -633,7 +680,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 _approval.value = null
                 _thinking.value = false
                 _busy.value = false
-                _toast.value = "Ambiente do Codex encerrado (código ${event.code}). Reabra a conversa para reconectar."
+                _toast.value = appContext.getString(R.string.oc_toast_runtime_exited, event.code)
             }
 
             is UiEvent.Error -> {

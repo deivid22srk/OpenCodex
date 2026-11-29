@@ -44,9 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.data.ApprovalChoice
 import app.opencodex.data.ApprovalRequest
 import app.opencodex.data.ChatMessage
@@ -156,9 +159,9 @@ fun CommandCard(command: CommandInfo) {
         CommandStatus.RUNNING -> c.amber
     }
     val statusLabel = when (command.status) {
-        CommandStatus.DONE -> "Concluído"
-        CommandStatus.FAILED -> "Falhou"
-        CommandStatus.RUNNING -> "Executando"
+        CommandStatus.DONE -> stringResource(R.string.oc_command_status_done)
+        CommandStatus.FAILED -> stringResource(R.string.oc_command_status_failed)
+        CommandStatus.RUNNING -> stringResource(R.string.oc_command_status_running)
     }
     val chevron by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -182,12 +185,12 @@ fun CommandCard(command: CommandInfo) {
         ) {
             Icon(
                 Icons.Default.Terminal,
-                contentDescription = "Comando executado",
+                contentDescription = stringResource(R.string.oc_command_cd),
                 tint = c.purple,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(OCSpace.sm))
-            Text("Comando", style = OCType.labelMedium, color = c.textMuted)
+            Text(stringResource(R.string.oc_command_title), style = OCType.labelMedium, color = c.textMuted)
             Spacer(Modifier.width(OCSpace.sm))
             SmallPill(statusLabel, statusColor)
             Spacer(Modifier.weight(1f))
@@ -199,7 +202,11 @@ fun CommandCard(command: CommandInfo) {
             Spacer(Modifier.width(OCSpace.xs))
             Icon(
                 Icons.Default.KeyboardArrowDown,
-                contentDescription = if (expanded) "Recolher saída" else "Expandir saída",
+                contentDescription = if (expanded) {
+                    stringResource(R.string.oc_command_collapse)
+                } else {
+                    stringResource(R.string.oc_command_expand)
+                },
                 tint = c.textFaint,
                 modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
             )
@@ -219,15 +226,15 @@ fun CommandCard(command: CommandInfo) {
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Saída", style = OCType.labelSmall, color = c.textFaint)
+                Text(stringResource(R.string.oc_command_output), style = OCType.labelSmall, color = c.textFaint)
                 Spacer(Modifier.weight(1f))
                 if (command.output.isNotBlank()) {
-                    CopyButton(command.output, label = "Copiar saída")
+                    CopyButton(command.output, label = stringResource(R.string.oc_command_copy_output))
                 }
             }
             Spacer(Modifier.height(OCSpace.xs))
             Text(
-                command.output.ifBlank { "Sem saída." },
+                command.output.ifBlank { stringResource(R.string.oc_command_no_output) },
                 fontFamily = FontFamily.Monospace,
                 style = OCType.mono.copy(color = c.textMuted),
                 modifier = Modifier
@@ -238,11 +245,16 @@ fun CommandCard(command: CommandInfo) {
     }
 }
 
+/** Duração do comando formatada com os recursos do app (unidades por locale). */
+@Composable
 private fun formatDuration(ms: Long): String = when {
-    ms <= 0 -> "—"
-    ms < 1_000 -> "${ms} ms"
-    ms < 60_000 -> String.format(java.util.Locale.getDefault(), "%.1f s", ms / 1_000f)
-    else -> "${ms / 60_000} min ${(ms % 60_000) / 1_000} s"
+    ms <= 0 -> stringResource(R.string.oc_duration_none)
+    ms < 1_000 -> stringResource(R.string.oc_duration_ms, ms)
+    ms < 60_000 -> stringResource(
+        R.string.oc_duration_s,
+        String.format(java.util.Locale.getDefault(), "%.1f", ms / 1_000f),
+    )
+    else -> stringResource(R.string.oc_duration_min_s, ms / 60_000, (ms % 60_000) / 1_000)
 }
 
 /** Diff com modo unificado e lado a lado. */
@@ -276,13 +288,17 @@ fun DiffCard(diff: DiffInfo) {
         Spacer(Modifier.height(OCSpace.sm))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SmallPill(
-                if (sideBySide) "Lado a lado" else "Unificado",
+                if (sideBySide) {
+                    stringResource(R.string.oc_diff_side_by_side)
+                } else {
+                    stringResource(R.string.oc_diff_unified)
+                },
                 c.indigo,
                 onClick = { sideBySide = !sideBySide },
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${patchLines.size} linhas",
+                pluralStringResource(R.plurals.oc_diff_line_count, patchLines.size, patchLines.size),
                 style = OCType.labelSmall,
                 color = c.textFaint,
             )
@@ -390,13 +406,13 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
     ) {
         Column(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)) {
             Text(
-                "${request.title} solicita aprovação",
+                stringResource(R.string.oc_approval_requested_by, request.title),
                 style = OCType.labelSmall,
                 color = onSheet.copy(alpha = 0.65f),
             )
             Spacer(Modifier.height(OCSpace.sm))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚠", style = OCType.titleLarge, color = c.amber)
+                Text(stringResource(R.string.oc_approval_warning_glyph), style = OCType.titleLarge, color = c.amber)
                 Spacer(Modifier.width(OCSpace.sm))
                 Text(
                     request.title,
@@ -425,7 +441,7 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
                 )
                 CopyButton(
                     text = request.command,
-                    label = "Copiar",
+                    label = stringResource(R.string.oc_action_copy),
                     modifier = Modifier.heightIn(min = OCSize.touch),
                 )
             }
@@ -433,7 +449,7 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
             Row(horizontalArrangement = Arrangement.spacedBy(OCSpace.md)) {
                 Box(Modifier.weight(1f)) {
                     SheetButton(
-                        text = "Permitir uma vez",
+                        text = stringResource(R.string.oc_approval_allow_once),
                         icon = Icons.Default.Check,
                         color = c.surfaceSheetControl,
                         contentColor = onSheet,
@@ -441,7 +457,7 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
                 }
                 Box(Modifier.weight(1f)) {
                     SheetButton(
-                        text = "Negar",
+                        text = stringResource(R.string.oc_approval_deny),
                         icon = Icons.Default.Close,
                         color = c.surfaceSheetControl,
                         contentColor = onSheet,
@@ -451,7 +467,7 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
             Spacer(Modifier.height(OCSpace.sm))
             Box(Modifier.fillMaxWidth()) {
                 SheetButton(
-                    text = "Sempre permitir nesta sessão",
+                    text = stringResource(R.string.oc_approval_always),
                     icon = Icons.Default.ContentCopy,
                     color = c.surfaceSheetControl,
                     contentColor = onSheet,

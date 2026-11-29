@@ -1,5 +1,8 @@
 package app.opencodex.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,9 +43,24 @@ object OCSize {
     val button: Dp = 52.dp
     val input: Dp = 52.dp
     val row: Dp = 56.dp
+    val chipMinHeight: Dp = 48.dp
+    val sendButton: Dp = 48.dp
     val bubbleMaxFraction: Float = 0.88f
     val divider: Dp = 1.dp
     val progress: Dp = 6.dp
+}
+
+/**
+ * Durações (ms) e curvas de movimento — especificação M3:
+ * 150 ms (feedback), 250 ms (transições), 350 ms (sheets).
+ * `emphasized` para movimento espacial; `standard` para fade/alpha.
+ */
+object OCMotion {
+    val short: Int = 150
+    val medium: Int = 250
+    val long: Int = 350
+    val emphasized: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val standard: Easing = FastOutSlowInEasing
 }
 
 /** "Elevação" sem sombras pesadas: profundidade por cor de superfície. */

@@ -38,9 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.codex.DeviceLogin
 import app.opencodex.ui.components.BrandHeader
 import app.opencodex.ui.components.CopyButton
@@ -78,10 +80,10 @@ fun LoginScreen(
         Mascot(c.amber, size = 76.dp, float = false)
         Spacer(Modifier.height(OCSpace.md))
         BrandHeader(
-            first = "Connect in",
-            accent = "seconds",
+            first = stringResource(R.string.oc_login_headline_1),
+            accent = stringResource(R.string.oc_login_headline_2),
             accentColor = c.purple,
-            subtitle = "Entre com o ChatGPT ou uma chave de API da OpenAI.",
+            subtitle = stringResource(R.string.oc_login_subtitle),
         )
         Spacer(Modifier.height(OCSpace.xxxl))
 
@@ -89,7 +91,11 @@ fun LoginScreen(
             DeviceLoginCard(context, deviceLogin, onCancel)
         } else {
             PrimaryButton(
-                text = if (busy) "Conectando…" else "Continuar com ChatGPT",
+                text = if (busy) {
+                    stringResource(R.string.oc_login_connecting)
+                } else {
+                    stringResource(R.string.oc_login_continue_chatgpt)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 color = c.purple,
                 enabled = !busy,
@@ -97,7 +103,7 @@ fun LoginScreen(
             )
             Spacer(Modifier.height(OCSpace.md))
             SecondaryButton(
-                text = "Usar chave de API",
+                text = stringResource(R.string.oc_login_use_api_key),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy,
                 onClick = { showKey = !showKey },
@@ -120,7 +126,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it },
-                    label = { Text("sk-…") },
+                    label = { Text(stringResource(R.string.oc_login_key_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = OCSize.touch),
@@ -136,7 +142,11 @@ fun LoginScreen(
                 )
                 Spacer(Modifier.height(OCSpace.md))
                 PrimaryButton(
-                    text = if (busy) "Entrando…" else "Salvar chave e continuar",
+                    text = if (busy) {
+                        stringResource(R.string.oc_login_saving)
+                    } else {
+                        stringResource(R.string.oc_login_save_key)
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     color = c.green,
                     contentColor = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White,
@@ -148,7 +158,7 @@ fun LoginScreen(
 
         Spacer(Modifier.height(OCSpace.xxl))
         Text(
-            "Autenticação feita pelo app-server do Codex. Nada é enviado para este app.",
+            stringResource(R.string.oc_login_footer),
             style = OCType.labelSmall,
             color = c.textFaint,
             textAlign = TextAlign.Center,
@@ -192,7 +202,7 @@ private fun DeviceLoginCard(
             )
             Spacer(Modifier.width(OCSpace.sm))
             Text(
-                "Aguardando confirmação no navegador",
+                stringResource(R.string.oc_login_waiting),
                 style = OCType.titleSmall,
                 color = c.text,
             )
@@ -200,7 +210,7 @@ private fun DeviceLoginCard(
         Spacer(Modifier.height(OCSpace.lg))
 
         if (deviceLogin.code != null) {
-            Text("Código do dispositivo", style = OCType.labelSmall, color = c.textMuted)
+            Text(stringResource(R.string.oc_login_device_code), style = OCType.labelSmall, color = c.textMuted)
             Spacer(Modifier.height(OCSpace.sm))
             Text(
                 deviceLogin.code ?: "",
@@ -208,7 +218,7 @@ private fun DeviceLoginCard(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(OCSpace.sm))
-            CopyButton(deviceLogin.code ?: "", label = "Copiar código")
+            CopyButton(deviceLogin.code ?: "", label = stringResource(R.string.oc_login_copy_code))
         }
 
         Spacer(Modifier.height(OCSpace.lg))
@@ -220,7 +230,7 @@ private fun DeviceLoginCard(
         )
         Spacer(Modifier.height(OCSpace.md))
         PrimaryButton(
-            text = "Abrir navegador",
+            text = stringResource(R.string.oc_login_open_browser),
             modifier = Modifier.fillMaxWidth(),
             color = c.purple,
             leadingIcon = {
@@ -239,10 +249,14 @@ private fun DeviceLoginCard(
             }
         }
         Spacer(Modifier.height(OCSpace.md))
-        SecondaryButton("Cancelar", Modifier.fillMaxWidth(), onClick = onCancel)
+        SecondaryButton(
+            stringResource(R.string.oc_action_cancel),
+            Modifier.fillMaxWidth(),
+            onClick = onCancel,
+        )
         Spacer(Modifier.height(OCSpace.sm))
         Text(
-            "Esta tela avança automaticamente assim que o login for confirmado.",
+            stringResource(R.string.oc_login_auto_advance),
             style = OCType.labelSmall,
             color = c.textFaint,
             textAlign = TextAlign.Center,

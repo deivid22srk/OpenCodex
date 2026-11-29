@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Cores de janela para o cold start (fixa o "flash escuro" no tema claro).
+         A paleta canônica do app vive em ui/theme/Color.kt (Compose); aqui ficam
+         apenas os valores necessários antes da primeira composição. -->
     <color name="bg">#0A0910</color>
     <color name="surface">#18171E</color>
     <color name="pink">#F472B6</color>
+    <color name="oc_window_light">#F7F6FA</color>
+    <color name="oc_window_dark">#0A0910</color>
 </resources>

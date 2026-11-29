@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.opencodex.R
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.CodeBlock
 import app.opencodex.ui.components.PrimaryButton
@@ -52,23 +54,54 @@ fun SettingsScreen(
         if (uri != null) onImportCodex(uri)
     }
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        AgentTopBar("Configurações", "OpenCodex 0.1.0", c.purple, onBack)
+        AgentTopBar(
+            stringResource(R.string.oc_settings_title),
+            stringResource(R.string.oc_settings_subtitle),
+            c.purple,
+            onBack,
+        )
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            item { GroupTitle("Conta") }
-            item { SettingRow("Conta", account.ifBlank { "Não autenticada" }) {} }
-            item { SettingRow("Chave de API", "Armazenada no Keystore") {} }
-            item { SettingRow("Sair da conta", "Desconectar e apagar a chave local", onLogout) }
-            item { GroupTitle("Agente") }
-            item { SettingRow("Modelo", providerName.ifBlank { "padrão da conta" }) {} }
-            item { SettingRow("Aprovações", "Perguntar sempre") {} }
-            item { SettingRow("Instruções", "AGENTS.md do projeto") {} }
-            item { SettingRow("Provedor externo", providerName.ifBlank { "OpenAI (padrão)" }, onOpenProviders) }
-            item { GroupTitle("Ambiente") }
-            item { SettingRow("Ambiente Debian", "rootfs em filesDir") {} }
-            item { SettingRow("Codex", codexInfo) {} }
+            item { GroupTitle(stringResource(R.string.oc_settings_group_account)) }
+            item {
+                SettingRow(
+                    stringResource(R.string.oc_settings_account),
+                    account.ifBlank { stringResource(R.string.oc_settings_not_authenticated) },
+                ) {}
+            }
+            item { SettingRow(stringResource(R.string.oc_settings_api_key), stringResource(R.string.oc_settings_api_key_value)) {} }
+            item {
+                SettingRow(
+                    stringResource(R.string.oc_settings_logout),
+                    stringResource(R.string.oc_settings_logout_value),
+                    onLogout,
+                )
+            }
+            item { GroupTitle(stringResource(R.string.oc_settings_group_agent)) }
+            item {
+                SettingRow(
+                    stringResource(R.string.oc_settings_model),
+                    providerName.ifBlank { stringResource(R.string.oc_settings_model_default) },
+                ) {}
+            }
+            item { SettingRow(stringResource(R.string.oc_settings_approvals), stringResource(R.string.oc_settings_approvals_value)) {} }
+            item { SettingRow(stringResource(R.string.oc_settings_instructions), stringResource(R.string.oc_settings_instructions_value)) {} }
+            item {
+                SettingRow(
+                    stringResource(R.string.oc_settings_provider),
+                    providerName.ifBlank { stringResource(R.string.oc_settings_provider_default) },
+                    onOpenProviders,
+                )
+            }
+            item { GroupTitle(stringResource(R.string.oc_settings_group_environment)) }
+            item { SettingRow(stringResource(R.string.oc_settings_environment), stringResource(R.string.oc_settings_environment_value)) {} }
+            item { SettingRow(stringResource(R.string.oc_settings_codex), codexInfo) {} }
             item {
                 PrimaryButton(
-                    text = if (busy) "Instalando…" else "Importar codex musl.tar.gz do dispositivo",
+                    text = if (busy) {
+                        stringResource(R.string.oc_settings_installing)
+                    } else {
+                        stringResource(R.string.oc_settings_import_codex)
+                    },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
                     color = c.surfaceHigh,
                     contentColor = c.text,
@@ -76,17 +109,21 @@ fun SettingsScreen(
                     onClick = { picker.launch("application/gzip") },
                 )
             }
-            item { GroupTitle("Avançado") }
+            item { GroupTitle(stringResource(R.string.oc_settings_group_advanced)) }
             item {
                 SettingRow(
-                    "Logs de diagnóstico",
-                    if (showLogs) "Ocultar" else "Somente leitura",
+                    stringResource(R.string.oc_settings_logs),
+                    if (showLogs) {
+                        stringResource(R.string.oc_settings_logs_hide)
+                    } else {
+                        stringResource(R.string.oc_settings_logs_readonly)
+                    },
                 ) { showLogs = !showLogs }
             }
             if (showLogs) {
                 item {
                     val lines = if (logs.isEmpty()) {
-                        listOf("Nenhum log ainda. O runtime inicia sob demanda.")
+                        listOf(stringResource(R.string.oc_settings_logs_empty))
                     } else logs.takeLast(40)
                     CodeBlock(lines.joinToString("\n").take(8_000), "logs")
                     Spacer(Modifier.height(OCSpace.lg))
@@ -131,7 +168,7 @@ private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
         }
         Icon(
             Icons.Default.ChevronRight,
-            contentDescription = "Abrir $title",
+            contentDescription = stringResource(R.string.oc_settings_open_row, title),
             tint = c.textFaint,
         )
     }
