@@ -1,0 +1,122 @@
+package app.opencodex
+
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.opencodex.runtime.RuntimeService
+import app.opencodex.ui.AppViewModel
+import app.opencodex.ui.AppViewModelFactory
+import app.opencodex.ui.Screen
+import app.opencodex.ui.components.ApprovalSheet
+import app.opencodex.ui.screens.AgentScreen
+import app.opencodex.ui.screens.ChangesScreen
+import app.opencodex.ui.screens.FilesScreen
+import app.opencodex.ui.screens.HomeScreen
+import app.opencodex.ui.screens.LoginScreen
+import app.opencodex.ui.screens.SetupScreen
+import app.opencodex.ui.screens.SettingsScreen
+import app.opencodex.ui.screens.WelcomeScreen
+import app.opencodex.ui.theme.OC
+import app.opencodex.ui.theme.OpenCodexTheme
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            OpenCodexTheme {
+                val vm: AppViewModel = viewModel(factory = AppViewModelFactory(AppContainer.instance))
+                OpenCodexApp(vm, this@MainActivity)
+            }
+        }
+    }
+}
+
+@Composable
+fun OpenCodexApp(vm: AppViewModel, context: Context) {
+    val screen by vm.screen.collectAsState()
+    val messages by vm.messages.collectAsState()
+    val install by vm.install.collectAsState()
+    val installError by vm.installError.collectAsState()
+    val approval by vm.approval.collectAsState()
+    val thinking by vm.thinking.collectAsState()
+    val toast by vm.toast.collectAsState()
+    val logs by vm.logs.collectAsState()
+
+    LaunchedEffect(toast) {
+        if (toast != null) {
+            delay(2_800)
+            vm.clearToast()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(OC.Bg)) {
+        when (val s = screen) {
+            Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.navigate(Screen.Setup) })
+            Screen.Setup -> SetupScreen(install, installError, onRetry = { vm.retrySetup() })
+            Screen.Login -> LoginScreen(
+                onChatgpt = { vm.loginWithChatgpt() },
+                onApiKey = { vm.loginWithApiKey(it) },
+            )
+
+            Screen.Home -> HomeScreen(
+                onOpenThread = { id ->
+                    RuntimeService.start(context)
+                    vm.openThread(id)
+                },
+                onOpenSettings = { vm.navigate(Screen.Settings) },
+                onOpenChanges = { vm.navigate(Screen.Changes) },
+            )
+
+            is Screen.Agent -> AgentScreen(
+                threadId = s.threadId,
+                messages = messages,
+                thinking = thinking,
+                approval = null,
+                onBack = { vm.navigate(Screen.Home) },
+                onSend = { vm.send(it) },
+                onStop = { vm.stopTurn() },
+                onChoice = { vm.resolveApproval(it) },
+                onOpenChanges = { vm.navigate(Screen.Changes) },
+            )
+
+            Screen.Changes -> ChangesScreen(
+                onBack = { vm.navigate(Screen.Home) },
+                onApproveAll = { vm.navigate(Screen.Home) },
+            )
+
+            Screen.Files -> FilesScreen(onBack = { vm.navigate(Screen.Home) })
+            Screen.Settings -> SettingsScreen(logs = logs, onBack = { vm.navigate(Screen.Home) })
+        }
+
+        approval?.let { ApprovalSheet(it, onChoice = { choice -> vm.resolveApproval(choice) }) }
+
+        if (toast != null) {
+            Text(
+                toast ?: "",
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 84.dp, horizontal = 24.dp)
+                    .background(OC.SurfaceHigh, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                style = app.opencodex.ui.theme.Typography.bodySmall,
+                color = OC.Text,
+            )
+        }
+    }
+}

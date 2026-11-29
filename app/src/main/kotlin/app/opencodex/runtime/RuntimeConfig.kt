@@ -1,0 +1,23 @@
+package app.opencodex.runtime
+
+/** Versioned endpoints. The rootfs/Codex assets are published by this repo's releases. */
+object RuntimeConfig {
+    const val OWNER = "deivid22srk"
+    const val REPO = "OpenCodex"
+    const val ROOTFS_TAG = "rootfs-v1"
+    const val BASE = "https://github.com/$OWNER/$REPO/releases/download"
+
+    const val ROOTFS_URL = "$BASE/$ROOTFS_TAG/rootfs-debian-arm64.tar.gz"
+    const val ROOTFS_SHA_URL = "$BASE/$ROOTFS_TAG/rootfs-debian-arm64.tar.gz.sha256"
+
+    // Pinned to a published release; update deliberately after testing on a device.
+    const val CODEX_VERSION = "0.172.0"
+    const val CODEX_URL =
+        "https://github.com/openai/codex/releases/download/rust-v$CODEX_VERSION/codex-aarch64-unknown-linux-musl.tar.gz"
+
+    const val PROOT_URL = "$BASE/$ROOTFS_TAG/proot-arm64.tar.gz"
+    const val PROOT_SHA_URL = "$BASE/$ROOTFS_TAG/proot-arm64.tar.gz.sha256"
+
+    const val WORKSPACE = "/root/workspace"
+    const val IDLE_TIMEOUT_MS = 10 * 60 * 1000L
+}

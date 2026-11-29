@@ -1,0 +1,56 @@
+# OpenCodex
+
+App Android nativo (Kotlin + Jetpack Compose) para programar com o agente [Codex](https://github.com/openai/codex) pelo celular — **sem terminal visível**.
+
+O Codex roda em um rootfs Debian arm64 dentro de proot, "por baixo dos panos". A UI mostra apenas chat, cartões de comando, diffs e aprovações.
+
+## Status
+
+- ABI: `arm64-v8a` (APK separado, sem rootfs embutido).
+- `minSdk 26`, `targetSdk 28` (decisão documentada em `docs/ARCHITECTURE.md`).
+- Ambiente: Debian trixie minbase + Codex oficial `rust-v0.172.0`.
+- Releases: APK no Release rolante `nightly`; rootfs no tag `rootfs-v1`.
+
+## Como funciona
+
+1. **Welcome/Setup**: baixa o rootfs (retomável, SHA-256), extrai, instala proot e o binário do Codex, escreve `resolv.conf` e `config.toml`.
+2. **Login**: ChatGPT ou chave de API (salva no Android Keystore).
+3. **Home/Agente**: conversa em streaming via `codex app-server` sobre JSON-RPC/stdio.
+4. **Aprovações**: bottom sheet claro reproduz o fluxo das referências; nada é executado sem decisão do usuário quando `approval_policy = on-request`.
+
+## Build local
+
+Requer JDK 17 e Android SDK (compileSdk 35).
+
+```bash
+./gradlew lintRelease testReleaseUnitTest assembleRelease
+# APK: app/build/outputs/apk/arm64-v8a/release/app-arm64-v8a-release-unsigned.apk
+```
+
+O CI assina o APK com `apksigner`; localmente você pode assinar com seu próprio keystore.
+
+## Instalação no aparelho
+
+Baixe `OpenCodex-arm64.apk` em:
+`https://github.com/deivid22srk/OpenCodex/releases/download/nightly/OpenCodex-arm64.apk`
+
+Na primeira abertura, o app baixa o ambiente (centenas de MB). Use Wi-Fi.
+
+## Documentação
+
+- `docs/DESIGN.md` — palette, tipografia e componentes extraídos das imagens.
+- `docs/ARCHITECTURE.md` — decisões e limitações.
+- `docs/CODEX_LIB_ANALYSIS.md` — por que o binário oficial no proot (opção A) e não uma lib JNI.
+
+## Checklist de teste manual (sem aparelho neste ambiente)
+
+- [ ] Install: setup completa, progresso retoma após sair/reabrir.
+- [ ] Abrir `codex app-server` e responder `initialize` (ver logs em Configurações > Avançado).
+- [ ] Enviar mensagem e receber deltas sem travar a rolagem.
+- [ ] Aprovar/negar um comando pelo sheet.
+- [ ] Interromper um turno em andamento.
+- [ ] Medir cold start, RAM e consumo de bateria em sessão de 10 min.
+
+## Licença
+
+MIT para o código do app. Veja `THIRD_PARTY_NOTICES.md` para Codex (Apache-2.0) e proot (GPL-2.0+).

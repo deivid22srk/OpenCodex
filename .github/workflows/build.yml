@@ -1,0 +1,110 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Fetch proot binaries (optional, best effort)
+        continue-on-error: true
+        run: |
+          chmod +x scripts/fetch-proot.sh
+          ./scripts/fetch-proot.sh app/src/main/jniLibs/arm64-v8a
+
+      - name: Build, lint and test
+        run: |
+          chmod +x gradlew
+          ./gradlew lintRelease testReleaseUnitTest assembleRelease --no-daemon --stacktrace
+
+      - name: Locate unsigned APK
+        id: apk
+        run: |
+          APK=$(find app/build/outputs/apk -type f -name '*.apk' | head -n 1)
+          if [ -z "$APK" ]; then echo "No APK produced" >&2; exit 1; fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "APK: $APK"
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/opencodex.jks
+            KS=/tmp/opencodex.jks
+            KS_PASS="$KEYSTORE_PASSWORD"
+            ALIAS="$KEY_ALIAS"
+            KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "Signing with the configured release keystore."
+          else
+            echo "::warning::Keystore secrets missing — signing with a generated debug key."
+            keytool -genkeypair -keystore /tmp/debug.jks -storepass android -keypass android \
+              -alias androiddebugkey -dname 'CN=OpenCodex CI,O=OpenCodex,C=US' \
+              -keyalg RSA -keysize 2048 -validity 3650 >/dev/null 2>&1
+            KS=/tmp/debug.jks
+            KS_PASS=android
+            ALIAS=androiddebugkey
+            KEY_PASS=android
+          fi
+          "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" \
+            --out OpenCodex-arm64.apk "${{ steps.apk.outputs.path }}"
+          "$APKSIGNER" verify --print-certs OpenCodex-arm64.apk
+          sha256sum OpenCodex-arm64.apk > OpenCodex-arm64.apk.sha256
+          ls -lh OpenCodex-arm64.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCodex-arm64
+          path: |
+            OpenCodex-arm64.apk
+            OpenCodex-arm64.apk.sha256
+          retention-days: 30
+
+      - name: Publish nightly release
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view nightly >/dev/null 2>&1; then
+            gh release create nightly --prerelease --title nightly \
+              --notes "Automated build from main. Not signed with the release keystore unless secrets are configured."
+          fi
+          gh release upload nightly OpenCodex-arm64.apk OpenCodex-arm64.apk.sha256 --clobber
+
+      - name: Publish versioned release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" \
+            --notes "OpenCodex ${GITHUB_REF_NAME} (arm64-v8a)" || true
+          gh release upload "${GITHUB_REF_NAME}" OpenCodex-arm64.apk OpenCodex-arm64.apk.sha256 --clobber

@@ -1,0 +1,48 @@
+name: rootfs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rootfs/**'
+      - 'scripts/fetch-proot.sh'
+      - '.github/workflows/rootfs.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rootfs
+  cancel-in-progress: true
+
+jobs:
+  rootfs:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap binutils xz-utils zstd patchelf
+
+      - name: Build Debian rootfs
+        run: bash rootfs/build-rootfs.sh debian-arm64 artifacts
+
+      - name: Build proot bundle
+        run: |
+          bash scripts/fetch-proot.sh proot-arm64
+          tar -czf artifacts/proot-arm64.tar.gz -C proot-arm64 .
+          (cd artifacts && sha256sum proot-arm64.tar.gz > proot-arm64.tar.gz.sha256)
+
+      - name: Publish assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view rootfs-v1 >/dev/null 2>&1; then
+            gh release create rootfs-v1 --title "rootfs-v1" \
+              --notes "Debian trixie minbase arm64 + proot bundle for OpenCodex."
+          fi
+          gh release upload rootfs-v1 artifacts/* --clobber
+          ls -lh artifacts

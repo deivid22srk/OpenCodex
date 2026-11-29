@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Squishy agent blob -->
+    <path
+        android:fillColor="#F0ABFC"
+        android:pathData="M54,24 C71,24 84,37 84,54 C84,71 71,84 54,84 C37,84 24,71 24,54 C24,37 37,24 54,24 Z" />
+    <!-- cheeks -->
+    <path
+        android:fillColor="#F9A8D4"
+        android:pathData="M37,62 a5,3 0 1,0 10,0 a5,3 0 1,0 -10,0" />
+    <path
+        android:fillColor="#F9A8D4"
+        android:pathData="M61,62 a5,3 0 1,0 10,0 a5,3 0 1,0 -10,0" />
+    <!-- eyes -->
+    <path
+        android:fillColor="#2A1024"
+        android:pathData="M43,49 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0" />
+    <path
+        android:fillColor="#2A1024"
+        android:pathData="M57,49 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0" />
+    <!-- smile -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M48,67 Q54,72 60,67"
+        android:strokeColor="#2A1024"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+</vector>
