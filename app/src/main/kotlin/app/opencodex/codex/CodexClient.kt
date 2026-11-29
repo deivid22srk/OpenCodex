@@ -267,6 +267,9 @@ class CodexClient(private val runtime: RuntimeManager) {
 
     // ---------- Transport ----------
 
+    /** Public JSON-RPC escape hatch for optional features (see features/). */
+    suspend fun request(method: String, params: JsonElement? = null): Result<JsonElement> = call(method, params)
+
     private suspend fun call(method: String, params: JsonElement? = null): Result<JsonElement> {
         val id = nextId++
         val deferred = CompletableDeferred<JsonElement>()
