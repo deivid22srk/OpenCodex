@@ -2,8 +2,11 @@ package app.opencodex.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,106 +25,157 @@ import app.opencodex.ui.components.BrandHeader
 import app.opencodex.ui.components.DesertBackdrop
 import app.opencodex.ui.components.Mascot
 import app.opencodex.ui.components.PrimaryButton
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCWindow
+import app.opencodex.ui.theme.OCType
 
 @Composable
 fun WelcomeScreen(onGetStarted: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(OC.Bg)) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(72.dp))
-            BrandHeader(
-                first = "Your agents,",
-                accent = "anywhere.",
-                accentColor = OC.Purple,
-                subtitle = "Every chat from your computer.",
-            )
-            Spacer(Modifier.height(18.dp))
-
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                DesertBackdrop(Modifier.align(Alignment.BottomCenter))
-                Mascot(
-                    color = OC.Pink,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = (-8).dp),
-                    size = 92.dp,
-                )
-                PhonePreview(Modifier.align(Alignment.Center).offset(y = 42.dp))
+    val c = OCColors.current
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(c.bg),
+    ) {
+        val wide = maxWidth >= OCWindow.expandedMin
+        val short = maxHeight < 520.dp
+        if (wide) {
+            Row(Modifier.fillMaxSize().padding(horizontal = OCSpace.xxxl, vertical = OCSpace.xl)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                ) {
+                    BrandHeader(
+                        first = "Your agents,",
+                        accent = "anywhere.",
+                        accentColor = c.purple,
+                        subtitle = "Every chat from your computer.",
+                    )
+                    Spacer(Modifier.height(OCSpace.xxxl))
+                    PrimaryButton(
+                        text = "Começar",
+                        modifier = Modifier.width(260.dp),
+                        color = c.purple,
+                        onClick = onGetStarted,
+                    )
+                    Spacer(Modifier.height(OCSpace.md))
+                    Text(
+                        "Codex no seu bolso. Sem terminal.",
+                        style = OCType.labelSmall,
+                        color = c.textFaint,
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    DesertBackdrop(Modifier.align(Alignment.BottomCenter))
+                    Mascot(
+                        color = c.pink,
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = (-8).dp),
+                        size = 92.dp,
+                    )
+                    PhonePreview(Modifier.align(Alignment.Center).offset(y = 32.dp))
+                }
             }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = OCSpace.xxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(if (short) OCSpace.xl else OCSpace.hero))
+                BrandHeader(
+                    first = "Your agents,",
+                    accent = "anywhere.",
+                    accentColor = c.purple,
+                    subtitle = "Every chat from your computer.",
+                )
+                Spacer(Modifier.height(if (short) OCSpace.md else OCSpace.xl))
 
-            PrimaryButton(
-                text = "Get started",
-                modifier = Modifier.fillMaxWidth(),
-                color = OC.Purple,
-                onClick = onGetStarted,
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(
-                "Codex no seu bolso. Sem terminal.",
-                style = app.opencodex.ui.theme.Typography.labelSmall,
-                color = OC.TextFaint,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(12.dp))
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    DesertBackdrop(Modifier.align(Alignment.BottomCenter))
+                    Mascot(
+                        color = c.pink,
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = (-8).dp),
+                        size = if (short) 70.dp else 92.dp,
+                    )
+                    PhonePreview(Modifier.align(Alignment.Center).offset(y = 32.dp))
+                }
+
+                PrimaryButton(
+                    text = "Começar",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = c.purple,
+                    onClick = onGetStarted,
+                )
+                Spacer(Modifier.height(OCSpace.lg))
+                Text(
+                    "Codex no seu bolso. Sem terminal.",
+                    style = OCType.labelSmall,
+                    color = c.textFaint,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(OCSpace.md))
+            }
         }
     }
 }
 
 @Composable
 private fun PhonePreview(modifier: Modifier = Modifier) {
+    val c = OCColors.current
     Column(
         modifier
             .width(232.dp)
             .height(330.dp)
-            .background(OC.BgSoft, RoundedCornerShape(28.dp))
-            .padding(14.dp),
+            .background(c.bgSoft, RoundedCornerShape(28.dp))
+            .padding(OCSpace.lg),
     ) {
-        Text("9:30", style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
-        Spacer(Modifier.height(12.dp))
+        Text("9:30", style = OCType.labelSmall, color = c.textMuted)
+        Spacer(Modifier.height(OCSpace.md))
         Box(
             Modifier
                 .align(Alignment.CenterHorizontally)
-                .background(OC.SurfaceHigh, RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .background(c.surfaceHigh, RoundedCornerShape(20.dp))
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
         ) {
-            Text("launch-room", style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.Text)
+            Text("launch-room", style = OCType.labelSmall, color = c.text)
         }
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(OCSpace.xxl))
         Text(
             "We launch on Thursday. What is still open?",
             modifier = Modifier
                 .align(Alignment.End)
-                .background(OC.Indigo, RoundedCornerShape(14.dp))
-                .padding(10.dp),
-            style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.Bg),
+                .background(c.indigo, RoundedCornerShape(OCRadius.lg))
+                .padding(OCSpace.md),
+            style = OCType.labelSmall.copy(color = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(OCSpace.md))
         Text(
             "Two items: the pricing fix and the press note. Builder takes the fix, Research checks the numbers.",
             modifier = Modifier
-                .background(OC.SurfaceHigh, RoundedCornerShape(14.dp))
-                .padding(10.dp),
-            style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.Text),
+                .background(c.surfaceHigh, RoundedCornerShape(OCRadius.lg))
+                .padding(OCSpace.md),
+            style = OCType.labelSmall.copy(color = c.text),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(OCSpace.md))
         Text(
             "Research: fixing the note now.",
             modifier = Modifier
-                .background(OC.Green.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-                .padding(10.dp),
-            style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.Text),
+                .background(c.green.copy(alpha = 0.2f), RoundedCornerShape(OCRadius.lg))
+                .padding(OCSpace.md),
+            style = OCType.labelSmall.copy(color = c.text),
         )
         Spacer(Modifier.weight(1f))
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(30.dp)
-                .background(OC.Surface, RoundedCornerShape(15.dp)),
+                .background(c.surface, RoundedCornerShape(15.dp)),
         )
     }
 }

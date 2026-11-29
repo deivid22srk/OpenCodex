@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Icon
@@ -23,69 +25,99 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.opencodex.ui.components.AgentTopBar
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.components.CodeBlock
+import app.opencodex.ui.components.EmptyState
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
 
 @Composable
 fun FilesScreen(files: List<String>, onRead: (String) -> String?, onBack: () -> Unit) {
+    val c = OCColors.current
     var selected by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(OC.Bg)) {
-        AgentTopBar("Files", "/root/workspace", OC.Blue, onBack)
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        AgentTopBar("Arquivos", "/root/workspace", c.blue, onBack)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(horizontal = OCSpace.xl, vertical = OCSpace.lg),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.Folder, null, tint = OC.Blue)
-                    Spacer(Modifier.width(10.dp))
-                    Text("workspace", style = app.opencodex.ui.theme.Typography.titleSmall, color = OC.Text)
+                    Icon(
+                        Icons.Default.Folder,
+                        contentDescription = "Pasta do projeto",
+                        tint = c.blue,
+                    )
+                    Spacer(Modifier.width(OCSpace.md))
+                    Text("workspace", style = OCType.titleSmall, color = c.text)
                 }
             }
             if (files.isEmpty()) {
                 item {
-                    Text(
-                        "Pasta vazia. Crie um projeto ou use um comando do Codex para gerar arquivos.",
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                        style = app.opencodex.ui.theme.Typography.bodySmall,
-                        color = OC.TextMuted,
+                    EmptyState(
+                        title = "Pasta vazia",
+                        message = "Crie um projeto ou peça ao Codex para gerar arquivos. O conteúdo aparece aqui em modo de leitura.",
+                        accent = c.blue,
                     )
                 }
             } else {
                 items(files, key = { it }) { name ->
-                    Row(
+                    val open = selected == name
+                    Column(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { selected = if (selected == name) null else name }
-                            .padding(horizontal = 24.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .background(if (open) c.surface else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { selected = if (open) null else name }
+                            .padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
                     ) {
-                        Text(
-                            name,
-                            fontFamily = FontFamily.Monospace,
-                            style = app.opencodex.ui.theme.Typography.bodySmall,
-                            color = OC.Text,
-                        )
-                    }
-                    if (selected == name) {
-                        Text(
-                            onRead(name) ?: "Arquivo muito grande ou binário.",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .background(OC.Surface, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                                .padding(14.dp),
-                            fontFamily = FontFamily.Monospace,
-                            style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.TextMuted),
-                        )
-                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier.heightIn(min = OCSize.touch),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                name,
+                                style = OCType.bodySmall,
+                                color = if (open) c.text else c.textMuted,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (open) {
+                            Spacer(Modifier.height(OCSpace.sm))
+                            val content = remember(name) { onRead(name) }
+                            if (content == null) {
+                                Text(
+                                    "Arquivo muito grande ou binário.",
+                                    style = OCType.bodySmall,
+                                    color = c.amber,
+                                    modifier = Modifier
+                                        .background(c.surfaceHigh, RoundedCornerShape(OCRadius.md))
+                                        .padding(OCSpace.lg),
+                                )
+                            } else {
+                                CodeBlock(content, guessLanguage(name))
+                            }
+                        }
                     }
                 }
             }
+            item { Spacer(Modifier.height(OCSpace.xxl)) }
         }
     }
+}
+
+private fun guessLanguage(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
+    "kt", "kts" -> "kotlin"
+    "java" -> "java"
+    "js", "ts", "jsx", "tsx" -> "javascript"
+    "py" -> "python"
+    "json" -> "json"
+    "sh" -> "bash"
+    "md" -> "markdown"
+    else -> null
 }

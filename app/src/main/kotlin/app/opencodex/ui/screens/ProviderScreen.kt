@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,11 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import app.opencodex.data.ProviderConfig
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.PrimaryButton
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
 
 @Composable
 fun ProviderScreen(
@@ -39,6 +43,7 @@ fun ProviderScreen(
     onClear: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val c = OCColors.current
     var id by remember { mutableStateOf(current?.id ?: "") }
     var name by remember { mutableStateOf(current?.name ?: "") }
     var url by remember { mutableStateOf(current?.baseUrl ?: "") }
@@ -47,98 +52,115 @@ fun ProviderScreen(
     var openAiAuth by remember { mutableStateOf(current?.requiresOpenAiAuth ?: false) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = OC.Purple,
-        unfocusedBorderColor = OC.Stroke,
-        focusedTextColor = OC.Text,
-        unfocusedTextColor = OC.Text,
+        focusedBorderColor = c.purple,
+        unfocusedBorderColor = c.stroke,
+        focusedTextColor = c.text,
+        unfocusedTextColor = c.text,
+        focusedLabelColor = c.textMuted,
+        unfocusedLabelColor = c.textFaint,
     )
 
-    Column(Modifier.fillMaxSize().background(OC.Bg)) {
-        AgentTopBar("Provedor externo", "model_providers", OC.Amber, onBack)
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        AgentTopBar("Provedor externo", "model_providers", c.amber, onBack)
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = OCSpace.xl),
         ) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(OCSpace.md))
             Text(
                 "Configure um provedor compatível com a Responses API da OpenAI (por exemplo um gateway local). " +
-                    "O Codex grava a configuração em config.toml do rootfs; a chave fica apenas no Keystore e é passada por variável de ambiente.",
-                style = app.opencodex.ui.theme.Typography.bodySmall,
-                color = OC.TextMuted,
+                    "A configuração fica em config.toml do rootfs; a chave fica apenas no Keystore e é passada por variável de ambiente.",
+                style = OCType.bodySmall,
+                color = c.textMuted,
             )
-            Spacer(Modifier.height(20.dp))
-            OutlinedTextField(
-                value = id, onValueChange = { id = it }, singleLine = true,
-                label = { Text("id (ex.: meu-gateway)") },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = fieldColors,
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = name, onValueChange = { name = it }, singleLine = true,
-                label = { Text("Nome de exibição") },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = fieldColors,
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = url, onValueChange = { url = it }, singleLine = true,
-                label = { Text("Base URL (https://…)") },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = fieldColors,
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = model, onValueChange = { model = it }, singleLine = true,
-                label = { Text("Modelo (ex.: gpt-6.2-sol)") },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = fieldColors,
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = key, onValueChange = { key = it }, singleLine = true,
-                label = { Text("Chave do provedor (opcional)") },
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = fieldColors,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(OCSpace.xl))
+            ProviderField("id (ex.: meu-gateway)", id, fieldColors) { id = it }
+            Spacer(Modifier.height(OCSpace.md))
+            ProviderField("Nome de exibição", name, fieldColors) { name = it }
+            Spacer(Modifier.height(OCSpace.md))
+            ProviderField("Base URL (https://…)", url, fieldColors) { url = it }
+            Spacer(Modifier.height(OCSpace.md))
+            ProviderField("Modelo (ex.: gpt-5-codex)", model, fieldColors) { model = it }
+            Spacer(Modifier.height(OCSpace.md))
+            ProviderField("Chave do provedor (opcional)", key, fieldColors, true) { key = it }
+            Spacer(Modifier.height(OCSpace.md))
+            Row(
+                Modifier.heightIn(min = OCSize.touch),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Checkbox(
                     checked = openAiAuth,
                     onCheckedChange = { openAiAuth = it },
-                    colors = CheckboxDefaults.colors(checkedColor = OC.Purple),
+                    colors = CheckboxDefaults.colors(checkedColor = c.purple),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(OCSpace.sm))
                 Text(
                     "Usar autenticação OpenAI (requires_openai_auth)",
-                    style = app.opencodex.ui.theme.Typography.bodySmall,
-                    color = OC.TextMuted,
+                    style = OCType.bodySmall,
+                    color = c.textMuted,
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(OCSpace.xl))
+        }
+        val valid = id.isNotBlank() && url.startsWith("http")
+        if (!valid && id.isNotBlank()) {
+            Text(
+                "Informe uma Base URL válida começando com http:// ou https://",
+                style = OCType.labelSmall,
+                color = c.amber,
+                modifier = Modifier.padding(horizontal = OCSpace.xl),
+            )
         }
         PrimaryButton(
             text = if (busy) "Aplicando…" else "Salvar e reiniciar Codex",
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            color = OC.Green,
-            enabled = !busy && id.isNotBlank() && url.startsWith("http"),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
+            color = c.green,
+            contentColor = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White,
+            enabled = !busy && valid,
             onClick = {
                 onSave(
                     ProviderConfig(
-                        id = id.trim(), name = name.ifBlank { id }.trim(),
-                        baseUrl = url.trim(), model = model.trim().ifBlank { "gpt-5-codex" },
-                        apiKey = key, requiresOpenAiAuth = openAiAuth,
+                        id = id.trim(),
+                        name = name.ifBlank { id }.trim(),
+                        baseUrl = url.trim(),
+                        model = model.trim().ifBlank { "gpt-5-codex" },
+                        apiKey = key,
+                        requiresOpenAiAuth = openAiAuth,
                     ),
                 )
             },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(OCSpace.sm))
         PrimaryButton(
             text = "Remover provedor personalizado",
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            color = OC.SurfaceHigh,
-            contentColor = OC.Text,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
+            color = c.surfaceHigh,
+            contentColor = c.text,
             enabled = !busy && current != null,
             onClick = onClear,
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(OCSpace.lg))
     }
+}
+
+@Composable
+private fun ProviderField(
+    label: String,
+    value: String,
+    colors: androidx.compose.material3.TextFieldColors,
+    password: Boolean = false,
+    onChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        label = { Text(label) },
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        modifier = Modifier.fillMaxWidth().heightIn(min = OCSize.touch),
+        shape = RoundedCornerShape(OCRadius.md),
+        colors = colors,
+    )
 }

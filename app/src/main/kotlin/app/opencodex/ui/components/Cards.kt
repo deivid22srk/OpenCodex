@@ -1,21 +1,32 @@
 package app.opencodex.ui.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,9 +41,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.opencodex.data.ApprovalChoice
 import app.opencodex.data.ApprovalRequest
@@ -40,204 +53,436 @@ import app.opencodex.data.ChatMessage
 import app.opencodex.data.CommandInfo
 import app.opencodex.data.CommandStatus
 import app.opencodex.data.DiffInfo
-import app.opencodex.ui.theme.OC
+import app.opencodex.data.MessageKind
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
+
+/** Cor de texto legível sobre um bubble colorido pelo autor. */
+private fun onColorFor(background: Color): Color {
+    val luminance = 0.2126f * background.red + 0.7152f * background.green + 0.0722f * background.blue
+    return if (luminance > 0.52f) Color(0xFF14131A) else Color(0xFFFFFFFF)
+}
 
 @Composable
 fun MessageBubble(message: ChatMessage) {
     when {
-        message.kind == app.opencodex.data.MessageKind.COMMAND && message.command != null ->
-            CommandCard(message.command)
-        message.kind == app.opencodex.data.MessageKind.DIFF && message.diff != null ->
-            DiffCard(message.diff)
-        else -> {
-            val bubble = if (message.fromUser) Color(message.authorColor) else OC.SurfaceHigh
-            val textColor = if (message.fromUser) OC.Bg else OC.Text
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 5.dp),
-                horizontalAlignment = if (message.fromUser) Alignment.End else Alignment.Start,
-            ) {
-                if (!message.fromUser) {
-                    Text(
-                        message.author,
-                        style = app.opencodex.ui.theme.Typography.labelSmall,
-                        color = OC.TextMuted,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                    )
-                }
-                Text(
-                    message.body,
-                    modifier = Modifier
-                        .fillMaxWidth(0.86f)
-                        .background(bubble, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    style = app.opencodex.ui.theme.Typography.bodyLarge,
-                    color = textColor,
-                )
-            }
-        }
+        message.kind == MessageKind.COMMAND && message.command != null -> CommandCard(message.command)
+        message.kind == MessageKind.DIFF && message.diff != null -> DiffCard(message.diff)
+        else -> TextMessage(message)
     }
 }
 
 @Composable
+private fun TextMessage(message: ChatMessage) {
+    val c = OCColors.current
+    val bubble = if (message.fromUser) Color(message.authorColor) else c.surfaceHigh
+    val textColor = if (message.fromUser) onColorFor(bubble) else c.text
+
+    Column(
+        Modifier
+            .messageEnter(message.id)
+            .fillMaxWidth()
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
+        horizontalAlignment = if (message.fromUser) Alignment.End else Alignment.Start,
+    ) {
+        if (!message.fromUser) {
+            Text(
+                message.author,
+                style = OCType.labelSmall,
+                color = c.textMuted,
+                modifier = Modifier.padding(start = OCSpace.xs, bottom = OCSpace.xs),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth(OCSize.bubbleMaxFraction)
+                .background(bubble, RoundedCornerShape(OCRadius.lg))
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.md),
+        ) {
+            Column {
+                if (message.fromUser) {
+                    Text(
+                        message.body,
+                        style = OCType.bodyLarge,
+                        color = textColor,
+                    )
+                } else {
+                    MarkdownText(message.body, onLink = null)
+                }
+                if (message.streaming) StreamingCursor()
+            }
+        }
+        Text(
+            message.time,
+            style = OCType.labelSmall,
+            color = c.textFaint,
+            modifier = Modifier.padding(top = OCSpace.xs, end = OCSpace.xs),
+        )
+    }
+}
+
+@Composable
+private fun StreamingCursor() {
+    val transition = rememberInfiniteTransition(label = "cursor")
+    val alpha by transition.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(520, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+        ),
+        label = "cursor-alpha",
+    )
+    Spacer(
+        Modifier
+            .padding(top = OCSpace.xs)
+            .size(width = 2.dp, height = 14.dp)
+            .background(OCColors.current.purple)
+            .graphicsLayer { this.alpha = alpha },
+    )
+}
+
+/** Cartão de comando com estado, duração e saída expansível. */
+@Composable
 fun CommandCard(command: CommandInfo) {
+    val c = OCColors.current
     var expanded by remember { mutableStateOf(false) }
     val statusColor = when (command.status) {
-        CommandStatus.DONE -> OC.Green
-        CommandStatus.FAILED -> OC.Red
-        CommandStatus.RUNNING -> OC.Amber
+        CommandStatus.DONE -> c.green
+        CommandStatus.FAILED -> c.red
+        CommandStatus.RUNNING -> c.amber
     }
+    val statusLabel = when (command.status) {
+        CommandStatus.DONE -> "Concluído"
+        CommandStatus.FAILED -> "Falhou"
+        CommandStatus.RUNNING -> "Executando"
+    }
+    val chevron by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "chevron",
+    )
+
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .background(OC.Surface, RoundedCornerShape(16.dp))
-            .clickable { expanded = !expanded }
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+            .background(c.surface, RoundedCornerShape(OCRadius.lg))
+            .clip(RoundedCornerShape(OCRadius.lg))
+            .clickable(onClick = { expanded = !expanded })
             .animateContentSize()
-            .padding(14.dp),
+            .padding(OCSpace.lg),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Terminal, null, tint = OC.Purple, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Ran a command", style = app.opencodex.ui.theme.Typography.labelMedium, color = OC.TextMuted)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Default.Terminal,
+                contentDescription = "Comando executado",
+                tint = c.purple,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(OCSpace.sm))
+            Text("Comando", style = OCType.labelMedium, color = c.textMuted)
+            Spacer(Modifier.width(OCSpace.sm))
+            SmallPill(statusLabel, statusColor)
             Spacer(Modifier.weight(1f))
             Text(
-                when (command.status) {
-                    CommandStatus.DONE -> "${command.durationMs / 1000}s"
-                    CommandStatus.FAILED -> "failed"
-                    CommandStatus.RUNNING -> "running"
-                },
-                style = app.opencodex.ui.theme.Typography.labelSmall,
-                color = statusColor,
+                formatDuration(command.durationMs),
+                style = OCType.labelSmall,
+                color = c.textMuted,
             )
-            Icon(Icons.Default.KeyboardArrowDown, null, tint = OC.TextFaint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(OCSpace.xs))
+            Icon(
+                Icons.Default.KeyboardArrowDown,
+                contentDescription = if (expanded) "Recolher saída" else "Expandir saída",
+                tint = c.textFaint,
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
+            )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(OCSpace.md))
         Text(
             command.command,
             fontFamily = FontFamily.Monospace,
-            style = app.opencodex.ui.theme.Typography.bodySmall.copy(color = OC.Text),
+            style = OCType.mono.copy(color = c.text),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
         )
         if (expanded) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(OCSpace.md))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Saída", style = OCType.labelSmall, color = c.textFaint)
+                Spacer(Modifier.weight(1f))
+                if (command.output.isNotBlank()) {
+                    CopyButton(command.output, label = "Copiar saída")
+                }
+            }
+            Spacer(Modifier.height(OCSpace.xs))
             Text(
                 command.output.ifBlank { "Sem saída." },
                 fontFamily = FontFamily.Monospace,
-                style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.TextMuted),
+                style = OCType.mono.copy(color = c.textMuted),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
             )
         }
     }
 }
 
+private fun formatDuration(ms: Long): String = when {
+    ms <= 0 -> "—"
+    ms < 1_000 -> "${ms} ms"
+    ms < 60_000 -> String.format(java.util.Locale.getDefault(), "%.1f s", ms / 1_000f)
+    else -> "${ms / 60_000} min ${(ms % 60_000) / 1_000} s"
+}
+
+/** Diff com modo unificado e lado a lado. */
 @Composable
 fun DiffCard(diff: DiffInfo) {
+    val c = OCColors.current
+    var sideBySide by remember { mutableStateOf(false) }
+    val patchLines = remember(diff.patch) { diff.patch.replace("\r\n", "\n").lineSequence().toList() }
+
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .background(OC.Surface, RoundedCornerShape(16.dp))
-            .padding(14.dp),
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+            .background(c.surface, RoundedCornerShape(OCRadius.lg))
+            .padding(OCSpace.lg),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(diff.path, style = app.opencodex.ui.theme.Typography.labelMedium, color = OC.Text)
-            Spacer(Modifier.weight(1f))
-            Text("+${diff.added}", color = OC.Green, style = app.opencodex.ui.theme.Typography.labelSmall)
-            Text(" −${diff.removed}", color = OC.Red, style = app.opencodex.ui.theme.Typography.labelSmall)
-        }
-        Spacer(Modifier.height(10.dp))
-        diff.patch.lineSequence().forEach { line ->
-            val color = when {
-                line.startsWith("+") -> OC.Green
-                line.startsWith("-") -> OC.Red
-                line.startsWith("@@") -> OC.Purple
-                else -> OC.TextMuted
-            }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                line,
-                fontFamily = FontFamily.Monospace,
-                style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = color),
+                diff.path,
+                style = OCType.labelMedium,
+                color = c.text,
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
             )
+            Spacer(Modifier.width(OCSpace.sm))
+            Text("+${diff.added}", color = c.green, style = OCType.labelSmall)
+            Spacer(Modifier.width(OCSpace.xs))
+            Text("−${diff.removed}", color = c.red, style = OCType.labelSmall)
+        }
+        Spacer(Modifier.height(OCSpace.sm))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SmallPill(
+                if (sideBySide) "Lado a lado" else "Unificado",
+                c.indigo,
+                onClick = { sideBySide = !sideBySide },
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${patchLines.size} linhas",
+                style = OCType.labelSmall,
+                color = c.textFaint,
+            )
+        }
+        Spacer(Modifier.height(OCSpace.md))
+        if (sideBySide) {
+            DiffSideBySide(patchLines, c)
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                patchLines.forEach { line -> DiffLine(line, c) }
+            }
         }
     }
 }
 
+@Composable
+private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
+    val prefix: Char
+    val color: Color
+    val background: Color
+    when {
+        line.startsWith("+++") || line.startsWith("---") -> {
+            prefix = ' '; color = c.textFaint; background = Color.Transparent
+        }
+        line.startsWith("+") -> {
+            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.08f)
+        }
+        line.startsWith("-") -> {
+            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.08f)
+        }
+        line.startsWith("@@") -> {
+            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.08f)
+        }
+        else -> {
+            prefix = ' '; color = c.textMuted; background = Color.Transparent
+        }
+    }
+    Row(
+        Modifier
+            .background(background)
+            .padding(vertical = 1.dp, horizontal = OCSpace.xs),
+    ) {
+        Text(prefix.toString(), style = OCType.mono, color = color)
+        Spacer(Modifier.width(OCSpace.sm))
+        Text(
+            line.removePrefix(prefix.toString()),
+            fontFamily = FontFamily.Monospace,
+            style = OCType.mono.copy(color = color),
+        )
+    }
+}
+
+@Composable
+private fun DiffSideBySide(
+    lines: List<String>,
+    c: app.opencodex.ui.theme.OCColors,
+) {
+    val old = mutableListOf<String>()
+    val new = mutableListOf<String>()
+    lines.forEach { line ->
+        when {
+            line.startsWith("@@") || line.startsWith("+++") || line.startsWith("---") -> {
+                old += line
+                new += line
+            }
+            line.startsWith("-") -> old += line
+            line.startsWith("+") -> new += line
+            else -> { old += line; new += line }
+        }
+    }
+    val maxRows = maxOf(old.size, new.size)
+    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        repeat(maxRows) { index ->
+            Row {
+                Box(Modifier.width(220.dp)) {
+                    old.getOrNull(index)?.let { DiffLine(it, c) }
+                }
+                Box(Modifier.width(220.dp)) {
+                    new.getOrNull(index)?.let { DiffLine(it, c) }
+                }
+            }
+        }
+    }
+}
+
+/** Bottom sheet de aprovação: superfície clara sobre app escuro, como nas referências. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) {
+    val c = OCColors.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptic = rememberOcHaptic()
+    val onSheet = c.onSurfaceSheet
+
     ModalBottomSheet(
-        onDismissRequest = { onChoice(ApprovalChoice.DENY) },
+        onDismissRequest = { haptic(); onChoice(ApprovalChoice.DENY) },
         sheetState = state,
-        containerColor = OC.SurfaceSheet,
+        containerColor = c.surfaceSheet,
+        contentColor = onSheet,
+        shape = RoundedCornerShape(topStart = OCRadius.xl, topEnd = OCRadius.xl),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Text("${request.title} asks for approval", style = app.opencodex.ui.theme.Typography.labelMedium, color = OC.TextFaint)
-            Spacer(Modifier.height(6.dp))
+        Column(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)) {
+            Text(
+                "${request.title} solicita aprovação",
+                style = OCType.labelSmall,
+                color = onSheet.copy(alpha = 0.65f),
+            )
+            Spacer(Modifier.height(OCSpace.sm))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚠", style = app.opencodex.ui.theme.Typography.titleLarge, color = OC.Amber)
-                Spacer(Modifier.width(8.dp))
-                Text(request.title, style = app.opencodex.ui.theme.Typography.titleLarge, color = Color(0xFF111114), fontWeight = FontWeight.Bold)
+                Text("⚠", style = OCType.titleLarge, color = c.amber)
+                Spacer(Modifier.width(OCSpace.sm))
+                Text(
+                    request.title,
+                    style = OCType.titleLarge,
+                    color = onSheet,
+                    textAlign = TextAlign.Start,
+                )
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(OCSpace.lg))
             Text(
                 request.command,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFE9E9EE), RoundedCornerShape(14.dp))
-                    .padding(16.dp),
+                    .background(c.surfaceSheetControl, RoundedCornerShape(OCRadius.md))
+                    .padding(OCSpace.lg),
                 fontFamily = FontFamily.Monospace,
-                style = app.opencodex.ui.theme.Typography.bodyMedium.copy(color = Color(0xFF33333A)),
+                style = OCType.bodyMedium.copy(color = onSheet),
             )
-            Spacer(Modifier.height(8.dp))
-            Text(request.reason, style = app.opencodex.ui.theme.Typography.bodySmall, color = Color(0xFF6B6B75))
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Allow
-                androidx.compose.material3.Button(
-                    onClick = { onChoice(ApprovalChoice.ONCE) },
-                    modifier = Modifier.height(46.dp).weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFE9E9EE),
-                        contentColor = Color(0xFF111114),
-                    ),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Allow", style = app.opencodex.ui.theme.Typography.labelLarge)
-                    }
+            Spacer(Modifier.height(OCSpace.sm))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    request.reason,
+                    style = OCType.bodySmall,
+                    color = onSheet.copy(alpha = 0.7f),
+                    modifier = Modifier.weight(1f),
+                )
+                CopyButton(
+                    text = request.command,
+                    label = "Copiar",
+                    modifier = Modifier.heightIn(min = OCSize.touch),
+                )
+            }
+            Spacer(Modifier.height(OCSpace.xl))
+            Row(horizontalArrangement = Arrangement.spacedBy(OCSpace.md)) {
+                Box(Modifier.weight(1f)) {
+                    SheetButton(
+                        text = "Permitir uma vez",
+                        icon = Icons.Default.Check,
+                        color = c.surfaceSheetControl,
+                        contentColor = onSheet,
+                    ) { haptic(); onChoice(ApprovalChoice.ONCE) }
                 }
-                // Deny
-                androidx.compose.material3.Button(
-                    onClick = { onChoice(ApprovalChoice.DENY) },
-                    modifier = Modifier.height(46.dp).weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFE9E9EE),
-                        contentColor = Color(0xFF111114),
-                    ),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Deny", style = app.opencodex.ui.theme.Typography.labelLarge)
-                    }
+                Box(Modifier.weight(1f)) {
+                    SheetButton(
+                        text = "Negar",
+                        icon = Icons.Default.Close,
+                        color = c.surfaceSheetControl,
+                        contentColor = onSheet,
+                    ) { haptic(); onChoice(ApprovalChoice.DENY) }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Sempre permitir nesta sessão",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onChoice(ApprovalChoice.ALWAYS) }
-                    .padding(vertical = 10.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                style = app.opencodex.ui.theme.Typography.labelMedium,
-                color = Color(0xFF6B6B75),
-            )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(OCSpace.sm))
+            Box(Modifier.fillMaxWidth()) {
+                SheetButton(
+                    text = "Sempre permitir nesta sessão",
+                    icon = Icons.Default.ContentCopy,
+                    color = c.surfaceSheetControl,
+                    contentColor = onSheet,
+                ) { haptic(); onChoice(ApprovalChoice.ALWAYS) }
+            }
+            Spacer(Modifier.height(OCSpace.xl))
         }
+    }
+}
+
+@Composable
+private fun SheetButton(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = OCSize.button),
+        shape = RoundedCornerShape(OCRadius.md),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = color,
+            contentColor = contentColor,
+        ),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(OCSpace.sm))
+        Text(text, style = OCType.labelMedium, textAlign = TextAlign.Center)
     }
 }

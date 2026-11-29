@@ -2,6 +2,7 @@ package app.opencodex.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,26 +11,44 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.SetupPhase
 import app.opencodex.ui.components.BlobAvatar
 import app.opencodex.ui.components.PrimaryButton
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.components.SmallPill
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
+import kotlinx.coroutines.delay
+
+/** Pesos aproximados de cada fase no tempo total de instalação. */
+private val phaseWeights = floatArrayOf(0.42f, 0.05f, 0.20f, 0.06f, 0.20f, 0.07f)
 
 @Composable
 fun SetupScreen(
@@ -39,94 +58,196 @@ fun SetupScreen(
     onRetry: () -> Unit,
     onImportCodex: (android.net.Uri) -> Unit,
 ) {
+    val c = OCColors.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) onImportCodex(uri)
     }
     val phases = SetupPhase.entries
     val current = progress?.phase
-    val fraction = progress?.fraction ?: 0f
+    val fraction = progress?.fraction?.coerceIn(0f, 1f) ?: 0f
+
+    var elapsedSeconds by remember { mutableStateOf(0L) }
+    LaunchedEffect(busy) {
+        while (busy) {
+            delay(1_000)
+            elapsedSeconds++
+        }
+    }
+
+    val phaseIndex = current?.ordinal ?: 0
+    val overall = if (progress == null) 0f else {
+        (phaseWeights.take(phaseIndex).sum() + phaseWeights[phaseIndex] * fraction).coerceIn(0f, 1f)
+    }
+    val eta = estimateRemaining(overall, elapsedSeconds)
+    val speed = downloadSpeed(progress, elapsedSeconds)
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(OC.Bg)
-            .padding(horizontal = 24.dp),
+            .background(c.bg)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = OCSpace.xxl),
     ) {
-        Spacer(Modifier.height(72.dp))
+        Spacer(Modifier.height(OCSpace.xxxl))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BlobAvatar(OC.Purple, size = 46.dp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("Preparing your environment", style = app.opencodex.ui.theme.Typography.headlineMedium, color = OC.Text)
-                Text("Debian + Codex, instalados sob demanda", style = app.opencodex.ui.theme.Typography.bodySmall, color = OC.TextMuted)
+            BlobAvatar(c.purple, size = 46.dp)
+            Spacer(Modifier.width(OCSpace.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Preparando seu ambiente",
+                    style = OCType.headlineMedium,
+                    color = c.text,
+                )
+                Text(
+                    "Debian + Codex instalados sob demanda",
+                    style = OCType.bodySmall,
+                    color = c.textMuted,
+                )
             }
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(OCSpace.xxl))
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${(overall * 100).toInt()}%",
+                style = OCType.titleLarge,
+                color = c.text,
+            )
+            Spacer(Modifier.weight(1f))
+            SmallPill("Retomável", c.green)
+        }
+        Spacer(Modifier.height(OCSpace.sm))
         LinearProgressIndicator(
-            progress = { fraction.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
-            color = OC.Purple,
-            trackColor = OC.SurfaceHigh,
+            progress = { overall },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(OCSize.progress)
+                .clip(RoundedCornerShape(OCRadius.sm)),
+            color = c.purple,
+            trackColor = c.surfaceHigh,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(OCSpace.sm))
         Text(
-            progress?.detail ?: "Aguardando início…",
-            style = app.opencodex.ui.theme.Typography.labelSmall,
-            color = OC.TextMuted,
+            listOfNotNull(
+                progress?.detail?.ifBlank { current?.title },
+                speed,
+                eta?.let { "≈ $it restantes" },
+            ).joinToString(" · "),
+            style = OCType.labelSmall,
+            color = c.textMuted,
+            modifier = Modifier.animateContentSize(),
         )
+        Spacer(Modifier.height(OCSpace.xxl))
 
-        Spacer(Modifier.height(28.dp))
         phases.forEachIndexed { index, phase ->
             val done = current != null && phase.ordinal < current.ordinal
             val active = current == phase
+            val failed = error != null && active
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 9.dp),
+                    .heightIn(min = OCSize.touch)
+                    .padding(vertical = OCSpace.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(if (done) OC.Green else if (active) OC.Purple else OC.SurfaceHigh),
+                        .background(
+                            when {
+                                failed -> c.red
+                                done -> c.green
+                                active -> c.purple
+                                else -> c.surfaceHigh
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (done) {
-                        Icon(Icons.Default.Check, null, tint = OC.Bg, modifier = Modifier.size(16.dp))
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = "Etapa concluída",
+                            tint = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
                     } else {
-                        Text("${index + 1}", style = app.opencodex.ui.theme.Typography.labelSmall, color = if (active) OC.Bg else OC.TextFaint)
+                        Text(
+                            "${index + 1}",
+                            style = OCType.labelSmall,
+                            color = if (active || failed) {
+                                if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White
+                            } else c.textFaint,
+                        )
                     }
                 }
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(phase.title, style = app.opencodex.ui.theme.Typography.titleSmall, color = if (done || active) OC.Text else OC.TextFaint)
-                    Text(phase.detail, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
+                Spacer(Modifier.width(OCSpace.md))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        phase.title,
+                        style = OCType.titleSmall,
+                        color = if (done || active) c.text else c.textFaint,
+                    )
+                    Text(phase.detail, style = OCType.labelSmall, color = c.textFaint)
+                }
+                if (active && !failed) {
+                    Text(
+                        "${(fraction * 100).toInt()}%",
+                        style = OCType.labelSmall,
+                        color = c.purple,
+                    )
                 }
             }
         }
 
         Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(OCSpace.xl))
         if (error != null) {
-            Text(error, style = app.opencodex.ui.theme.Typography.bodySmall, color = OC.Red)
-            Spacer(Modifier.height(12.dp))
-            PrimaryButton("Tentar novamente", Modifier.fillMaxWidth(), OC.Pink, enabled = !busy) { onRetry() }
-            Spacer(Modifier.height(8.dp))
+            Text(
+                error,
+                style = OCType.bodySmall,
+                color = c.red,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(OCSpace.md))
+            PrimaryButton("Tentar novamente", Modifier.fillMaxWidth(), c.pink) { onRetry() }
+            Spacer(Modifier.height(OCSpace.sm))
             PrimaryButton(
                 "Importar codex musl.tar.gz do dispositivo",
                 Modifier.fillMaxWidth(),
-                OC.SurfaceHigh,
-                OC.Text,
+                c.surfaceHigh,
+                c.text,
                 enabled = !busy,
             ) { picker.launch("application/gzip") }
         } else {
             Text(
-                "Não desinstale o app durante a instalação. O download é retomável.",
-                style = app.opencodex.ui.theme.Typography.labelSmall,
-                color = OC.TextFaint,
+                "Não desinstale o app durante a instalação. Se o download parar, ele retoma de onde estava.",
+                style = OCType.labelSmall,
+                color = c.textFaint,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(OCSpace.xl))
     }
+}
+
+private fun estimateRemaining(overall: Float, elapsedSeconds: Long): String? {
+    if (overall < 0.04f || elapsedSeconds < 3) return null
+    val remaining = ((elapsedSeconds / overall) - elapsedSeconds).toLong().coerceAtLeast(0)
+    return when {
+        remaining < 60 -> "$remaining s"
+        else -> "${remaining / 60} min ${remaining % 60} s"
+    }
+}
+
+/** Extrai "X / Y MB" do detalhe do download para estimar velocidade. */
+private fun downloadSpeed(progress: InstallProgress?, elapsedSeconds: Long): String? {
+    if (elapsedSeconds < 2 || progress == null) return null
+    if (progress.phase != SetupPhase.ROOTFS && progress.phase != SetupPhase.CODEX) return null
+    val read = Regex("""^(\d+)\s*/\s*\d+\s*MB""").find(progress.detail)?.groupValues?.getOrNull(1)
+        ?.toLongOrNull() ?: return null
+    val perSecond = read.toFloat() / elapsedSeconds
+    return if (perSecond >= 0.1f) "%.1f MB/s".format(perSecond) else null
 }

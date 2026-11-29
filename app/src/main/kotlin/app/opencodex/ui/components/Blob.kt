@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.opencodex.ui.theme.OC
+import app.opencodex.ui.theme.OCColors
 
 /** The small clay agents used as avatars in every reference screenshot. */
 @Composable
@@ -34,6 +35,7 @@ fun BlobAvatar(
     size: Dp = 34.dp,
     sleepy: Boolean = false,
 ) {
+    val c = OCColors.current
     Canvas(modifier.size(size)) {
         val s = size.toPx()
         val inset = s * 0.07f
@@ -47,20 +49,20 @@ fun BlobAvatar(
         val eyeY = s * 0.46f
         if (sleepy) {
             drawLine(
-                color = OC.Bg,
+                color = c.bg,
                 start = Offset(s * 0.34f, eyeY),
                 end = Offset(s * 0.43f, eyeY),
                 strokeWidth = s * 0.045f,
             )
             drawLine(
-                color = OC.Bg,
+                color = c.bg,
                 start = Offset(s * 0.57f, eyeY),
                 end = Offset(s * 0.66f, eyeY),
                 strokeWidth = s * 0.045f,
             )
         } else {
-            drawCircle(OC.Bg, eyeRadius, Offset(s * 0.38f, eyeY))
-            drawCircle(OC.Bg, eyeRadius, Offset(s * 0.62f, eyeY))
+            drawCircle(c.bg, eyeRadius, Offset(s * 0.38f, eyeY))
+            drawCircle(c.bg, eyeRadius, Offset(s * 0.62f, eyeY))
         }
     }
 }
@@ -73,6 +75,7 @@ fun Mascot(
     size: Dp = 104.dp,
     float: Boolean = true,
 ) {
+    val c = OCColors.current
     val transition = rememberInfiniteTransition(label = "mascot-float")
     val offset by transition.animateFloat(
         initialValue = 0f,
@@ -100,14 +103,14 @@ fun Mascot(
             cornerRadius = CornerRadius(s * 0.30f, s * 0.30f),
         )
         // cheeks
-        drawCircle(Color(0xFFF9A8D4), s * 0.07f, Offset(s * 0.27f, s * 0.56f))
-        drawCircle(Color(0xFFF9A8D4), s * 0.07f, Offset(s * 0.73f, s * 0.56f))
+        drawCircle(c.pink, s * 0.07f, Offset(s * 0.27f, s * 0.56f))
+        drawCircle(c.pink, s * 0.07f, Offset(s * 0.73f, s * 0.56f))
         // eyes
-        drawCircle(OC.Bg, s * 0.055f, Offset(s * 0.38f, s * 0.43f))
-        drawCircle(OC.Bg, s * 0.055f, Offset(s * 0.62f, s * 0.43f))
+        drawCircle(c.bg, s * 0.055f, Offset(s * 0.38f, s * 0.43f))
+        drawCircle(c.bg, s * 0.055f, Offset(s * 0.62f, s * 0.43f))
         // smile
         drawArc(
-            color = OC.Bg,
+            color = c.bg,
             startAngle = 15f,
             sweepAngle = 150f,
             useCenter = false,
@@ -156,6 +159,7 @@ private fun DrawScope.drawTriangle(
 /** Convenience for a row of overlapping agent blobs (channel avatar stack). */
 @Composable
 fun BlobRow(colors: List<Color>, modifier: Modifier = Modifier) {
+    val c = OCColors.current
     Box(modifier) {
         colors.take(4).forEachIndexed { index, color ->
             Canvas(
@@ -164,8 +168,8 @@ fun BlobRow(colors: List<Color>, modifier: Modifier = Modifier) {
                     .offset(x = (index * 11).dp),
             ) {
                 drawCircle(color, size.minDimension / 2, Offset(size.minDimension / 2, size.minDimension / 2))
-                drawCircle(OC.Bg, size.minDimension * 0.10f, Offset(size.minDimension * 0.38f, size.minDimension * 0.46f))
-                drawCircle(OC.Bg, size.minDimension * 0.10f, Offset(size.minDimension * 0.62f, size.minDimension * 0.46f))
+                drawCircle(c.bg, size.minDimension * 0.10f, Offset(size.minDimension * 0.38f, size.minDimension * 0.46f))
+                drawCircle(c.bg, size.minDimension * 0.10f, Offset(size.minDimension * 0.62f, size.minDimension * 0.46f))
             }
         }
     }

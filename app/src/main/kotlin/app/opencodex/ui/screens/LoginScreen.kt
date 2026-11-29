@@ -2,14 +2,30 @@ package app.opencodex.ui.screens
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -20,14 +36,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.opencodex.codex.DeviceLogin
 import app.opencodex.ui.components.BrandHeader
+import app.opencodex.ui.components.CopyButton
 import app.opencodex.ui.components.Mascot
 import app.opencodex.ui.components.PrimaryButton
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.components.SecondaryButton
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
+import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
 
 @Composable
 fun LoginScreen(
@@ -38,126 +62,190 @@ fun LoginScreen(
     onApiKey: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
+    val c = OCColors.current
     var showKey by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf("") }
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(OC.Bg)
-            .padding(horizontal = 24.dp),
+            .background(c.bg)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = OCSpace.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(48.dp))
-        Mascot(OC.Amber, size = 76.dp, float = false)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(OCSpace.xxl))
+        Mascot(c.amber, size = 76.dp, float = false)
+        Spacer(Modifier.height(OCSpace.md))
         BrandHeader(
             first = "Connect in",
             accent = "seconds",
-            accentColor = OC.Purple,
+            accentColor = c.purple,
             subtitle = "Entre com o ChatGPT ou uma chave de API da OpenAI.",
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(OCSpace.xxxl))
 
         if (deviceLogin != null) {
-            Text(
-                if (deviceLogin.code != null) "Código de dispositivo" else "Login no navegador",
-                style = app.opencodex.ui.theme.Typography.titleLarge,
-                color = OC.Text,
-            )
-            if (deviceLogin.code != null) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    deviceLogin.code ?: "",
-                    style = app.opencodex.ui.theme.Typography.displayMedium.copy(color = OC.Purple),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                if (deviceLogin.code != null) {
-                    "Abra ${deviceLogin.url}, informe o código e confirme. Esta tela avança automaticamente."
-                } else {
-                    "Abra a página de login no navegador e conclua a autenticação. O retorno usa localhost, que funciona dentro do proot."
-                },
-                style = app.opencodex.ui.theme.Typography.bodySmall,
-                color = OC.TextMuted,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(18.dp))
-            PrimaryButton(
-                text = "Abrir navegador",
-                modifier = Modifier.fillMaxWidth(),
-                color = OC.Purple,
-            ) {
-                runCatching {
-                    androidx.browser.customtabs.CustomTabsIntent.Builder()
-                        .setShowTitle(true)
-                        .build()
-                        .launchUrl(context, Uri.parse(deviceLogin.url))
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            PrimaryButton(
-                text = "Cancelar",
-                modifier = Modifier.fillMaxWidth(),
-                color = OC.SurfaceHigh,
-                contentColor = OC.Text,
-                onClick = onCancel,
-            )
+            DeviceLoginCard(context, deviceLogin, onCancel)
         } else {
             PrimaryButton(
-                text = if (busy) "Conectando…" else "Continue with ChatGPT",
+                text = if (busy) "Conectando…" else "Continuar com ChatGPT",
                 modifier = Modifier.fillMaxWidth(),
-                color = OC.Purple,
+                color = c.purple,
                 enabled = !busy,
                 onClick = onChatgpt,
             )
-            Spacer(Modifier.height(12.dp))
-            PrimaryButton(
-                text = "Use an API key",
+            Spacer(Modifier.height(OCSpace.md))
+            SecondaryButton(
+                text = "Usar chave de API",
                 modifier = Modifier.fillMaxWidth(),
-                color = OC.SurfaceHigh,
-                contentColor = OC.Text,
                 enabled = !busy,
-                onClick = { showKey = true },
+                onClick = { showKey = !showKey },
             )
 
+            if (busy) {
+                Spacer(Modifier.height(OCSpace.lg))
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(OCSpace.xs)
+                        .clip(RoundedCornerShape(OCRadius.sm)),
+                    color = c.purple,
+                    trackColor = c.surfaceHigh,
+                )
+            }
+
             if (showKey) {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(OCSpace.xl))
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it },
                     label = { Text("sk-…") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = OCSize.touch),
+                    shape = RoundedCornerShape(OCRadius.md),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OC.Purple,
-                        unfocusedBorderColor = OC.Stroke,
-                        focusedTextColor = OC.Text,
-                        unfocusedTextColor = OC.Text,
+                        focusedBorderColor = c.purple,
+                        unfocusedBorderColor = c.stroke,
+                        focusedTextColor = c.text,
+                        unfocusedTextColor = c.text,
+                        focusedLabelColor = c.textMuted,
+                        unfocusedLabelColor = c.textFaint,
                     ),
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(OCSpace.md))
                 PrimaryButton(
-                    text = if (busy) "Entrando…" else "Save key and continue",
+                    text = if (busy) "Entrando…" else "Salvar chave e continuar",
                     modifier = Modifier.fillMaxWidth(),
-                    color = OC.Green,
+                    color = c.green,
+                    contentColor = if (c.isDark) c.bg else androidx.compose.ui.graphics.Color.White,
                     enabled = key.isNotBlank() && !busy,
                     onClick = { onApiKey(key) },
                 )
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(OCSpace.xxl))
         Text(
             "Autenticação feita pelo app-server do Codex. Nada é enviado para este app.",
-            style = app.opencodex.ui.theme.Typography.labelSmall,
-            color = OC.TextFaint,
+            style = OCType.labelSmall,
+            color = c.textFaint,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(OCSpace.xl))
+    }
+}
+
+@Composable
+private fun DeviceLoginCard(
+    context: Context,
+    deviceLogin: DeviceLogin,
+    onCancel: () -> Unit,
+) {
+    val c = OCColors.current
+    val transition = rememberInfiniteTransition(label = "waiting-login")
+    val pulse by transition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(900, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+        ),
+        label = "waiting-pulse",
+    )
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(c.surface, RoundedCornerShape(OCRadius.lg))
+            .padding(OCSpace.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(c.amber)
+                    .graphicsLayer { alpha = pulse },
+            )
+            Spacer(Modifier.width(OCSpace.sm))
+            Text(
+                "Aguardando confirmação no navegador",
+                style = OCType.titleSmall,
+                color = c.text,
+            )
+        }
+        Spacer(Modifier.height(OCSpace.lg))
+
+        if (deviceLogin.code != null) {
+            Text("Código do dispositivo", style = OCType.labelSmall, color = c.textMuted)
+            Spacer(Modifier.height(OCSpace.sm))
+            Text(
+                deviceLogin.code ?: "",
+                style = OCType.displayMedium.copy(color = c.purple),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(OCSpace.sm))
+            CopyButton(deviceLogin.code ?: "", label = "Copiar código")
+        }
+
+        Spacer(Modifier.height(OCSpace.lg))
+        Text(
+            deviceLogin.url,
+            style = OCType.labelSmall.copy(color = c.blue),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(OCSpace.md))
+        PrimaryButton(
+            text = "Abrir navegador",
+            modifier = Modifier.fillMaxWidth(),
+            color = c.purple,
+            leadingIcon = {
+                Icon(
+                    Icons.Default.OpenInBrowser,
+                    contentDescription = null,
+                    modifier = androidx.compose.ui.Modifier.size(18.dp),
+                )
+            },
+        ) {
+            runCatching {
+                androidx.browser.customtabs.CustomTabsIntent.Builder()
+                    .setShowTitle(true)
+                    .build()
+                    .launchUrl(context, Uri.parse(deviceLogin.url))
+            }
+        }
+        Spacer(Modifier.height(OCSpace.md))
+        SecondaryButton("Cancelar", Modifier.fillMaxWidth(), onClick = onCancel)
+        Spacer(Modifier.height(OCSpace.sm))
+        Text(
+            "Esta tela avança automaticamente assim que o login for confirmado.",
+            style = OCType.labelSmall,
+            color = c.textFaint,
+            textAlign = TextAlign.Center,
+        )
     }
 }
