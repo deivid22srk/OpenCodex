@@ -6,36 +6,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.opencodex.data.DiffInfo
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.DiffCard
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.components.EmptyState
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCSpace
 
 @Composable
 fun ChangesScreen(diffs: List<DiffInfo>, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(OC.Bg)) {
-        AgentTopBar("Changes", "${diffs.size} arquivo(s)", OC.Green, onBack)
+    val c = OCColors.current
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        AgentTopBar("Alterações", "${diffs.size} arquivo(s)", c.green, onBack)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             if (diffs.isEmpty()) {
                 item {
-                    Text(
-                        "Nenhuma alteração de arquivo nesta conversa ainda.",
-                        modifier = Modifier.padding(20.dp),
-                        style = app.opencodex.ui.theme.Typography.bodySmall,
-                        color = OC.TextMuted,
+                    EmptyState(
+                        title = "Nenhuma alteração",
+                        message = "Os arquivos modificados pelo Codex aparecem aqui com diff unificado ou lado a lado.",
+                        accent = c.green,
                     )
                 }
             } else {
                 items(diffs, key = { it.path + it.patch.hashCode() }) { DiffCard(it) }
             }
+            item { Spacer(Modifier.height(OCSpace.xxl)) }
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
