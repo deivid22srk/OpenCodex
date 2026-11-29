@@ -39,7 +39,11 @@ cp "$P/libexec/proot/loader" "$OUT/libproot-loader.so"
 TALLOC=$(find "$WORK/libtalloc/data/data/com.termux/files/usr/lib" -maxdepth 1 -name 'libtalloc.so*' | head -n 1)
 cp "$TALLOC" "$OUT/libtalloc.so"
 cp "$WORK/libandroid-shmem/data/data/com.termux/files/usr/lib/libandroid-shmem.so" "$OUT/libandroid-shmem.so"
-cp "$P/share/doc/proot/copyright" "$OUT/PRoot-copyright.txt"
+if [ -f "$P/share/doc/proot/copyright" ]; then
+  cp "$P/share/doc/proot/copyright" "$OUT/PRoot-copyright.txt"
+else
+  printf 'PRoot is licensed under GPL-2.0-or-later.\nSource: https://github.com/proot-me/PRoot\n' > "$OUT/PRoot-copyright.txt"
+fi
 
 # Termux binaries carry /data/data/com.termux/... in RUNPATH. Point them at
 # their own directory so the extracted bundle works from filesDir.
