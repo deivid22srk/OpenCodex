@@ -12,20 +12,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.opencodex.features.FeatureAction
+import app.opencodex.features.FeatureNotificationController
+import app.opencodex.features.FeatureViewModel
+import app.opencodex.features.FeatureViewModelFactory
 import app.opencodex.ui.AppViewModel
 import app.opencodex.ui.AppViewModelFactory
 import app.opencodex.ui.Screen
 import app.opencodex.ui.components.ApprovalSheet
-import app.opencodex.ui.screens.AgentScreen
+import app.opencodex.ui.screens.FeatureChatScreen
+import app.opencodex.ui.screens.FeaturePanelScreen
 import app.opencodex.ui.screens.ChangesScreen
 import app.opencodex.ui.screens.FilesScreen
 import app.opencodex.ui.screens.HomeScreen
@@ -72,6 +85,33 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val busy by vm.busy.collectAsState()
     val provider = vm.currentProvider()
 
+    val featureVm: FeatureViewModel = viewModel(factory = FeatureViewModelFactory(AppContainer.instance))
+    var featurePanel by remember { mutableStateOf(false) }
+    val currentThreadId = (screen as? Screen.Agent)?.threadId
+
+    val featureNotifier = remember {
+        FeatureNotificationController(context.applicationContext, AppContainer.instance.codex)
+    }
+    DisposableEffect(featureNotifier) {
+        featureNotifier.start()
+        onDispose { featureNotifier.stop() }
+    }
+
+    LaunchedEffect(Unit) {
+        featureVm.actions.collect { action ->
+            when (action) {
+                is FeatureAction.OpenThread -> {
+                    featurePanel = false
+                    vm.openThread(action.id)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(screen) {
+        if (screen == Screen.Home || screen is Screen.Agent) featureVm.refreshAsync()
+    }
+
     LaunchedEffect(toast) {
         if (toast != null) {
             delay(3_200)
@@ -106,17 +146,16 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 onOpenChanges = { vm.navigate(Screen.Changes) },
             )
 
-            is Screen.Agent -> AgentScreen(
+            is Screen.Agent -> FeatureChatScreen(
                 threadId = s.threadId,
                 title = vm.threadTitle(s.threadId),
                 messages = messages,
                 thinking = thinking,
-                approval = null,
+                feature = featureVm,
                 onBack = { vm.navigate(Screen.Home) },
                 onSend = { vm.send(it) },
                 onStop = { vm.stopTurn() },
-                onChoice = { vm.resolveApproval(it) },
-                onOpenChanges = { vm.navigate(Screen.Changes) },
+                onOpenPanel = { featurePanel = true },
             )
 
             Screen.Changes -> ChangesScreen(diffs = vm.diffs(), onBack = { vm.navigate(Screen.Home) })
@@ -144,6 +183,15 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
             )
         }
 
+        if (screen == Screen.Home && !featurePanel) {
+            IconButton(
+                onClick = { featurePanel = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
+            ) {
+                Icon(Icons.Default.Settings, "Recursos do Codex", tint = OC.Purple)
+            }
+        }
+
         approval?.let { ApprovalSheet(it, onChoice = { choice -> vm.resolveApproval(choice) }) }
 
         if (toast != null) {
@@ -156,6 +204,18 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 style = app.opencodex.ui.theme.Typography.bodySmall,
                 color = OC.Text,
+            )
+        }
+
+        if (featurePanel) {
+            FeaturePanelScreen(
+                feature = featureVm,
+                threadId = currentThreadId,
+                onBack = { featurePanel = false },
+                onOpenThread = { id ->
+                    featurePanel = false
+                    vm.openThread(id)
+                },
             )
         }
     }
