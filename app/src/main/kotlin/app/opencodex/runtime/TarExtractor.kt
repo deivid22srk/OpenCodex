@@ -42,6 +42,9 @@ object TarExtractor {
                     runCatching { Os.link(origin.path, it.path) }
                 }
                 'x', 'g', 'L', 'K' -> skip(input, size)
+                // Android apps cannot create device nodes/fifos. /dev is
+                // bind-mounted from the host anyway, so just skip them.
+                '3', '4', '6' -> Unit
                 else -> if (target != null && !target.isDirectory) {
                     target.parentFile?.mkdirs()
                     FileOutputStream(target).use { out -> copy(input, out, size) }
