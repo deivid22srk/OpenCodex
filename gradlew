@@ -42,7 +42,7 @@ if [ "$(uname)" != "Darwin" ] && command -v ulimit >/dev/null 2>&1; then
     ulimit -n 4096 >/dev/null 2>&1 || true
 fi
 
-DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
+DEFAULT_JVM_OPTS='-Xmx64m -Xms64m'
 
 exec "$JAVACMD" \
     $DEFAULT_JVM_OPTS \
