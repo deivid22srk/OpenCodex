@@ -18,6 +18,8 @@ Orquestrador: `docs/COORDINATION.md`, integração/merge em `main`, CI final e r
 
 Após cada merge: `gh workflow run build.yml --ref main` e conferir verde.
 
+**Integração concluída:** UI (merge `350120f`), núcleo (`d23d05b`), paridade (`64b1866`) e wiring final (`git` HEAD). Build final da `main`: run `46306602801` ✅ (`lintRelease`, `testReleaseUnitTest`, `assembleRelease`, assinatura e upload). Smoke local após integração: todos os fluxos validados contra o app-server real.
+
 ## Registro de pendências
 
 | # | Problema encontrado | Responsável sugerido | Status |
