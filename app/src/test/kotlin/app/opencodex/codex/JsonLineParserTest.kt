@@ -26,7 +26,7 @@ class JsonLineParserTest {
     @Test
     fun `trailing fragment without newline is not lost on flush`() {
         val parser = JsonLineParser()
-        val first = parser.feed("{\"id\":1}\n{\"id\":2")
+        val first = parser.feed("{\"id\":1}\n{\"id\":2}")
         val last = parser.flush()
         assertEquals("first=$first", listOf("{\"id\":1}"), first)
         assertEquals("last=$last", listOf("{\"id\":2}"), last)
