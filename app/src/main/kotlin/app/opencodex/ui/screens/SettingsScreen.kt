@@ -25,13 +25,13 @@ import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.theme.OC
 
 @Composable
-fun SettingsScreen(logs: List<String>, onBack: () -> Unit) {
+fun SettingsScreen(account: String, logs: List<String>, onBack: () -> Unit) {
     var showLogs by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(OC.Bg)) {
         AgentTopBar("Settings", "OpenCodex 0.1.0", OC.Purple, onBack)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item { GroupTitle("Account") }
-            item { SettingRow("Conta", "ChatGPT · conectada") {} }
+            item { SettingRow("Conta", account.ifBlank { "Não autenticada" }) {} }
             item { SettingRow("Chave de API", "Armazenada no Keystore") {} }
             item { GroupTitle("Agent") }
             item { SettingRow("Modelo", "gpt-5-codex") {} }

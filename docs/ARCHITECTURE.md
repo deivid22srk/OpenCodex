@@ -36,7 +36,7 @@ A UI **nunca** fala com um shell. `CodexClient` escreve JSON-RPC no stdin do pro
 
 - `data/` — `Prefs` (SharedPreferences), `SecureStore` (AES-GCM + AndroidKeyStore), modelos de domínio e conteúdo-seed das capturas.
 - `runtime/` — `Downloader` (HTTP com `Range`, progresso, SHA-256), `TarExtractor` (tar POSIX: dirs, symlinks, hardlinks e chmod), `RootfsInstaller` (6 etapas), `RuntimeManager` (processo proot + flows), `RuntimeService` (foreground).
-- `codex/` — `Protocol.kt` (wire types) e `CodexClient.kt` (initialize → initialized → thread/start → turn/start → streaming → aprovações → turn/interrupt).
+- `codex/` — `Protocol.kt` (wire types) e `CodexClient.kt`: handshake, `account/login/start` (apiKey / chatgptDeviceCode), `account/read`, `thread/list`, `thread/resume`, `thread/items/list`, `turn/start`, streaming, aprovações e `turn/interrupt`. A UI não usa dados de demonstração: threads, mensagens, comandos, diffs e arquivos vêm do app-server ou do workspace real no rootfs.
 - `ui/` — tema, componentes, telas e `AppViewModel`. Manual de estilo em `docs/DESIGN.md`.
 
 ## 4. Protocolo (fixado na versão `rust-v0.172.0`)
@@ -58,5 +58,5 @@ JSON delimitado por newline, sem campo `jsonrpc`. Pedidos de aprovação chegam 
 - O parser aceita os campos observados no app-server 0.172; mudanças no wire exigem atualizar `Protocol.kt`.
 - Não há editor de código (visualizador somente-leitura, como pedido).
 - A extração do tar lida com nomes ustar/POSIX simples; PAX/GNU long-name são ignorados (o rootfs gerado por `rootfs.yml` não os usa).
-- `loginWithChatgpt()` hoje apenas registra o modo no app; o fluxo OAuth device-code deve ser ligado ao `CODEX_AUTH` seguro quando o app-server estiver disponível no aparelho. O caminho por chave de API já grava no Keystore.
+- O fluxo device-code exige que o app-server consiga alcançar `auth.openai.com` de dentro do proot (resolv.conf e CA certificates já são gravados na instalação). Se a rede falhar, a tela mostra o erro e permite tentar novamente.
 - Testes automatizados cobrem o parser de protocolo. A execução real do proot **não** pode ser validada sem dispositivo.

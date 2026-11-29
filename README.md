@@ -14,9 +14,10 @@ O Codex roda em um rootfs Debian arm64 dentro de proot, "por baixo dos panos". A
 ## Como funciona
 
 1. **Welcome/Setup**: baixa o rootfs (retomável, SHA-256), extrai, instala proot e o binário do Codex, escreve `resolv.conf` e `config.toml`.
-2. **Login**: ChatGPT ou chave de API (salva no Android Keystore).
-3. **Home/Agente**: conversa em streaming via `codex app-server` sobre JSON-RPC/stdio.
-4. **Aprovações**: bottom sheet claro reproduz o fluxo das referências; nada é executado sem decisão do usuário quando `approval_policy = on-request`.
+2. **Login real**: `account/login/start` com `chatgptDeviceCode` (código + URL exibidos na tela; o app-server gestiona o callback e a renovação de tokens) ou `apiKey`. Tokens ficam no `CODEX_HOME` dentro do rootfs; a chave de API também é gravada no Android Keystore.
+3. **Home/Agente**: `thread/list` e `thread/items/list` carregam conversas e histórico reais; `turn/start` transmite eventos `item/*`; `thread/resume` reabre conversas.
+4. **Aprovações**: bottom sheet claro; o app responde `item/*/requestApproval` com `accept`/`decline`.
+5. **Arquivos**: a árvore vem do workspace real em `/root/workspace` dentro do rootfs; diffs vêm dos itens `fileChange` do agente.
 
 ## Build local
 

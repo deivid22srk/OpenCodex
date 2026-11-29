@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import app.opencodex.data.ApprovalChoice
 import app.opencodex.data.ApprovalRequest
 import app.opencodex.data.ChatMessage
-import app.opencodex.data.Seed
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.components.ApprovalSheet
 import app.opencodex.ui.components.MessageBubble
@@ -48,6 +47,7 @@ import app.opencodex.ui.theme.OC
 @Composable
 fun AgentScreen(
     threadId: String,
+    title: String,
     messages: List<ChatMessage>,
     thinking: Boolean,
     approval: ApprovalRequest?,
@@ -58,15 +58,13 @@ fun AgentScreen(
     onOpenChanges: () -> Unit,
 ) {
     var input by remember(threadId) { mutableStateOf("") }
-    val thread = Seed.threads.firstOrNull { it.id == threadId }
-    val agent = Seed.agents.firstOrNull { it.id == thread?.agentId }
 
     Box(Modifier.fillMaxSize().background(OC.Bg)) {
         Column(Modifier.fillMaxSize()) {
             AgentTopBar(
-                title = thread?.title ?: "launch-room",
-                subtitle = if (threadId == "launch") "Channel" else "Main chat",
-                color = if (agent != null) Color(agent.color) else OC.Indigo,
+                title = title,
+                subtitle = "Codex · ${threadId.take(8)}",
+                color = OC.Indigo,
                 onBack = onBack,
                 onMenu = onOpenChanges,
             )
@@ -143,7 +141,7 @@ fun AgentScreen(
                         decorationBox = { inner ->
                             if (input.isEmpty()) {
                                 Text(
-                                    "Ask ${thread?.title ?: "Codex"}",
+                                    "Ask Codex",
                                     style = app.opencodex.ui.theme.Typography.bodyMedium,
                                     color = OC.TextFaint,
                                 )

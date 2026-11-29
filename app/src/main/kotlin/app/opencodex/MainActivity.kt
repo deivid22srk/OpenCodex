@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.opencodex.runtime.RuntimeService
 import app.opencodex.ui.AppViewModel
 import app.opencodex.ui.AppViewModelFactory
 import app.opencodex.ui.Screen
@@ -59,16 +58,21 @@ class MainActivity : ComponentActivity() {
 fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val screen by vm.screen.collectAsState()
     val messages by vm.messages.collectAsState()
+    val threads by vm.threads.collectAsState()
+    val files by vm.files.collectAsState()
     val install by vm.install.collectAsState()
     val installError by vm.installError.collectAsState()
     val approval by vm.approval.collectAsState()
     val thinking by vm.thinking.collectAsState()
     val toast by vm.toast.collectAsState()
     val logs by vm.logs.collectAsState()
+    val deviceLogin by vm.deviceLogin.collectAsState()
+    val account by vm.account.collectAsState()
+    val busy by vm.busy.collectAsState()
 
     LaunchedEffect(toast) {
         if (toast != null) {
-            delay(2_800)
+            delay(3_200)
             vm.clearToast()
         }
     }
@@ -78,21 +82,25 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
             Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.beginSetup() })
             Screen.Setup -> SetupScreen(install, installError, onRetry = { vm.retrySetup() })
             Screen.Login -> LoginScreen(
+                context = context,
+                deviceLogin = deviceLogin,
+                busy = busy,
                 onChatgpt = { vm.loginWithChatgpt() },
                 onApiKey = { vm.loginWithApiKey(it) },
+                onCancel = { vm.cancelDeviceLogin() },
             )
 
             Screen.Home -> HomeScreen(
-                onOpenThread = { id ->
-                    RuntimeService.start(context)
-                    vm.openThread(id)
-                },
+                threads = threads,
+                onOpenThread = { vm.openThread(it) },
+                onNewThread = { vm.newThread() },
                 onOpenSettings = { vm.navigate(Screen.Settings) },
                 onOpenChanges = { vm.navigate(Screen.Changes) },
             )
 
             is Screen.Agent -> AgentScreen(
                 threadId = s.threadId,
+                title = vm.threadTitle(s.threadId),
                 messages = messages,
                 thinking = thinking,
                 approval = null,
@@ -103,13 +111,9 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 onOpenChanges = { vm.navigate(Screen.Changes) },
             )
 
-            Screen.Changes -> ChangesScreen(
-                onBack = { vm.navigate(Screen.Home) },
-                onApproveAll = { vm.navigate(Screen.Home) },
-            )
-
-            Screen.Files -> FilesScreen(onBack = { vm.navigate(Screen.Home) })
-            Screen.Settings -> SettingsScreen(logs = logs, onBack = { vm.navigate(Screen.Home) })
+            Screen.Changes -> ChangesScreen(diffs = vm.diffs(), onBack = { vm.navigate(Screen.Home) })
+            Screen.Files -> FilesScreen(files = files, onBack = { vm.navigate(Screen.Home) })
+            Screen.Settings -> SettingsScreen(account = account, logs = logs, onBack = { vm.navigate(Screen.Home) })
         }
 
         approval?.let { ApprovalSheet(it, onChoice = { choice -> vm.resolveApproval(choice) }) }

@@ -1,5 +1,8 @@
 package app.opencodex.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,14 +22,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.codex.DeviceLogin
 import app.opencodex.ui.components.BrandHeader
 import app.opencodex.ui.components.Mascot
 import app.opencodex.ui.components.PrimaryButton
 import app.opencodex.ui.theme.OC
 
 @Composable
-fun LoginScreen(onChatgpt: () -> Unit, onApiKey: (String) -> Unit) {
+fun LoginScreen(
+    context: Context,
+    deviceLogin: DeviceLogin?,
+    busy: Boolean,
+    onChatgpt: () -> Unit,
+    onApiKey: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
     var showKey by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf("") }
 
@@ -37,65 +49,107 @@ fun LoginScreen(onChatgpt: () -> Unit, onApiKey: (String) -> Unit) {
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(60.dp))
-        Mascot(OC.Amber, size = 88.dp, float = false)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(48.dp))
+        Mascot(OC.Amber, size = 76.dp, float = false)
+        Spacer(Modifier.height(12.dp))
         BrandHeader(
             first = "Connect in",
             accent = "seconds",
             accentColor = OC.Purple,
-            subtitle = "Escolha como o Codex deve acessar sua conta.",
+            subtitle = "Entre com o ChatGPT ou uma chave de API da OpenAI.",
         )
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(28.dp))
 
-        PrimaryButton(
-            text = "Continue with ChatGPT",
-            modifier = Modifier.fillMaxWidth(),
-            color = OC.Purple,
-            onClick = onChatgpt,
-        )
-        Spacer(Modifier.height(12.dp))
-        PrimaryButton(
-            text = "Use an API key",
-            modifier = Modifier.fillMaxWidth(),
-            color = OC.SurfaceHigh,
-            contentColor = OC.Text,
-            onClick = { showKey = true },
-        )
-
-        if (showKey) {
-            Spacer(Modifier.height(20.dp))
-            OutlinedTextField(
-                value = key,
-                onValueChange = { key = it },
-                label = { Text("sk-…") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = OC.Purple,
-                    unfocusedBorderColor = OC.Stroke,
-                    focusedTextColor = OC.Text,
-                    unfocusedTextColor = OC.Text,
-                ),
+        if (deviceLogin != null) {
+            Text(
+                "Código de dispositivo",
+                style = app.opencodex.ui.theme.Typography.titleLarge,
+                color = OC.Text,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                deviceLogin.code,
+                style = app.opencodex.ui.theme.Typography.displayMedium.copy(color = OC.Purple),
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(10.dp))
-            PrimaryButton(
-                text = "Save key and continue",
-                modifier = Modifier.fillMaxWidth(),
-                color = OC.Green,
-                enabled = key.isNotBlank(),
-                onClick = { onApiKey(key) },
+            Text(
+                "Abra ${deviceLogin.url}, informe o código e confirme. Esta tela avança automaticamente.",
+                style = app.opencodex.ui.theme.Typography.bodySmall,
+                color = OC.TextMuted,
+                textAlign = TextAlign.Center,
             )
+            Spacer(Modifier.height(18.dp))
+            PrimaryButton(
+                text = "Abrir navegador",
+                modifier = Modifier.fillMaxWidth(),
+                color = OC.Purple,
+            ) {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(deviceLogin.url)))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton(
+                text = "Cancelar",
+                modifier = Modifier.fillMaxWidth(),
+                color = OC.SurfaceHigh,
+                contentColor = OC.Text,
+                onClick = onCancel,
+            )
+        } else {
+            PrimaryButton(
+                text = if (busy) "Conectando…" else "Continue with ChatGPT",
+                modifier = Modifier.fillMaxWidth(),
+                color = OC.Purple,
+                enabled = !busy,
+                onClick = onChatgpt,
+            )
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton(
+                text = "Use an API key",
+                modifier = Modifier.fillMaxWidth(),
+                color = OC.SurfaceHigh,
+                contentColor = OC.Text,
+                enabled = !busy,
+                onClick = { showKey = true },
+            )
+
+            if (showKey) {
+                Spacer(Modifier.height(20.dp))
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it },
+                    label = { Text("sk-…") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = OC.Purple,
+                        unfocusedBorderColor = OC.Stroke,
+                        focusedTextColor = OC.Text,
+                        unfocusedTextColor = OC.Text,
+                    ),
+                )
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(
+                    text = if (busy) "Entrando…" else "Save key and continue",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = OC.Green,
+                    enabled = key.isNotBlank() && !busy,
+                    onClick = { onApiKey(key) },
+                )
+            }
         }
 
         Spacer(Modifier.weight(1f))
         Text(
-            "A chave fica no Android Keystore, nunca em texto puro.",
+            "Autenticação feita pelo app-server do Codex. Nada é enviado para este app.",
             style = app.opencodex.ui.theme.Typography.labelSmall,
             color = OC.TextFaint,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
     }
 }

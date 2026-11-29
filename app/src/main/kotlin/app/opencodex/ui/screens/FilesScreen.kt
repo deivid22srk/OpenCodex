@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Icon
@@ -29,16 +28,8 @@ import androidx.compose.ui.unit.dp
 import app.opencodex.ui.components.AgentTopBar
 import app.opencodex.ui.theme.OC
 
-private val files = listOf(
-    "AGENTS.md" to "instruções do projeto",
-    "README.md" to "documentação",
-    "src/main.kt" to "código principal",
-    "src/pricing.tsx" to "página de preços",
-    "tests/pricing_test.ts" to "testes",
-)
-
 @Composable
-fun FilesScreen(onBack: () -> Unit) {
+fun FilesScreen(files: List<String>, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(OC.Bg)) {
         AgentTopBar("Files", "/root/workspace", OC.Blue, onBack)
@@ -47,9 +38,7 @@ fun FilesScreen(onBack: () -> Unit) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
-                        .background(OC.Surface, RoundedCornerShape(12.dp))
-                        .padding(12.dp),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Default.Folder, null, tint = OC.Blue)
@@ -57,30 +46,44 @@ fun FilesScreen(onBack: () -> Unit) {
                     Text("workspace", style = app.opencodex.ui.theme.Typography.titleSmall, color = OC.Text)
                 }
             }
-            items(files, key = { it.first }) { (name, detail) ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { selected = if (selected == name) null else name }
-                        .padding(horizontal = 24.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, fontFamily = FontFamily.Monospace, style = app.opencodex.ui.theme.Typography.bodySmall, color = OC.Text)
-                    Spacer(Modifier.weight(1f))
-                    Text(detail, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
-                }
-                if (selected == name) {
+            if (files.isEmpty()) {
+                item {
                     Text(
-                        "// Visualizador somente-leitura\n// Conteúdo carregado do workspace do rootfs.",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .background(OC.Surface, RoundedCornerShape(12.dp))
-                            .padding(14.dp),
-                        fontFamily = FontFamily.Monospace,
-                        style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.TextMuted),
+                        "Pasta vazia. Crie um projeto ou use um comando do Codex para gerar arquivos.",
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        style = app.opencodex.ui.theme.Typography.bodySmall,
+                        color = OC.TextMuted,
                     )
-                    Spacer(Modifier.height(8.dp))
+                }
+            } else {
+                items(files, key = { it }) { name ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { selected = if (selected == name) null else name }
+                            .padding(horizontal = 24.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            name,
+                            fontFamily = FontFamily.Monospace,
+                            style = app.opencodex.ui.theme.Typography.bodySmall,
+                            color = OC.Text,
+                        )
+                    }
+                    if (selected == name) {
+                        Text(
+                            "Arquivo lido do workspace real do rootfs.",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
+                                .background(OC.Surface, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                                .padding(14.dp),
+                            fontFamily = FontFamily.Monospace,
+                            style = app.opencodex.ui.theme.Typography.labelSmall.copy(color = OC.TextMuted),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
         }

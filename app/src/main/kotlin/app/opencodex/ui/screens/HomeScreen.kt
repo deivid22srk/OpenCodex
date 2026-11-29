@@ -1,9 +1,7 @@
 package app.opencodex.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -25,37 +24,36 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.opencodex.data.Seed
-import app.opencodex.data.Thread
+import app.opencodex.codex.ThreadSummary
 import app.opencodex.ui.components.BlobAvatar
+import app.opencodex.ui.components.PrimaryButton
 import app.opencodex.ui.components.SectionHeader
-import app.opencodex.ui.components.SmallPill
 import app.opencodex.ui.theme.OC
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
+    threads: List<ThreadSummary>,
     onOpenThread: (String) -> Unit,
+    onNewThread: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenChanges: () -> Unit,
 ) {
-    LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .background(OC.Bg),
-    ) {
+    LazyColumn(Modifier.fillMaxSize().background(OC.Bg)) {
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BlobAvatar(OC.Orange, size = 34.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("OpenCodex", style = app.opencodex.ui.theme.Typography.titleLarge, color = OC.Text)
-                    Text(Seed.project.updated, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
+                    Text("Conversas do Codex", style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
                 }
                 IconButton(onClick = onOpenChanges) {
                     Icon(Icons.Default.Search, "Mudanças", tint = OC.TextMuted)
@@ -67,119 +65,81 @@ fun HomeScreen(
         }
 
         item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                Seed.agents.take(4).forEach { agent ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { onOpenThread(agent.id) },
-                    ) {
-                        BlobAvatar(Color(agent.color), size = 48.dp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(agent.name, style = app.opencodex.ui.theme.Typography.labelMedium, color = OC.Text)
-                        Text(
-                            agent.role,
-                            style = app.opencodex.ui.theme.Typography.labelSmall,
-                            color = OC.TextFaint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
+            PrimaryButton(
+                text = "Nova conversa",
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                color = OC.Purple,
+                onClick = onNewThread,
+            )
         }
 
         item {
-            Spacer(Modifier.height(14.dp))
-            SectionHeader("Agents", "3") { onOpenThread("campaign") }
+            Spacer(Modifier.height(18.dp))
+            SectionHeader("Conversas", "${threads.size}") { onNewThread() }
         }
 
-        items(Seed.threads, key = { it.id }) { thread ->
-            ThreadRow(thread) { onOpenThread(thread.id) }
-        }
-
-        item {
-            Spacer(Modifier.height(12.dp))
-            SectionHeader("Channels")
-        }
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
-                    .clickable { onOpenThread("launch") },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(38.dp)
-                        .background(OC.Indigo.copy(alpha = 0.18f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center,
+        if (threads.isEmpty()) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("#", style = app.opencodex.ui.theme.Typography.titleLarge, color = OC.Indigo)
+                    Text(
+                        "Nenhuma conversa ainda",
+                        style = app.opencodex.ui.theme.Typography.titleLarge,
+                        color = OC.Text,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Toque em “Nova conversa” para começar a programar com o Codex.",
+                        style = app.opencodex.ui.theme.Typography.bodySmall,
+                        color = OC.TextMuted,
+                    )
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("launch-room", style = app.opencodex.ui.theme.Typography.titleSmall, color = OC.Text)
-                    Text("5 agents · launch work", style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextMuted)
-                }
-                Text("3:02 PM", style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
             }
+        } else {
+            items(threads, key = { it.id }) { thread -> ThreadRow(thread) { onOpenThread(thread.id) } }
         }
-
-        item {
-            Spacer(Modifier.height(20.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .height(46.dp)
-                    .background(OC.Surface, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Default.Search, null, tint = OC.TextFaint, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(10.dp))
-                Text("Search or type @ to start a thread", style = app.opencodex.ui.theme.Typography.bodySmall, color = OC.TextFaint)
-            }
-            Spacer(Modifier.height(24.dp))
-        }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 
 @Composable
-private fun ThreadRow(thread: Thread, onClick: () -> Unit) {
-    val agent = Seed.agents.firstOrNull { it.id == thread.agentId }
+private fun ThreadRow(thread: ThreadSummary, onClick: () -> Unit) {
+    val time = if (thread.updatedAt > 0) {
+        runCatching {
+            SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()).format(Date(thread.updatedAt * 1000))
+        }.getOrDefault("")
+    } else ""
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        BlobAvatar(if (agent != null) Color(agent.color) else OC.Purple, size = 40.dp, sleepy = thread.id == "travel")
+        BlobAvatar(OC.Purple, size = 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(thread.title, style = app.opencodex.ui.theme.Typography.titleSmall, color = OC.Text, modifier = Modifier.weight(1f))
-                Text(thread.time, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
+                Text(
+                    thread.name ?: thread.preview?.take(48) ?: "Conversa ${thread.id.take(8)}",
+                    style = app.opencodex.ui.theme.Typography.titleSmall,
+                    color = OC.Text,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(time, style = app.opencodex.ui.theme.Typography.labelSmall, color = OC.TextFaint)
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                thread.preview,
+                thread.preview.orEmpty(),
                 style = app.opencodex.ui.theme.Typography.bodySmall,
                 color = OC.TextMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        if (thread.unread > 0) {
-            Spacer(Modifier.width(8.dp))
-            SmallPill("${thread.unread}", OC.Purple)
         }
     }
 }

@@ -17,10 +17,28 @@ data class RpcMessage(
 data class RpcError(val code: Int = 0, val message: String = "")
 
 @Serializable
-data class ThreadRef(val id: String = "")
+data class ThreadRef(val id: String = "", val name: String? = null, val preview: String? = null)
 
 @Serializable
 data class ThreadParams(val thread: ThreadRef? = null)
+
+@Serializable
+data class ThreadSummary(
+    val id: String = "",
+    val name: String? = null,
+    val preview: String? = null,
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+)
+
+@Serializable
+data class ThreadListResult(val data: List<ThreadSummary> = emptyList())
+
+@Serializable
+data class ItemRecord(val turnId: String? = null, val item: ItemInfo? = null)
+
+@Serializable
+data class ItemsListResult(val data: List<ItemRecord> = emptyList())
 
 @Serializable
 data class TurnRef(val id: String = "", val status: String? = null)
@@ -46,6 +64,9 @@ data class FileChangeEntry(
 )
 
 @Serializable
+data class FileChange(val changes: List<FileChangeEntry> = emptyList())
+
+@Serializable
 data class ItemInfo(
     val id: String = "",
     val type: String = "",
@@ -54,9 +75,6 @@ data class ItemInfo(
     val fileChange: FileChange? = null,
     val status: String? = null,
 )
-
-@Serializable
-data class FileChange(val changes: List<FileChangeEntry> = emptyList())
 
 @Serializable
 data class ItemParams(
@@ -78,12 +96,31 @@ data class ApprovalParams(
     val kind: String? = null,
 )
 
+@Serializable
+data class LoginStartResult(
+    val type: String? = null,
+    val loginId: String? = null,
+    val authUrl: String? = null,
+    val verificationUrl: String? = null,
+    val userCode: String? = null,
+)
+
+@Serializable
+data class AccountState(
+    val authMode: String? = null,
+    val planType: String? = null,
+    val type: String? = null,
+)
+
+data class DeviceLogin(val loginId: String, val url: String, val code: String)
+
 sealed interface UiEvent {
     data class ThreadStarted(val id: String) : UiEvent
     data class TurnStarted(val id: String) : UiEvent
     data class MessageDelta(val itemId: String, val delta: String) : UiEvent
     data class CommandOutput(val itemId: String, val chunk: String) : UiEvent
     data class ItemCompleted(val item: ItemInfo) : UiEvent
+    data class ItemStarted(val item: ItemInfo) : UiEvent
     data class TurnCompleted(val status: String, val message: String?) : UiEvent
     data class Approval(
         val requestId: Long,
@@ -92,5 +129,7 @@ sealed interface UiEvent {
         val reason: String,
         val kind: String,
     ) : UiEvent
+    data class LoginCompleted(val success: Boolean, val error: String?) : UiEvent
+    data class AccountUpdated(val authMode: String?, val planType: String?) : UiEvent
     data class Error(val message: String) : UiEvent
 }

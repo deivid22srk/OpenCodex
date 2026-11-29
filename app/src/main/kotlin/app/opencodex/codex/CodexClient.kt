@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * JSON-RPC client for `codex app-server` over the proot process' stdio.
- * The protocol has no "jsonrpc" field and is newline-delimited (JSONL).
+ * Implements real login, threads, history, streaming and approvals.
  */
 class CodexClient(private val runtime: RuntimeManager) {
     private val json = Json {
@@ -52,6 +52,7 @@ class CodexClient(private val runtime: RuntimeManager) {
     }
 
     suspend fun connect(): Result<Unit> {
+        if (connected.value) return Result.success(Unit)
         val started = runtime.start()
         if (started.isFailure) return started
 
@@ -66,7 +67,6 @@ class CodexClient(private val runtime: RuntimeManager) {
                         put("version", "0.1.0")
                     },
                 )
-                put("capabilities", buildJsonObject { put("experimentalApi", false) })
             },
         )
         if (init.isFailure) return Result.failure(init.exceptionOrNull() ?: Exception("initialize falhou"))
@@ -75,15 +75,89 @@ class CodexClient(private val runtime: RuntimeManager) {
         return Result.success(Unit)
     }
 
+    // ---------- Authentication (real app-server methods) ----------
+
+    suspend fun loginWithApiKey(key: String): Result<Unit> {
+        val result = call(
+            "account/login/start",
+            buildJsonObject { put("type", "apiKey"); put("apiKey", key.trim()) },
+        )
+        return result.map { Unit }
+    }
+
+    suspend fun startDeviceLogin(): Result<DeviceLogin> {
+        val result = call(
+            "account/login/start",
+            buildJsonObject { put("type", "chatgptDeviceCode") },
+        )
+        return result.mapCatching { element ->
+            val info: LoginStartResult = json.decodeFromJsonElement(element)
+            DeviceLogin(
+                loginId = info.loginId ?: throw IllegalStateException("loginId ausente"),
+                url = info.verificationUrl ?: "https://auth.openai.com/codex/device",
+                code = info.userCode ?: throw IllegalStateException("userCode ausente"),
+            )
+        }
+    }
+
+    suspend fun cancelLogin(loginId: String) {
+        runCatching {
+            call("account/login/cancel", buildJsonObject { put("loginId", loginId) })
+        }
+    }
+
+    suspend fun account(): Result<AccountState> {
+        val result = call("account/read", buildJsonObject { put("refreshToken", false) })
+        return result.mapCatching { json.decodeFromJsonElement(it) }
+    }
+
+    // ---------- Threads and history ----------
+
+    suspend fun listThreads(): Result<List<ThreadSummary>> {
+        val result = call(
+            "thread/list",
+            buildJsonObject {
+                put("limit", 50)
+                put("sortKey", "updated_at")
+                put("sortDirection", "desc")
+                put("sourceKinds", buildJsonArray { add("appServer"); add("cli") })
+            },
+        )
+        return result.mapCatching { json.decodeFromJsonElement<ThreadListResult>(it).data }
+    }
+
     suspend fun newThread(cwd: String): Result<String> {
-        val result = call("thread/start", buildJsonObject { put("cwd", cwd) })
+        val result = call(
+            "thread/start",
+            buildJsonObject { put("cwd", cwd); put("serviceName", "opencodex") },
+        )
         return result.mapCatching { element ->
             val obj = element as? JsonObject ?: throw IllegalStateException("resposta inválida de thread/start")
             val id = (obj["thread"] as? JsonObject)?.string("id")
-                ?: obj.string("id")
                 ?: throw IllegalStateException("thread.id ausente")
             threadId = id
             id
+        }
+    }
+
+    suspend fun resumeThread(id: String): Result<Unit> {
+        val result = call(
+            "thread/resume",
+            buildJsonObject { put("threadId", id); put("excludeTurns", true) },
+        )
+        return result.mapCatching {
+            threadId = id
+            Unit
+        }
+    }
+
+    suspend fun loadItems(threadId: String): Result<List<ItemInfo>> {
+        val result = call(
+            "thread/items/list",
+            buildJsonObject { put("threadId", threadId); put("limit", 200); put("sortDirection", "asc") },
+        )
+        return result.mapCatching { element ->
+            json.decodeFromJsonElement<ItemsListResult>(element).data.mapNotNull { it.item }
         }
     }
 
@@ -93,12 +167,7 @@ class CodexClient(private val runtime: RuntimeManager) {
             "turn/start",
             buildJsonObject {
                 put("threadId", id)
-                put(
-                    "input",
-                    buildJsonArray {
-                        add(buildJsonObject { put("type", "text"); put("text", text) })
-                    },
-                )
+                put("input", buildJsonArray { add(buildJsonObject { put("type", "text"); put("text", text) }) })
             },
         )
         return result.map { Unit }
@@ -122,6 +191,8 @@ class CodexClient(private val runtime: RuntimeManager) {
         sendJson(buildJsonObject { put("id", requestId); put("result", result) })
     }
 
+    // ---------- Transport ----------
+
     private suspend fun call(method: String, params: JsonElement? = null): Result<JsonElement> {
         val id = nextId++
         val deferred = CompletableDeferred<JsonElement>()
@@ -133,7 +204,7 @@ class CodexClient(private val runtime: RuntimeManager) {
         }
         return try {
             sendJson(request)
-            withTimeout(60_000) { Result.success(deferred.await()) }
+            withTimeout(90_000) { Result.success(deferred.await()) }
         } catch (e: Exception) {
             pending.remove(id)
             Result.failure(e)
@@ -170,7 +241,6 @@ class CodexClient(private val runtime: RuntimeManager) {
 
     private suspend fun handleServerRequest(id: Long, method: String, params: JsonElement?) {
         if (!method.contains("requestApproval")) {
-            // Unknown server request: respond with an empty result instead of hanging it.
             sendJson(buildJsonObject { put("id", id); put("result", buildJsonObject {}) })
             return
         }
@@ -206,11 +276,14 @@ class CodexClient(private val runtime: RuntimeManager) {
                     .turn?.id?.let { turnId = it; events.tryEmit(UiEvent.TurnStarted(it)) }
             }
 
-            "item/started", "item/completed" -> runCatching {
-                val item = json.decodeFromJsonElement(ItemParams.serializer(), params as JsonObject).item
-                if (item != null) {
-                    if (method == "item/completed") events.tryEmit(UiEvent.ItemCompleted(item))
-                }
+            "item/started" -> runCatching {
+                json.decodeFromJsonElement(ItemParams.serializer(), params as JsonObject)
+                    .item?.let { events.tryEmit(UiEvent.ItemStarted(it)) }
+            }
+
+            "item/completed" -> runCatching {
+                json.decodeFromJsonElement(ItemParams.serializer(), params as JsonObject)
+                    .item?.let { events.tryEmit(UiEvent.ItemCompleted(it)) }
             }
 
             "item/agentMessage/delta" -> runCatching {
@@ -228,15 +301,27 @@ class CodexClient(private val runtime: RuntimeManager) {
                 val obj = params as JsonObject
                 val turn = obj["turn"] as? JsonObject
                 val status = turn?.string("status") ?: "completed"
-                val message = turn?.get("error") as? JsonObject
-                events.tryEmit(UiEvent.TurnCompleted(status, message?.string("message")))
+                val message = (turn?.get("error") as? JsonObject)?.string("message")
+                events.tryEmit(UiEvent.TurnCompleted(status, message))
                 turnId = null
+            }
+
+            "account/login/completed" -> runCatching {
+                val obj = params as JsonObject
+                val success = obj["success"]?.toString()?.toBooleanStrictOrNull() ?: false
+                val error = (obj["error"] as? JsonObject)?.string("message")
+                    ?: obj.string("error")?.takeIf { it != "null" }
+                events.tryEmit(UiEvent.LoginCompleted(success, error))
+            }
+
+            "account/updated" -> runCatching {
+                val obj = params as JsonObject
+                events.tryEmit(UiEvent.AccountUpdated(obj.string("authMode"), obj.string("planType")))
             }
 
             "error" -> runCatching {
                 val obj = params as JsonObject
-                val error = obj["error"] as? JsonObject
-                error?.string("message")?.let { events.tryEmit(UiEvent.Error(it)) }
+                (obj["error"] as? JsonObject)?.string("message")?.let { events.tryEmit(UiEvent.Error(it)) }
             }
         }
     }
