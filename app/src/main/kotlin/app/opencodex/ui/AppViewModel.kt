@@ -254,7 +254,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     container.codex.reset()
                     prefs.codexVersion = "local-import"
                     _busy.value = false
-                    _toast.value = "Codex importado do arquivo selecionado."
+                    if (container.installer.isInstalled()) {
+                        prefs.setupDone = true
+                        _screen.value = Screen.Login
+                        _toast.value = "Codex importado. Ambiente pronto."
+                    } else {
+                        _toast.value = "Codex importado. Conclua o download do Debian/proot com “Tentar novamente”."
+                    }
                 }
                 .onFailure {
                     _busy.value = false

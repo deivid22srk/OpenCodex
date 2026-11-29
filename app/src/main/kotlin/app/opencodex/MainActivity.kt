@@ -82,7 +82,13 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     Box(Modifier.fillMaxSize().background(OC.Bg)) {
         when (val s = screen) {
             Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.beginSetup() })
-            Screen.Setup -> SetupScreen(install, installError, onRetry = { vm.retrySetup() })
+            Screen.Setup -> SetupScreen(
+                progress = install,
+                error = installError,
+                busy = busy,
+                onRetry = { vm.retrySetup() },
+                onImportCodex = { vm.importCodex(it) },
+            )
             Screen.Login -> LoginScreen(
                 context = context,
                 deviceLogin = deviceLogin,

@@ -1,5 +1,7 @@
 package app.opencodex.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +32,16 @@ import app.opencodex.ui.components.PrimaryButton
 import app.opencodex.ui.theme.OC
 
 @Composable
-fun SetupScreen(progress: InstallProgress?, error: String?, onRetry: () -> Unit) {
+fun SetupScreen(
+    progress: InstallProgress?,
+    error: String?,
+    busy: Boolean,
+    onRetry: () -> Unit,
+    onImportCodex: (android.net.Uri) -> Unit,
+) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onImportCodex(uri)
+    }
     val phases = SetupPhase.entries
     val current = progress?.phase
     val fraction = progress?.fraction ?: 0f
@@ -100,7 +111,15 @@ fun SetupScreen(progress: InstallProgress?, error: String?, onRetry: () -> Unit)
         if (error != null) {
             Text(error, style = app.opencodex.ui.theme.Typography.bodySmall, color = OC.Red)
             Spacer(Modifier.height(12.dp))
-            PrimaryButton("Tentar novamente", Modifier.fillMaxWidth(), OC.Pink) { onRetry() }
+            PrimaryButton("Tentar novamente", Modifier.fillMaxWidth(), OC.Pink, enabled = !busy) { onRetry() }
+            Spacer(Modifier.height(8.dp))
+            PrimaryButton(
+                "Importar codex musl.tar.gz do dispositivo",
+                Modifier.fillMaxWidth(),
+                OC.SurfaceHigh,
+                OC.Text,
+                enabled = !busy,
+            ) { picker.launch("application/gzip") }
         } else {
             Text(
                 "Não desinstale o app durante a instalação. O download é retomável.",
