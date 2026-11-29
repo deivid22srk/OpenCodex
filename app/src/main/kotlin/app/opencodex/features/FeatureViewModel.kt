@@ -6,12 +6,14 @@ import app.opencodex.AppContainer
 import app.opencodex.runtime.RuntimeConfig
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 sealed interface FeatureAction {
     data class OpenThread(val id: String) : FeatureAction
@@ -97,7 +99,7 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
             return@launch
         }
         coroutineScope {
-            awaitAll(
+            joinAll(
                 async { refreshModels() },
                 async { refreshConfig() },
                 async { refreshThreads() },

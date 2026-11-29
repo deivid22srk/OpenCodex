@@ -139,7 +139,7 @@ fun FeatureChatScreen(
             ) {
                 commands.forEach { command ->
                     Text(
-                        command.label,
+                        command.id.label,
                         modifier = Modifier
                             .alpha(if (command.enabled) 1f else 0.38f)
                             .background(OC.SurfaceHigh, RoundedCornerShape(14.dp))
