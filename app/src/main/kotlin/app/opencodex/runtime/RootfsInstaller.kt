@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.util.zip.GZIPInputStream
 
 enum class SetupPhase(val title: String, val detail: String) {
@@ -41,7 +42,7 @@ class RootfsInstaller(private val context: Context) {
         cache.mkdirs()
 
         onProgress(InstallProgress(SetupPhase.ROOTFS, 0f))
-        Downloader.download(RuntimeConfig.ROOTFS_URL, rootfsArchive) { read, total ->
+        fetch("ambiente Debian", RuntimeConfig.ROOTFS_URL, rootfsArchive) { read, total ->
             val f = if (total > 0) read.toFloat() / total else 0f
             onProgress(
                 InstallProgress(
@@ -69,7 +70,7 @@ class RootfsInstaller(private val context: Context) {
 
         if (RuntimeManager.prootExecutable(context) == null) {
             onProgress(InstallProgress(SetupPhase.PROOT, 0f))
-            Downloader.download(RuntimeConfig.PROOT_URL, prootArchive) { read, total ->
+            fetch("proot", RuntimeConfig.PROOT_URL, prootArchive) { read, total ->
                 val f = if (total > 0) read.toFloat() / total else 0f
                 onProgress(InstallProgress(SetupPhase.PROOT, f))
             }
@@ -80,7 +81,7 @@ class RootfsInstaller(private val context: Context) {
         }
 
         onProgress(InstallProgress(SetupPhase.CODEX, 0f))
-        Downloader.download(RuntimeConfig.CODEX_URL, codexArchive) { read, total ->
+        fetch("Codex", RuntimeConfig.CODEX_URL, codexArchive) { read, total ->
             val f = if (total > 0) read.toFloat() / total else 0f
             onProgress(
                 InstallProgress(
@@ -99,37 +100,72 @@ class RootfsInstaller(private val context: Context) {
         onProgress(InstallProgress(SetupPhase.CONFIG, 1f))
     }
 
+    private suspend fun fetch(
+        label: String,
+        url: String,
+        dest: File,
+        onProgress: suspend (Long, Long) -> Unit,
+    ) {
+        try {
+            Downloader.download(url, dest, onProgress)
+        } catch (e: Exception) {
+            val detail = e.message ?: e::class.simpleName
+            throw IOException("Falha ao baixar $label: $detail. Verifique a conexão e toque em Tentar novamente.", e)
+        }
+    }
+
     /** Installs a Codex musl tarball chosen by the user via Storage Access Framework. */
     suspend fun installCodexFromUri(uri: Uri) = withContext(Dispatchers.IO) {
         cache.mkdirs()
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            codexArchive.outputStream().use { output -> input.copyTo(output) }
-        } ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado")
-        if (codexArchive.length() < 1_000_000L) {
+        val copied = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                codexArchive.outputStream().use { output -> input.copyTo(output) }
+            } ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado")
+        }
+        if (copied.isFailure) {
+            codexArchive.delete()
+            throw IllegalStateException("Falha ao ler o arquivo: ${copied.exceptionOrNull()?.message}")
+        }
+        if (codexArchive.length() < MIN_CODEX_SIZE) {
             codexArchive.delete()
             throw IllegalStateException("Arquivo inválido: muito pequeno para ser o Codex")
         }
-        extractCodexArchive(codexArchive)
+        try {
+            extractCodexArchive(codexArchive)
+        } catch (e: Exception) {
+            codexArchive.delete()
+            throw IllegalStateException("Importação falhou: ${e.message}. Selecione o .tar.gz oficial do Codex.", e)
+        }
         configure()
     }
 
     private fun extractCodexArchive(archive: File) {
+        val magic = ByteArray(2)
+        val read = archive.inputStream().use { it.read(magic) }
+        if (read != 2 || magic[0] != 0x1f.toByte() || magic[1] != 0x8b.toByte()) {
+            throw IllegalStateException("Arquivo não é um .tar.gz válido")
+        }
         codexBinary.parentFile?.mkdirs()
         val staging = File(filesDir, "codex-unpack")
         staging.deleteRecursively()
-        GZIPInputStream(FileInputStream(archive)).use { gzip ->
-            TarExtractor.extract(gzip, staging)
+        try {
+            GZIPInputStream(FileInputStream(archive)).use { gzip ->
+                TarExtractor.extract(gzip, staging)
+            }
+            // Prefer the official target-triple name; older/custom tarballs
+            // may ship a binary called simply `codex`.
+            val binary = staging.walkTopDown().firstOrNull {
+                it.isFile && it.name == "codex-aarch64-unknown-linux-musl" && it.length() > MIN_CODEX_SIZE
+            } ?: staging.walkTopDown().firstOrNull {
+                it.isFile && it.name.startsWith("codex") && it.length() > MIN_CODEX_SIZE
+            } ?: throw IllegalStateException("Binário do Codex não encontrado no arquivo selecionado")
+            if (!binary.copyTo(codexBinary, overwrite = true).exists()) {
+                throw IllegalStateException("Falha ao instalar o binário do Codex")
+            }
+            codexBinary.setExecutable(true)
+        } finally {
+            staging.deleteRecursively()
         }
-        // The official tarball contains a single executable named with the
-        // target triple (codex-aarch64-unknown-linux-musl).
-        val binary = staging.walkTopDown().firstOrNull {
-            it.isFile && it.name.startsWith("codex") && it.length() > 1_000_000L
-        }
-        if (binary == null || !binary.copyTo(codexBinary, overwrite = true).exists()) {
-            throw IllegalStateException("Binário do Codex não encontrado no arquivo selecionado")
-        }
-        codexBinary.setExecutable(true)
-        staging.deleteRecursively()
     }
 
     /** Rewrites the user-level config.toml after a provider change. */
@@ -203,4 +239,8 @@ class RootfsInstaller(private val context: Context) {
 
     private fun toml(value: String) = "\"" +
         value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\""
+
+    private companion object {
+        const val MIN_CODEX_SIZE = 1_000_000L
+    }
 }

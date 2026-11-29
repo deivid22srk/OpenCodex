@@ -23,22 +23,47 @@ object Downloader {
         conn.readTimeout = 60_000
         conn.instanceFollowRedirects = true
 
-        val existing = if (dest.exists()) dest.length() else 0L
+        var existing = if (dest.exists()) dest.length() else 0L
         if (existing > 0) conn.setRequestProperty("Range", "bytes=$existing-")
         conn.connect()
 
         val code = conn.responseCode
         if (code !in 200..299 && code != HttpURLConnection.HTTP_PARTIAL) {
-            throw IOException("HTTP $code while downloading $url")
+            conn.disconnect()
+            throw IOException("HTTP $code ao baixar $url")
         }
-        val resumed = code == HttpURLConnection.HTTP_PARTIAL
+        var resumed = code == HttpURLConnection.HTTP_PARTIAL
         val contentLength = conn.contentLengthLong.takeIf { it > 0 } ?: 0L
+        if (resumed) {
+            // A 206 must be accompanied by the offset we asked for. Some CDNs
+            // answer 206 from byte 0; appending that body would corrupt the
+            // archive and the hash check would fail much later.
+            val range = conn.getHeaderField("Content-Range")
+            val start = range?.let { Regex("""bytes\s+(\d+)-""").find(it)?.groupValues?.get(1)?.toLongOrNull() }
+            if (start == null || start != existing) {
+                resumed = false
+                existing = 0L
+            }
+        }
         val total = if (resumed) existing + contentLength else contentLength
+        val remaining = if (resumed) contentLength else total
+        if (remaining > 0L) {
+            val usable = dest.parentFile?.usableSpace ?: Long.MAX_VALUE
+            if (remaining > usable) {
+                conn.disconnect()
+                throw IOException(
+                    "Espaço insuficiente: faltam ${remaining / MB} MB, disponíveis ${usable / MB} MB",
+                )
+            }
+        }
 
-        var read = existing
+        var read = if (resumed) existing else 0L
         val raf = RandomAccessFile(dest, "rw")
         raf.use { file ->
-            if (resumed) file.seek(existing) else { file.setLength(0); file.seek(0) }
+            if (resumed) file.seek(existing) else {
+                file.setLength(0)
+                file.seek(0)
+            }
             conn.inputStream.use { input ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
@@ -80,4 +105,6 @@ object Downloader {
     } catch (e: Exception) {
         null
     }
+
+    private const val MB = 1_048_576L
 }
