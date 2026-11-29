@@ -44,7 +44,7 @@ class RuntimeManager(private val context: Context) {
         }
     }
 
-    suspend fun start(): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun start(): Result<Unit> = withContext<Result<Unit>>(Dispatchers.IO) {
         if (isRunning) return@withContext Result.success(Unit)
         val installer = RootfsInstaller(context)
         val proot = prootExecutable(context)

@@ -61,7 +61,7 @@ object Seed {
             ChatMessage(
                 id = "c4", threadId = threadId, author = "Campaign Analyst",
                 authorColor = 0xFFEC4899.toLong(), fromUser = false, time = "9:30",
-                body = "I can export the raw report if you want to dig in.", fromUser = false,
+                body = "I can export the raw report if you want to dig in.",
                 kind = MessageKind.COMMAND,
                 command = CommandInfo(
                     command = "python export_ads.py --since 2026-11-01",

@@ -111,7 +111,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 toast ?: "",
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 84.dp, horizontal = 24.dp)
+                    .padding(start = 24.dp, end = 24.dp, bottom = 84.dp)
                     .background(OC.SurfaceHigh, RoundedCornerShape(12.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 style = app.opencodex.ui.theme.Typography.bodySmall,
