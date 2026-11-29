@@ -172,6 +172,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 logs = logs,
                 onOpenProviders = { vm.navigate(Screen.Providers) },
                 onImportCodex = { vm.importCodex(it) },
+                onLogout = { vm.logout() },
                 onBack = { vm.navigate(Screen.Home) },
             )
             Screen.Providers -> ProviderScreen(

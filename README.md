@@ -62,6 +62,10 @@ python3 scripts/local_app_server_smoke.py ./codex-aarch64-unknown-linux-musl
 
 O script fala com o `app-server` real usando exatamente os mesmos requests do cliente Kotlin.
 
+## Funcionalidades do Codex já integradas
+
+Painel "Recursos do Codex" (botão na Home ou no chat): escolha de modelo/esforço, modos de aprovação/sandbox, comandos `/`, menção `@` de arquivos, `turn/steer`, renomear/arquivar/fork/apagar conversa e limites de uso. Veja `docs/PARITY.md` para a matriz completa, fontes e pendências.
+
 ## Checklist de teste manual (sem aparelho neste ambiente)
 
 - [ ] Install: setup completa, progresso retoma após sair/reabrir.
@@ -69,7 +73,11 @@ O script fala com o `app-server` real usando exatamente os mesmos requests do cl
 - [ ] Enviar mensagem e receber deltas sem travar a rolagem.
 - [ ] Aprovar/negar um comando pelo sheet.
 - [ ] Interromper um turno em andamento.
+- [ ] Login com conta real (callback `127.0.0.1:1455`), logout e troca de conta.
+- [ ] Modelos, comandos `/`, `@files`, steer e gestão de conversas com modelo autenticado.
 - [ ] Medir cold start, RAM e consumo de bateria em sessão de 10 min.
+
+Relatórios de validação: `docs/LOCAL_VALIDATION.md`, `docs/CORE_FIXES.md`, `docs/PARITY.md`, `docs/DESIGN.md` e `docs/COORDINATION.md`.
 
 ## Licença
 

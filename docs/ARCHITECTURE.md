@@ -64,7 +64,15 @@ JSON delimitado por newline, sem campo `jsonrpc`. Pedidos de aprovação chegam 
 - `thread/turns/list` só funciona depois da primeira mensagem do usuário ("not materialized yet"); a UI trata o histórico vazio sem erro.
 - `chatgptDeviceCode` abre o fluxo no servidor; a UI exibe `verificationUrl` + `userCode` recebidos e aguarda `account/login/completed`. Quando a rede bloqueia `auth.openai.com/api/accounts/deviceauth/usercode` (observado no Termux), o app tenta automaticamente o fluxo `chatgpt` (browser) e abre a `authUrl` em Custom Tab; o callback `http://127.0.0.1:1455/auth/callback` é permitido pelo `network_security_config.xml` e é servido pelo próprio app-server dentro do proot. Validado localmente: retorna `loginId` + `authUrl`.
 
-## 6. Limitações conhecidas da v1
+## 6. Estado após integração dos três sub-agentes
+
+- **Núcleo (`docs/CORE_FIXES.md`)**: `JsonLineParser` (linhas parciais/CRLF/buffer 4 MiB), `TurnStateMachine` puro (deltas no item correto, dedup por id, upsert, watchdog), `RpcException` real, captura de `turn.id` na resposta de `turn/start`, decisões de aprovação `accept`/`acceptForSession`/`decline`/`cancel`, `account/logout`, reconexão e limpeza quando o processo morre.
+- **UI (`docs/DESIGN.md`)**: tokens (`OCSpace`, `OCRadius`, `OCType`, `OCColors`), Markdown e syntax highlight próprios, `CodeBlock` com copiar, `CommandCard` com estados, `DiffCard` unificado/lado-a-lado, skeletons, estados vazios, haptics, layout adaptativo ≥840 dp, Material You opt-in.
+- **Paridade (`docs/PARITY.md`)**: modelos/esforço, aprovação e sandbox com avisos, menu de comandos (`/`), menção `@` com `fuzzyFileSearch`, `turn/steer`, gestão de conversas (renomear/arquivar/fork/apagar), rate limits e notificações de turno/aprovação. Todos os métodos validados contra o schema gerado pelo binário 0.172.
+
+Wiring final em `MainActivity.kt`: `FeatureChatScreen` substitui a tela de agente (com `FeaturePanelScreen` para as features), `ApprovalSheet` global continua exibindo aprovações, e Configurações tem "Sair da conta" (`vm.logout()`).
+
+## 7. Limitações conhecidas da v1
 
 - O parser aceita os campos observados no app-server 0.172; mudanças no wire exigem atualizar `Protocol.kt`.
 - Não há editor de código (visualizador somente-leitura, como pedido).

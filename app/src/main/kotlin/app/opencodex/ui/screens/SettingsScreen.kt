@@ -43,6 +43,7 @@ fun SettingsScreen(
     logs: List<String>,
     onOpenProviders: () -> Unit,
     onImportCodex: (android.net.Uri) -> Unit,
+    onLogout: () -> Unit,
     onBack: () -> Unit,
 ) {
     val c = OCColors.current
@@ -56,6 +57,7 @@ fun SettingsScreen(
             item { GroupTitle("Conta") }
             item { SettingRow("Conta", account.ifBlank { "Não autenticada" }) {} }
             item { SettingRow("Chave de API", "Armazenada no Keystore") {} }
+            item { SettingRow("Sair da conta", "Desconectar e apagar a chave local", onLogout) }
             item { GroupTitle("Agente") }
             item { SettingRow("Modelo", providerName.ifBlank { "padrão da conta" }) {} }
             item { SettingRow("Aprovações", "Perguntar sempre") {} }
