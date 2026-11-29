@@ -98,7 +98,7 @@ class CodexClient(private val runtime: RuntimeManager) {
         )
         if (init.isFailure) {
             reset()
-            return init
+            return Result.failure(init.exceptionOrNull() ?: IllegalStateException("initialize falhou"))
         }
         notify("initialized", buildJsonObject {})
         connected.value = true
