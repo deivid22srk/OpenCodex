@@ -44,48 +44,50 @@ class RuntimeManager(private val context: Context) {
         }
     }
 
-    suspend fun start(): Result<Unit> = withContext<Result<Unit>>(Dispatchers.IO) {
-        if (isRunning) return@withContext Result.success(Unit)
+    suspend fun start(): Result<Unit> = withContext(Dispatchers.IO) {
         val installer = RootfsInstaller(context)
         val proot = prootExecutable(context)
-            ?: return@withContext Result.failure(IllegalStateException("proot ainda não foi instalado"))
-        if (!installer.codexBinary.exists()) {
-            return@withContext Result.failure(IllegalStateException("Codex ainda não foi instalado"))
-        }
+        when {
+            isRunning -> Result.success(Unit)
+            proot == null -> Result.failure(IllegalStateException("proot ainda não foi instalado"))
+            !installer.codexBinary.exists() ->
+                Result.failure(IllegalStateException("Codex ainda não foi instalado"))
 
-        runCatching {
-            val builder = ProcessBuilder(buildCommand(proot, installer.rootfs))
-            builder.directory(context.filesDir)
-            builder.environment().apply {
-                put("PROOT_LOADER", File(proot.parentFile, "libproot-loader.so").path)
-                put("PROOT_TMP_DIR", File(context.cacheDir, "proot-tmp").apply { mkdirs() }.path)
-                put("PROOT_NO_SECCOMP", "1")
-            }
-            val p = builder.start()
-            process = p
-            stdin = p.outputStream.buffered()
-            lastActivity = System.currentTimeMillis()
+            else -> runCatching {
+                val builder = ProcessBuilder(buildCommand(proot, installer.rootfs))
+                builder.directory(context.filesDir)
+                builder.environment().apply {
+                    put("PROOT_LOADER", File(proot.parentFile, "libproot-loader.so").path)
+                    put("PROOT_TMP_DIR", File(context.cacheDir, "proot-tmp").apply { mkdirs() }.path)
+                    put("PROOT_NO_SECCOMP", "1")
+                }
+                val p = builder.start()
+                process = p
+                stdin = p.outputStream.buffered()
+                lastActivity = System.currentTimeMillis()
 
-            scope.launch {
-                p.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                    lines.forEach { line ->
-                        if (line.isNotBlank()) {
-                            noteActivity()
-                            events.tryEmit(line)
+                scope.launch {
+                    p.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                        lines.forEach { line ->
+                            if (line.isNotBlank()) {
+                                noteActivity()
+                                events.tryEmit(line)
+                            }
                         }
                     }
                 }
-            }
-            scope.launch {
-                p.errorStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                    lines.forEach { line -> logs.tryEmit(line) }
+                scope.launch {
+                    p.errorStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                        lines.forEach { line -> logs.tryEmit(line) }
+                    }
                 }
-            }
-            scope.launch {
-                val code = p.waitFor()
-                process = null
-                stdin = null
-                exited.tryEmit(code)
+                scope.launch {
+                    val code = p.waitFor()
+                    process = null
+                    stdin = null
+                    exited.tryEmit(code)
+                }
+                Unit
             }
         }
     }
