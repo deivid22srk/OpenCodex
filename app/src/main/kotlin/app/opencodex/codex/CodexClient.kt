@@ -283,7 +283,14 @@ class CodexClient(private val runtime: RuntimeManager) {
                 put("threadId", id)
                 put("input", buildJsonArray { add(buildJsonObject { put("type", "text"); put("text", text) }) })
             },
-        ).map { Unit }
+        ).mapCatching { element ->
+            // 0.172 answers with the in-progress turn before emitting
+            // `turn/started`. Keeping the id here makes interrupt() work even
+            // if the notification is late or lost.
+            val obj = element as? JsonObject
+            (obj?.get("turn") as? JsonObject)?.string("id")?.let { turnId = it }
+            Unit
+        }
     }
 
     suspend fun interrupt(): Result<Unit> {
