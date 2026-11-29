@@ -239,6 +239,7 @@ fun MarkdownText(
     }
 }
 
+@Suppress("DEPRECATION") // ClickableText é estável no Compose 1.7; substituir por LinkAnnotation quando o BOM subir.
 @Composable
 private fun MarkdownParagraph(
     text: String,

@@ -192,7 +192,7 @@ fun SmallPill(
     onClick: (() -> Unit)? = null,
 ) {
     val base = modifier
-        .heightIn(min = 32.dp)
+        .heightIn(min = if (onClick != null) OCSize.touch else 32.dp)
         .clip(RoundedCornerShape(OCRadius.pill))
         .background(color.copy(alpha = if (OCColors.current.isDark) 0.18f else 0.14f))
         .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
