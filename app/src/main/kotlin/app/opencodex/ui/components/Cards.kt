@@ -46,7 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
+import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,6 +65,7 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.ui.theme.rememberReducedMotion
 
 /** Cor de texto legível sobre um bubble colorido pelo autor. */
@@ -337,13 +340,13 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
             prefix = ' '; color = c.textFaint; background = Color.Transparent
         }
         line.startsWith("+") -> {
-            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.08f)
+            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.12f)
         }
         line.startsWith("-") -> {
-            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.08f)
+            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.12f)
         }
         line.startsWith("@@") -> {
-            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.08f)
+            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.12f)
         }
         else -> {
             prefix = ' '; color = c.textMuted; background = Color.Transparent
@@ -528,5 +531,33 @@ private fun SheetButton(
         Icon(icon, contentDescription = null, modifier = Modifier.size(OCSize.iconInline))
         Spacer(Modifier.width(OCSpace.sm))
         Text(text, style = OCType.labelMedium, textAlign = TextAlign.Center)
+    }
+}
+
+// ---------------------------------------------------------------- Previews
+
+private const val CARDS_PREVIEW_LIGHT_BG = 0xFFF7F6FA
+private const val CARDS_PREVIEW_DARK_BG = 0xFF0A0910
+
+private val previewApprovalRequest = ApprovalRequest(
+    id = "42",
+    title = "Execução de comando",
+    command = "cargo test --all",
+    reason = "O comando não está na lista de permissões da sessão.",
+)
+
+@Preview(name = "ApprovalSheet · Light", showBackground = true, backgroundColor = CARDS_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun ApprovalSheetLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        ApprovalSheet(request = previewApprovalRequest, onChoice = {}, onDismiss = {})
+    }
+}
+
+@Preview(name = "ApprovalSheet · Dark", showBackground = true, backgroundColor = CARDS_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ApprovalSheetDarkPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        ApprovalSheet(request = previewApprovalRequest, onChoice = {}, onDismiss = {})
     }
 }

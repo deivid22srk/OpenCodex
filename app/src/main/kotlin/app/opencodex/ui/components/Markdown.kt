@@ -43,7 +43,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSpace
@@ -384,7 +386,7 @@ fun CodeBlock(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                language?.uppercase() ?: "CÓDIGO",
+                language?.uppercase() ?: stringResource(R.string.oc_code_label),
                 style = OCType.labelSmall,
                 color = c.textFaint,
                 modifier = Modifier.weight(1f),
@@ -399,7 +401,7 @@ fun CodeBlock(
             ) {
                 Icon(
                     if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-                    contentDescription = if (copied) "Código copiado" else "Copiar código",
+                    contentDescription = stringResource(if (copied) R.string.oc_copied else R.string.oc_action_copy),
                     tint = if (copied) c.green else c.textMuted,
                 )
             }
@@ -458,12 +460,16 @@ private fun MarkdownTable(block: MdBlock.Table) {
     }
 }
 
-/** Botão reutilizável de copiar texto (comando, código, código de dispositivo). */
+/**
+ * Botão reutilizável de copiar texto (comando, código, código de dispositivo).
+ * Sem [label], usa o recurso compartilhado `oc_action_copy` — nenhum literal
+ * de UI no código (pt-BR/en).
+ */
 @Composable
 fun CopyButton(
     text: String,
     modifier: Modifier = Modifier,
-    label: String = "Copiar",
+    label: String? = null,
 ) {
     val clipboard = LocalClipboardManager.current
     val c = OCColors.current
@@ -490,10 +496,13 @@ fun CopyButton(
     ) {
         Icon(
             if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-            contentDescription = if (copied) "Texto copiado" else "Copiar texto",
+            contentDescription = stringResource(if (copied) R.string.oc_copied else R.string.oc_action_copy),
             modifier = androidx.compose.ui.Modifier.size(18.dp),
         )
         Spacer(androidx.compose.ui.Modifier.width(OCSpace.xs))
-        Text(if (copied) "Copiado" else label, style = OCType.labelMedium)
+        Text(
+            if (copied) stringResource(R.string.oc_copied) else (label ?: stringResource(R.string.oc_action_copy)),
+            style = OCType.labelMedium,
+        )
     }
 }

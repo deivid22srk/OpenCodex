@@ -153,10 +153,10 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
         approvalDismissed = false
     }
 
-    // BackHandler: painel aberto → fecha o painel antes de sair do app.
-    BackHandler(enabled = featurePanel) {
-        featurePanel = false
-    }
+    // BackHandler do painel: registrado DEPOIS do AnimatedContent para ter
+    // prioridade sobre os BackHandlers das telas (voltar com o painel aberto
+    // fecha o PAINEL primeiro — design §5.2; as telas registram depois e
+    // ganhariam se este handler ficasse antes).
 
     val c = OCColors.current
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -219,7 +219,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 Screen.Changes -> ChangesScreen(diffs = diffs, onBack = { vm.navigate(Screen.Home) })
                 Screen.Files -> FilesScreen(
                     files = files,
-                    onRead = { vm.readFile(it) },
+                    onRead = { vm.readFileAsync(it) },
                     onBack = { vm.navigate(Screen.Home) },
                 )
                 Screen.Settings -> SettingsScreen(
@@ -232,6 +232,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     onImportCodex = { vm.importCodex(it) },
                     onLogout = { vm.logout() },
                     onBack = { vm.navigate(Screen.Home) },
+                    onOpenPanel = { featurePanel = true },
                 )
                 Screen.Providers -> ProviderScreen(
                     current = provider,
@@ -274,6 +275,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                             featurePanel = false
                             vm.openThread(id)
                         },
+                        onOpenFilesScreen = { vm.navigate(Screen.Files) },
                     )
                 },
             )
@@ -296,5 +298,9 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding(),
         )
+
+        BackHandler(enabled = featurePanel) {
+            featurePanel = false
+        }
     }
 }

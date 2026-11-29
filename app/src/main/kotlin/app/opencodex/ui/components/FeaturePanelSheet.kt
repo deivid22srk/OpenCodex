@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ScrollableTabRow
@@ -133,9 +131,11 @@ fun FeaturePanelSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .weight(1f, fill = false)
                 .padding(vertical = OCSpace.md),
         ) {
+            // Conteúdo por aba: cada aba é um LazyColumn próprio (reciclagem real);
+            // o container NÃO rola — evita scroll aninhado na mesma direção.
             content(selectedTab)
         }
         // Mensagem do FeatureViewModel: dispensável com alvo de toque ≥ 48 dp.

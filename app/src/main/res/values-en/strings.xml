@@ -11,7 +11,7 @@
     <string name="oc_welcome_headline_2">anywhere.</string>
     <string name="oc_welcome_subtitle">Every chat from your computer.</string>
     <string name="oc_welcome_get_started">Get started</string>
-    <string name="oc_welcome_tagline">Codex in your pocket. No terminal.</string>
+    <string name="oc_welcome_notif_hint">Allow notifications to know when Codex finishes working.</string>
     <string name="oc_welcome_preview_time">9:30</string>
     <string name="oc_welcome_preview_room">launch-room</string>
     <string name="oc_welcome_preview_user">We launch on Thursday. What is still open?</string>
@@ -27,6 +27,7 @@
     <string name="oc_setup_eta_minutes">%1$d min %2$d s</string>
     <string name="oc_setup_speed">%s MB/s</string>
     <string name="oc_setup_step_done">Step completed</string>
+    <string name="oc_setup_step_state">Step %1$d of %2$d</string>
     <string name="oc_setup_retry">Try again</string>
     <string name="oc_setup_import_codex">Import codex musl.tar.gz from the device</string>
     <string name="oc_setup_warning">Do not uninstall the app during the installation. If the download stops, it resumes where it left off.</string>
@@ -61,12 +62,16 @@
     <string name="oc_login_copy_code">Copy code</string>
     <string name="oc_login_open_browser">Open browser</string>
     <string name="oc_login_auto_advance">This screen advances automatically as soon as the sign-in is confirmed.</string>
+    <string name="oc_login_key_invalid">OpenAI keys start with sk-.</string>
+    <string name="oc_login_no_browser">No browser found. Copy the code and open the link on another device.</string>
+    <string name="oc_login_failed_inline">Could not complete sign-in. Try again.</string>
+    <string name="oc_login_show_key">Show key</string>
+    <string name="oc_login_hide_key">Hide key</string>
 
     <!-- Shared actions -->
     <string name="oc_action_cancel">Cancel</string>
     <string name="oc_action_copy">Copy</string>
     <string name="oc_action_refresh">refresh</string>
-    <string name="oc_action_search">search</string>
 
     <!-- Home -->
     <string name="oc_home_subtitle">Codex conversations</string>
@@ -86,7 +91,7 @@
     <!-- Chat -->
     <string name="oc_chat_subtitle">Codex · %s</string>
     <string name="oc_chat_thinking">Codex is thinking…</string>
-    <string name="oc_chat_command_reason">ⓘ %s</string>
+    <string name="oc_chat_command_reason">%s</string>
     <string name="oc_chat_model_default">default model</string>
     <string name="oc_chat_model_effort">%1$s · %2$s</string>
     <string name="oc_chat_approval_none">no approval</string>
@@ -96,6 +101,9 @@
     <string name="oc_chat_send">Send</string>
     <string name="oc_chat_send_steer">Send to the active turn</string>
     <string name="oc_chat_hint">Ask Codex · / commands · @ files</string>
+    <string name="oc_chat_mention_empty">No files found</string>
+    <string name="oc_chat_empty_title">Empty conversation</string>
+    <string name="oc_chat_empty_message">Send the first message so Codex can start.</string>
 
     <!-- Feature panel -->
     <string name="oc_panel_title">Codex features</string>
@@ -122,15 +130,26 @@
     <string name="oc_panel_thread_archive">Archive</string>
     <string name="oc_panel_thread_fork">Fork</string>
     <string name="oc_panel_thread_delete">Delete</string>
-    <string name="oc_panel_thread_delete_confirm">Confirm?</string>
     <string name="oc_panel_thread_save_name">Save name</string>
     <string name="oc_panel_files_header">Workspace files</string>
     <string name="oc_panel_files_hint">Use @ in the message box or search here (fuzzyFileSearch with roots = /root/workspace).</string>
     <string name="oc_panel_status_header">Status (config/read + account + limits)</string>
     <string name="oc_panel_status_empty">Tap refresh to load the real app-server state.</string>
+    <string name="oc_panel_loading">Loading…</string>
+    <string name="oc_panel_empty_models">No models available</string>
+    <string name="oc_panel_empty_threads">No conversations found</string>
+    <string name="oc_panel_empty_files">No files found</string>
+    <string name="oc_panel_files_search_label">Search files</string>
+    <string name="oc_panel_files_open_reader">Open full reader</string>
+    <string name="oc_panel_thread_menu">More actions</string>
+    <string name="oc_panel_thread_delete_title">Delete conversation?</string>
+    <string name="oc_panel_thread_delete_message">“%s” will be deleted on the app-server. This action cannot be undone.</string>
+    <string name="oc_panel_usage_header">Usage limits</string>
+    <string name="oc_panel_usage_percent">%d%% of the current window</string>
+    <string name="oc_panel_usage_window">%d min window</string>
     <string name="oc_panel_diffs_header">Saved diffs (thread/turns/list)</string>
     <string name="oc_panel_reload">reload</string>
-    <string name="oc_panel_warning">⚠ %s</string>
+    <string name="oc_panel_warning">%s</string>
 
     <!-- Files -->
     <string name="oc_files_title">Files</string>
@@ -140,6 +159,7 @@
     <string name="oc_files_empty_title">Empty folder</string>
     <string name="oc_files_empty_message">Create a project or ask Codex to generate files. Content appears here in read-only mode.</string>
     <string name="oc_files_too_large">File is too large or binary.</string>
+    <string name="oc_files_selected">Selected</string>
 
     <!-- Changes -->
     <string name="oc_changes_title">Changes</string>
@@ -153,21 +173,21 @@
 
     <!-- Settings -->
     <string name="oc_settings_title">Settings</string>
-    <string name="oc_settings_subtitle">OpenCodex 0.1.0</string>
+    <string name="oc_settings_subtitle">OpenCodex %s</string>
     <string name="oc_settings_group_account">Account</string>
     <string name="oc_settings_account">Account</string>
     <string name="oc_settings_not_authenticated">Not signed in</string>
     <string name="oc_settings_api_key">API key</string>
     <string name="oc_settings_api_key_value">Stored in the Keystore</string>
     <string name="oc_settings_logout">Sign out</string>
+    <string name="oc_settings_logout_confirm_title">Sign out?</string>
+    <string name="oc_settings_logout_confirm_message">You will need to sign in again to use Codex. The local key will be erased.</string>
+    <string name="oc_settings_logout_confirm">Sign out</string>
+    <string name="oc_settings_version">App version</string>
     <string name="oc_settings_logout_value">Disconnect and erase the local key</string>
     <string name="oc_settings_group_agent">Agent</string>
     <string name="oc_settings_model">Model</string>
     <string name="oc_settings_model_default">account default</string>
-    <string name="oc_settings_approvals">Approvals</string>
-    <string name="oc_settings_approvals_value">Always ask</string>
-    <string name="oc_settings_instructions">Instructions</string>
-    <string name="oc_settings_instructions_value">Project AGENTS.md</string>
     <string name="oc_settings_provider">External provider</string>
     <string name="oc_settings_provider_default">OpenAI (default)</string>
     <string name="oc_settings_group_environment">Environment</string>
@@ -183,7 +203,7 @@
     <string name="oc_settings_logs_hide">Hide</string>
     <string name="oc_settings_logs_readonly">Read-only</string>
     <string name="oc_settings_logs_empty">No logs yet. The runtime starts on demand.</string>
-    <string name="oc_settings_open_row">Open %s</string>
+    <string name="oc_settings_logs_truncated">Showing the last %1$d of %2$d lines.</string>
 
     <!-- External provider -->
     <string name="oc_provider_title">External provider</string>
@@ -196,6 +216,16 @@
     <string name="oc_provider_field_key">Provider key (optional)</string>
     <string name="oc_provider_openai_auth">Use OpenAI authentication (requires_openai_auth)</string>
     <string name="oc_provider_url_error">Enter a valid Base URL starting with http:// or https://</string>
+    <string name="oc_provider_http_warning">Unencrypted traffic (http://). Prefer https:// whenever possible.</string>
+    <string name="oc_provider_required">Required</string>
+    <string name="oc_provider_show_key">Show key</string>
+    <string name="oc_provider_hide_key">Hide key</string>
+    <string name="oc_provider_remove_confirm">Remove</string>
+    <string name="oc_provider_remove_confirm_title">Remove provider?</string>
+    <string name="oc_provider_remove_confirm_message">The app will go back to OpenAI and the Codex environment will restart.</string>
+    <string name="oc_provider_discard_title">Discard changes?</string>
+    <string name="oc_provider_discard_message">Unsaved changes in this form will be lost.</string>
+    <string name="oc_provider_discard_confirm">Discard</string>
     <string name="oc_provider_applying">Applying…</string>
     <string name="oc_provider_save">Save and restart Codex</string>
     <string name="oc_provider_remove">Remove custom provider</string>
@@ -227,14 +257,12 @@
 
     <!-- Approval -->
     <string name="oc_approval_requested_by">%s requests approval</string>
-    <string name="oc_approval_warning_glyph">⚠</string>
     <string name="oc_approval_allow_once">Allow once</string>
     <string name="oc_approval_deny">Deny</string>
     <string name="oc_approval_always">Always allow in this session</string>
 
     <!-- Top bar -->
     <string name="oc_cd_back">Back</string>
-    <string name="oc_cd_more">More options</string>
 
     <!-- Shared states and components -->
     <string name="oc_state_error_title">Something went wrong</string>
@@ -242,6 +270,8 @@
     <string name="oc_state_approval_pending">Command awaiting approval</string>
     <string name="oc_state_approval_review">Review</string>
     <string name="oc_cd_clear_text">Clear text</string>
+    <string name="oc_code_label">Code</string>
+    <string name="oc_copied">Copied</string>
 
     <!-- Codex notifications -->
     <string name="oc_notif_channel_name">Codex events</string>

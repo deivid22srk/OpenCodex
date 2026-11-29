@@ -11,7 +11,7 @@
     <string name="oc_welcome_headline_2">em qualquer lugar.</string>
     <string name="oc_welcome_subtitle">Todas as conversas do seu computador.</string>
     <string name="oc_welcome_get_started">Começar</string>
-    <string name="oc_welcome_tagline">Codex no seu bolso. Sem terminal.</string>
+    <string name="oc_welcome_notif_hint">Permita as notificações para saber quando o Codex terminar de trabalhar.</string>
     <string name="oc_welcome_preview_time">9:30</string>
     <string name="oc_welcome_preview_room">launch-room</string>
     <string name="oc_welcome_preview_user">Lançamos na quinta. O que ainda está em aberto?</string>
@@ -27,6 +27,7 @@
     <string name="oc_setup_eta_minutes">%1$d min %2$d s</string>
     <string name="oc_setup_speed">%s MB/s</string>
     <string name="oc_setup_step_done">Etapa concluída</string>
+    <string name="oc_setup_step_state">Etapa %1$d de %2$d</string>
     <string name="oc_setup_retry">Tentar novamente</string>
     <string name="oc_setup_import_codex">Importar codex musl.tar.gz do dispositivo</string>
     <string name="oc_setup_warning">Não desinstale o app durante a instalação. Se o download parar, ele retoma de onde estava.</string>
@@ -61,12 +62,16 @@
     <string name="oc_login_copy_code">Copiar código</string>
     <string name="oc_login_open_browser">Abrir navegador</string>
     <string name="oc_login_auto_advance">Esta tela avança automaticamente assim que o login for confirmado.</string>
+    <string name="oc_login_key_invalid">A chave da OpenAI começa com sk-.</string>
+    <string name="oc_login_no_browser">Nenhum navegador encontrado. Copie o código e abra o link em outro dispositivo.</string>
+    <string name="oc_login_failed_inline">Não foi possível concluir o login. Tente novamente.</string>
+    <string name="oc_login_show_key">Mostrar chave</string>
+    <string name="oc_login_hide_key">Ocultar chave</string>
 
     <!-- Ações compartilhadas -->
     <string name="oc_action_cancel">Cancelar</string>
     <string name="oc_action_copy">Copiar</string>
     <string name="oc_action_refresh">atualizar</string>
-    <string name="oc_action_search">buscar</string>
 
     <!-- Home -->
     <string name="oc_home_subtitle">Conversas do Codex</string>
@@ -86,7 +91,7 @@
     <!-- Chat -->
     <string name="oc_chat_subtitle">Codex · %s</string>
     <string name="oc_chat_thinking">Codex está pensando…</string>
-    <string name="oc_chat_command_reason">ⓘ %s</string>
+    <string name="oc_chat_command_reason">%s</string>
     <string name="oc_chat_model_default">modelo padrão</string>
     <string name="oc_chat_model_effort">%1$s · %2$s</string>
     <string name="oc_chat_approval_none">sem aprovação</string>
@@ -96,6 +101,9 @@
     <string name="oc_chat_send">Enviar</string>
     <string name="oc_chat_send_steer">Enviar para o turno ativo</string>
     <string name="oc_chat_hint">Pergunte ao Codex · / comandos · @ arquivos</string>
+    <string name="oc_chat_mention_empty">Nenhum arquivo encontrado</string>
+    <string name="oc_chat_empty_title">Conversa vazia</string>
+    <string name="oc_chat_empty_message">Envie a primeira mensagem para o Codex começar.</string>
 
     <!-- Painel de recursos -->
     <string name="oc_panel_title">Recursos do Codex</string>
@@ -122,15 +130,26 @@
     <string name="oc_panel_thread_archive">Arquivar</string>
     <string name="oc_panel_thread_fork">Bifurcar</string>
     <string name="oc_panel_thread_delete">Apagar</string>
-    <string name="oc_panel_thread_delete_confirm">Confirmar?</string>
     <string name="oc_panel_thread_save_name">Salvar nome</string>
     <string name="oc_panel_files_header">Arquivos do workspace</string>
     <string name="oc_panel_files_hint">Use @ na caixa de mensagens ou busque aqui (fuzzyFileSearch com roots = /root/workspace).</string>
     <string name="oc_panel_status_header">Status (config/read + account + limites)</string>
     <string name="oc_panel_status_empty">Toque em atualizar para carregar o estado real do app-server.</string>
+    <string name="oc_panel_loading">Carregando…</string>
+    <string name="oc_panel_empty_models">Nenhum modelo disponível</string>
+    <string name="oc_panel_empty_threads">Nenhuma conversa encontrada</string>
+    <string name="oc_panel_empty_files">Nenhum arquivo encontrado</string>
+    <string name="oc_panel_files_search_label">Buscar arquivos</string>
+    <string name="oc_panel_files_open_reader">Abrir leitor completo</string>
+    <string name="oc_panel_thread_menu">Mais ações</string>
+    <string name="oc_panel_thread_delete_title">Apagar conversa?</string>
+    <string name="oc_panel_thread_delete_message">“%s” será apagada no app-server. Esta ação não pode ser desfeita.</string>
+    <string name="oc_panel_usage_header">Limites de uso</string>
+    <string name="oc_panel_usage_percent">%d%% da janela atual</string>
+    <string name="oc_panel_usage_window">janela de %d min</string>
     <string name="oc_panel_diffs_header">Diffs salvos (thread/turns/list)</string>
     <string name="oc_panel_reload">recarregar</string>
-    <string name="oc_panel_warning">⚠ %s</string>
+    <string name="oc_panel_warning">%s</string>
 
     <!-- Arquivos -->
     <string name="oc_files_title">Arquivos</string>
@@ -140,6 +159,7 @@
     <string name="oc_files_empty_title">Pasta vazia</string>
     <string name="oc_files_empty_message">Crie um projeto ou peça ao Codex para gerar arquivos. O conteúdo aparece aqui em modo de leitura.</string>
     <string name="oc_files_too_large">Arquivo muito grande ou binário.</string>
+    <string name="oc_files_selected">Selecionado</string>
 
     <!-- Alterações -->
     <string name="oc_changes_title">Alterações</string>
@@ -153,21 +173,21 @@
 
     <!-- Configurações -->
     <string name="oc_settings_title">Configurações</string>
-    <string name="oc_settings_subtitle">OpenCodex 0.1.0</string>
+    <string name="oc_settings_subtitle">OpenCodex %s</string>
     <string name="oc_settings_group_account">Conta</string>
     <string name="oc_settings_account">Conta</string>
     <string name="oc_settings_not_authenticated">Não autenticada</string>
     <string name="oc_settings_api_key">Chave de API</string>
     <string name="oc_settings_api_key_value">Armazenada no Keystore</string>
     <string name="oc_settings_logout">Sair da conta</string>
+    <string name="oc_settings_logout_confirm_title">Sair da conta?</string>
+    <string name="oc_settings_logout_confirm_message">Você precisará entrar novamente para usar o Codex. A chave local será apagada.</string>
+    <string name="oc_settings_logout_confirm">Sair</string>
+    <string name="oc_settings_version">Versão do app</string>
     <string name="oc_settings_logout_value">Desconectar e apagar a chave local</string>
     <string name="oc_settings_group_agent">Agente</string>
     <string name="oc_settings_model">Modelo</string>
     <string name="oc_settings_model_default">padrão da conta</string>
-    <string name="oc_settings_approvals">Aprovações</string>
-    <string name="oc_settings_approvals_value">Perguntar sempre</string>
-    <string name="oc_settings_instructions">Instruções</string>
-    <string name="oc_settings_instructions_value">AGENTS.md do projeto</string>
     <string name="oc_settings_provider">Provedor externo</string>
     <string name="oc_settings_provider_default">OpenAI (padrão)</string>
     <string name="oc_settings_group_environment">Ambiente</string>
@@ -183,7 +203,7 @@
     <string name="oc_settings_logs_hide">Ocultar</string>
     <string name="oc_settings_logs_readonly">Somente leitura</string>
     <string name="oc_settings_logs_empty">Nenhum log ainda. O runtime inicia sob demanda.</string>
-    <string name="oc_settings_open_row">Abrir %s</string>
+    <string name="oc_settings_logs_truncated">Mostrando as últimas %1$d de %2$d linhas.</string>
 
     <!-- Provedor externo -->
     <string name="oc_provider_title">Provedor externo</string>
@@ -196,6 +216,16 @@
     <string name="oc_provider_field_key">Chave do provedor (opcional)</string>
     <string name="oc_provider_openai_auth">Usar autenticação OpenAI (requires_openai_auth)</string>
     <string name="oc_provider_url_error">Informe uma Base URL válida começando com http:// ou https://</string>
+    <string name="oc_provider_http_warning">Tráfego não criptografado (http://). Use https:// sempre que possível.</string>
+    <string name="oc_provider_required">Obrigatório</string>
+    <string name="oc_provider_show_key">Mostrar chave</string>
+    <string name="oc_provider_hide_key">Ocultar chave</string>
+    <string name="oc_provider_remove_confirm">Remover</string>
+    <string name="oc_provider_remove_confirm_title">Remover provedor?</string>
+    <string name="oc_provider_remove_confirm_message">O app voltará a usar a OpenAI e o ambiente do Codex será reiniciado.</string>
+    <string name="oc_provider_discard_title">Descartar alterações?</string>
+    <string name="oc_provider_discard_message">As alterações não salvas deste formulário serão perdidas.</string>
+    <string name="oc_provider_discard_confirm">Descartar</string>
     <string name="oc_provider_applying">Aplicando…</string>
     <string name="oc_provider_save">Salvar e reiniciar Codex</string>
     <string name="oc_provider_remove">Remover provedor personalizado</string>
@@ -227,14 +257,12 @@
 
     <!-- Aprovação -->
     <string name="oc_approval_requested_by">%s solicita aprovação</string>
-    <string name="oc_approval_warning_glyph">⚠</string>
     <string name="oc_approval_allow_once">Permitir uma vez</string>
     <string name="oc_approval_deny">Negar</string>
     <string name="oc_approval_always">Sempre permitir nesta sessão</string>
 
     <!-- Barra superior -->
     <string name="oc_cd_back">Voltar</string>
-    <string name="oc_cd_more">Mais opções</string>
 
     <!-- Estados e componentes compartilhados -->
     <string name="oc_state_error_title">Algo deu errado</string>
@@ -242,6 +270,8 @@
     <string name="oc_state_approval_pending">Comando aguardando aprovação</string>
     <string name="oc_state_approval_review">Revisar</string>
     <string name="oc_cd_clear_text">Limpar texto</string>
+    <string name="oc_code_label">Código</string>
+    <string name="oc_copied">Copiado</string>
 
     <!-- Notificações do Codex -->
     <string name="oc_notif_channel_name">Eventos do Codex</string>

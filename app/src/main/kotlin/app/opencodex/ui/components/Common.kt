@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,12 +22,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
@@ -83,54 +85,62 @@ fun AppBackground(content: @Composable () -> Unit) {
 }
 
 /**
- * Barra superior com voltar, pill central de identidade e ação de menu.
- * DEPRECATED de fato: mantida até as telas migrarem para o novo desenho
- * (rodada do 1-c). Novo código deve usar um `TopAppBar` M3 tokenizado.
+ * Barra superior padrão do app (design system §3): linha com `heightIn` (sem
+ * altura fixa — fontScale seguro), `statusBarsPadding`, voltar 48 dp, slot
+ * `leading` (ex.: [ThemeIcon]), título + subtítulo e ações à direita.
  */
 @Composable
-fun AgentTopBar(
+fun OcTopBar(
     title: String,
-    subtitle: String,
-    color: Color,
-    onBack: () -> Unit,
-    onMenu: () -> Unit = {},
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = OCColors.current
+    val currentLeading = leading
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .padding(horizontal = OCSpace.sm, vertical = OCSpace.sm),
+            .heightIn(min = OCSize.row)
+            .statusBarsPadding()
+            .padding(horizontal = OCSpace.xs, vertical = OCSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(OCSize.iconButton)) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.oc_cd_back),
-                tint = c.textMuted,
-            )
-        }
-        Spacer(Modifier.width(OCSpace.xs))
-        Row(
-            Modifier
-                .weight(1f)
-                .heightIn(min = OCSize.touch)
-                .clip(RoundedCornerShape(OCRadius.pill))
-                .background(c.surfaceHigh)
-                .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            BlobAvatar(color = color, size = 24.dp)
-            Spacer(Modifier.width(OCSpace.sm))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, style = OCType.titleSmall, color = c.text)
-                Text(subtitle, style = OCType.labelSmall, color = c.textMuted)
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.size(OCSize.iconButton)) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.oc_cd_back),
+                    tint = c.textMuted,
+                )
             }
         }
-        Spacer(Modifier.width(OCSpace.xs))
-        IconButton(onClick = onMenu, modifier = Modifier.size(OCSize.iconButton)) {
-            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.oc_cd_more), tint = c.textMuted)
+        if (currentLeading != null) {
+            currentLeading()
+            Spacer(Modifier.width(OCSpace.md))
         }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = OCType.titleLarge,
+                color = c.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val currentSubtitle = subtitle
+            if (currentSubtitle != null) {
+                Text(
+                    currentSubtitle,
+                    style = OCType.labelSmall,
+                    color = c.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        actions()
     }
 }
 

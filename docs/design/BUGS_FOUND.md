@@ -26,3 +26,5 @@
 | 20 | Falha silenciosa ao abrir Custom Tab (sem navegador) | `LoginScreen.kt:234-239` | Menor | **Corrigido na rodada 1** (feedback ao usuário) |
 | 21 | `build.yml` sem trigger de PR; `lint.abortOnError=false` | CI | Menor | Registrado (não alterado nesta fase para manter o pipeline do mantenedor; sugerido no README) |
 | 22 | Histórico de conversa não tem `updatedAt` legível em algumas linhas; preview vazio gera título `Conversa <id8>` | `HomeScreen.kt:210` | Menor | Aceitável; revisar se o Crítico apontar |
+| 23 | Descoberto na rodada 1: um único estado `showKey` controlava "abrir seção da chave" e "exibir sem máscara" — o toggle do olho fechava a seção e exibia a chave plaintext | `LoginScreen.kt` | Maior (privacidade) | **Corrigido na rodada 1** (`keyFieldOpen`/`keyVisible` independentes, ambos saveable) |
+| 24 | i18n pendente na camada features/core: `FeatureProtocol.riskWarning` travado por testes que assertam substrings PT; `FeatureCommands`/`FeatureViewModel` com literais PT | `features/` | Menor (dívida i18n) | Registrado — proposta de `@StringRes` + ajuste de testes em rodada seguinte |

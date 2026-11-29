@@ -189,7 +189,9 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                 it.windowMinutes?.let { mins -> append(" de ${mins} min") }
                 append("\n")
             } ?: append("Uso: indisponível (${repo.reason(FeatureProtocol.RATE_LIMITS_READ) ?: "sem dados"})\n")
-            warning?.let { append("⚠ $it\n") }
+            // Sem glyph "⚠" (regra do design system: nunca emoji como ícone);
+            // a severidade é comunicada pela caixa âmbar de Warning() no painel.
+            warning?.let { append("$it\n") }
         }
     }
 

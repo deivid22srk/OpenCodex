@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Tema ESCURO: mesma assinatura do claro, com fundo/ícones invertidos.
          Sobrepõe `Theme.OpenCodex.Base` quando o sistema está em modo noturno. -->
     <style name="Theme.OpenCodex.Base" parent="android:Theme.Material.NoActionBar">
@@ -7,7 +7,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/oc_window_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
         <item name="android:windowContentOverlay">@null</item>
     </style>
 </resources>
