@@ -52,7 +52,7 @@ class RootfsInstaller(private val context: Context) {
         }
 
         onProgress(InstallProgress(SetupPhase.VERIFY, 0f))
-        verify(rootfsArchive, RuntimeConfig.ROOTFS_SHA_URL)
+        verify(rootfsArchive, RuntimeConfig.ROOTFS_SHA_URL, RuntimeConfig.ROOTFS_SHA256)
 
         onProgress(InstallProgress(SetupPhase.EXTRACT, 0f))
         GZIPInputStream(FileInputStream(rootfsArchive)).use { gzip ->
@@ -73,7 +73,7 @@ class RootfsInstaller(private val context: Context) {
                 val f = if (total > 0) read.toFloat() / total else 0f
                 onProgress(InstallProgress(SetupPhase.PROOT, f))
             }
-            runCatching { verify(prootArchive, RuntimeConfig.PROOT_SHA_URL) }
+            verify(prootArchive, RuntimeConfig.PROOT_SHA_URL)
             GZIPInputStream(FileInputStream(prootArchive)).use { gzip ->
                 TarExtractor.extract(gzip, prootDir())
             }
@@ -89,6 +89,8 @@ class RootfsInstaller(private val context: Context) {
                 ),
             )
         }
+
+        verify(codexArchive, "", RuntimeConfig.CODEX_SHA256)
 
         extractCodexArchive(codexArchive)
 
@@ -135,8 +137,8 @@ class RootfsInstaller(private val context: Context) {
         configure(provider)
     }
 
-    private fun verify(archive: File, sidecarUrl: String) {
-        val expected = RuntimeConfig.ROOTFS_SHA256.takeIf { it.length == 64 }
+    private fun verify(archive: File, sidecarUrl: String, pinned: String? = null) {
+        val expected = pinned?.takeIf { it.length == 64 }
             ?: Downloader.text(sidecarUrl)?.substringBefore(" ")?.trim()?.takeIf { it.length == 64 }
         if (expected == null) {
             // No hash available yet: report the computed value in the log so

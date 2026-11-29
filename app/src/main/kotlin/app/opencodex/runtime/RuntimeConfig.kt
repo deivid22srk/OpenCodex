@@ -18,6 +18,8 @@ object RuntimeConfig {
     const val CODEX_VERSION = "0.172.0"
     const val CODEX_URL =
         "https://github.com/openai/codex/releases/download/rust-v$CODEX_VERSION/codex-aarch64-unknown-linux-musl.tar.gz"
+    // SHA-256 of the pinned official asset, computed from the release tarball.
+    const val CODEX_SHA256 = "0b99526c185a4425fe96a2214fb7b6a6a7f7c1471883b7afbebe97e15e83e79e"
 
     const val PROOT_URL = "$BASE/$ROOTFS_TAG/proot-arm64.tar.gz"
     const val PROOT_SHA_URL = "$BASE/$ROOTFS_TAG/proot-arm64.tar.gz.sha256"
