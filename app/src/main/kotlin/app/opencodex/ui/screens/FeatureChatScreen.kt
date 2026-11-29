@@ -276,37 +276,22 @@ fun FeatureChatScreen(
                 )
             }
 
-            AnimatedVisibility(
-                visible = !atBottom && messages.isNotEmpty(),
-                enter = fadeIn(tween(150)) + slideInVertically(tween(200)) { it / 2 },
-                exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 2 },
+            val showScrollToBottom = !atBottom && messages.isNotEmpty()
+            ScrollToBottomButton(
+                visible = showScrollToBottom,
+                onClick = {
+                    scope.launch {
+                        runCatching {
+                            listState.animateScrollToItem(
+                                (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                            )
+                        }
+                    }
+                },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = OCSpace.lg, bottom = OCSpace.md),
-            ) {
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            runCatching {
-                                listState.animateScrollToItem(
-                                    (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .size(OCSize.touch)
-                        .clip(CircleShape)
-                        .background(c.surfaceHigh),
-                ) {
-                    Icon(
-                        Icons.Default.ArrowDownward,
-                        contentDescription = stringResource(R.string.oc_chat_scroll_bottom),
-                        tint = c.text,
-                        modifier = Modifier.size(OCSize.icon),
-                    )
-                }
-            }
+            )
         }
 
         // Comandos `/` filtrados enquanto o usuário digita.
@@ -356,6 +341,36 @@ fun FeatureChatScreen(
                 onCommand(command.id, feature, threadId, onOpenPanel)
             },
         )
+    }
+}
+
+@Composable
+private fun ScrollToBottomButton(
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = OCColors.current
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(150)) + slideInVertically(tween(200)) { it / 2 },
+        exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 2 },
+        modifier = modifier,
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .size(OCSize.touch)
+                .clip(CircleShape)
+                .background(c.surfaceHigh),
+        ) {
+            Icon(
+                Icons.Default.ArrowDownward,
+                contentDescription = stringResource(R.string.oc_chat_scroll_bottom),
+                tint = c.text,
+                modifier = Modifier.size(OCSize.icon),
+            )
+        }
     }
 }
 
