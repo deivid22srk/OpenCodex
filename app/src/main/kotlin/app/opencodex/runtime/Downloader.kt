@@ -51,6 +51,10 @@ object Downloader {
             }
         }
         conn.disconnect()
+        if (total > 0 && read != total) {
+            dest.delete()
+            throw IOException("Download incompleto: $read de $total bytes")
+        }
     }
 
     fun sha256(file: File): String {

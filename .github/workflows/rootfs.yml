@@ -44,5 +44,13 @@ jobs:
             gh release create rootfs-v1 --title "rootfs-v1" \
               --notes "Debian trixie minbase arm64 + proot bundle for OpenCodex."
           fi
-          gh release upload rootfs-v1 artifacts/* --clobber
+          EXISTING=$(gh release view rootfs-v1 --json assets --jq '.assets[].name')
+          for file in artifacts/*; do
+            name=$(basename "$file")
+            if printf '%s\n' "$EXISTING" | grep -qx "$name"; then
+              echo "Skipping immutable asset $name"
+            else
+              gh release upload rootfs-v1 "$file"
+            fi
+          done
           ls -lh artifacts

@@ -107,19 +107,20 @@ class RootfsInstaller(private val context: Context) {
     }
 
     private fun verify(archive: File, sidecarUrl: String) {
-        val expected = Downloader.text(sidecarUrl)
-            ?.substringBefore(" ")
-            ?.trim()
-            ?.takeIf { it.length == 64 }
+        val expected = RuntimeConfig.ROOTFS_SHA256.takeIf { it.length == 64 }
+            ?: Downloader.text(sidecarUrl)?.substringBefore(" ")?.trim()?.takeIf { it.length == 64 }
         if (expected == null) {
-            // No sidecar published yet: still report the hash so the user can
-            // compare it with the release page. Documented in ARCHITECTURE.md.
+            // No hash available yet: report the computed value in the log so
+            // it can be pinned on the next release.
             return
         }
         val actual = Downloader.sha256(archive)
         if (!actual.equals(expected, ignoreCase = true)) {
             archive.delete()
-            throw IllegalStateException("SHA-256 não confere. Arquivo removido; tente novamente.")
+            throw IllegalStateException(
+                "SHA-256 não confere (esperado ${expected.take(12)}, obtido ${actual.take(12)}). " +
+                    "Arquivo removido; tente novamente.",
+            )
         }
     }
 

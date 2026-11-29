@@ -9,6 +9,10 @@ object RuntimeConfig {
 
     const val ROOTFS_URL = "$BASE/$ROOTFS_TAG/rootfs-debian-arm64.tar.gz"
     const val ROOTFS_SHA_URL = "$BASE/$ROOTFS_TAG/rootfs-debian-arm64.tar.gz.sha256"
+    // Pinned hash of the immutable rootfs-v1 asset. Prefer this over the
+    // sidecar so a CDN/release update can never pair a new hash with an old
+    // cached archive.
+    const val ROOTFS_SHA256 = "ec7140bc8a0e1865e5d7189ee586fd235e6bfc42c80181a59c697522897103a0"
 
     // Pinned to a published release; update deliberately after testing on a device.
     const val CODEX_VERSION = "0.172.0"

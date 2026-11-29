@@ -29,7 +29,8 @@ A UI **nunca** fala com um shell. `CodexClient` escreve JSON-RPC no stdin do pro
 | D10 | **Repositório público** | O app baixa rootfs/Codex/proot dos Releases sem autenticação. |
 | D11 | **`lint.abortOnError = false`** | Lint roda e reporta, mas finding de SDK antigo não bloqueia o APK de sideload. |
 | D12 | **Baseline Profile adiado** | Requer dispositivo/emulador para gerar; não há aparelho neste ambiente. Ver checklist manual. |
-| D13 | **Serviço em foreground + `PARTIAL_WAKE_LOCK`** | Evita que o Android 12+ mate o processo filho do proot durante um turno; encerrado por ociosidade (10 min). |
+| D13 | **Serviço em foreground + `PARTIAL_WAKE_LOCK`** | Evita que o Android 12+ mate o processo filho do proot durante um turno; iniciado já no setup (download longo) e encerrado por ociosidade (10 min). |
+| D14 | **Hash SHA-256 do rootfs fixo no app + assets imutáveis no Release** | O `rootfs.yml` não reapaga assets existentes; o download nunca recebe um hash novo para um arquivo antigo em cache. O sidecar é apenas fallback. |
 
 ## 3. Camadas
 
