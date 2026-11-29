@@ -16,6 +16,9 @@ data class RpcMessage(
 @Serializable
 data class RpcError(val code: Int = 0, val message: String = "")
 
+/** A JSON-RPC error response. Kept as an exception so callers see the real message. */
+class RpcException(val code: Int, message: String) : Exception("[$code] $message")
+
 @Serializable
 data class ThreadRef(val id: String = "", val name: String? = null, val preview: String? = null)
 
@@ -66,15 +69,50 @@ data class FileChangeEntry(
 @Serializable
 data class FileChange(val changes: List<FileChangeEntry> = emptyList())
 
+/** One `UserInput` entry of a persisted `userMessage` item. */
+@Serializable
+data class UserContent(val type: String? = null, val text: String? = null, val path: String? = null)
+
+/**
+ * Flat shape of a `ThreadItem` in app-server 0.172 (`agentMessage.text`,
+ * `commandExecution.command`/`aggregatedOutput`, `fileChange.changes` all live
+ * at the top level). The nested variants are kept for older/legacy payloads.
+ */
 @Serializable
 data class ItemInfo(
     val id: String = "",
     val type: String = "",
     val text: String? = null,
+    val content: List<UserContent> = emptyList(),
+    val command: String? = null,
+    val aggregatedOutput: String? = null,
+    val output: String? = null,
+    val exitCode: Int? = null,
+    val durationMs: Long? = null,
+    val cwd: String? = null,
+    val changes: List<FileChangeEntry> = emptyList(),
     val commandExecution: CommandExecution? = null,
     val fileChange: FileChange? = null,
     val status: String? = null,
-)
+) {
+    val effectiveText: String
+        get() = text ?: content.mapNotNull { it.text }.joinToString("\n")
+
+    val effectiveCommand: String?
+        get() = command ?: commandExecution?.command
+
+    val effectiveOutput: String?
+        get() = aggregatedOutput ?: output ?: commandExecution?.output
+
+    val effectiveStatus: String?
+        get() = status ?: commandExecution?.status
+
+    val effectiveChanges: List<FileChangeEntry>
+        get() = if (changes.isNotEmpty()) changes else fileChange?.changes.orEmpty()
+
+    val effectiveDurationMs: Long
+        get() = durationMs ?: commandExecution?.durationMs ?: 0L
+}
 
 @Serializable
 data class ItemParams(
@@ -94,6 +132,8 @@ data class ApprovalParams(
     val changes: List<FileChangeEntry>? = null,
     val approvalId: String? = null,
     val kind: String? = null,
+    val threadId: String? = null,
+    val turnId: String? = null,
 )
 
 @Serializable
@@ -119,21 +159,56 @@ data class AccountState(
 data class DeviceLogin(val loginId: String, val url: String, val code: String?)
 
 sealed interface UiEvent {
-    data class ThreadStarted(val id: String) : UiEvent
-    data class TurnStarted(val id: String) : UiEvent
-    data class MessageDelta(val itemId: String, val delta: String) : UiEvent
-    data class CommandOutput(val itemId: String, val chunk: String) : UiEvent
-    data class ItemCompleted(val item: ItemInfo) : UiEvent
-    data class ItemStarted(val item: ItemInfo) : UiEvent
-    data class TurnCompleted(val status: String, val message: String?) : UiEvent
+    data class ThreadStarted(val id: String, val threadId: String? = null) : UiEvent
+    data class TurnStarted(val id: String, val threadId: String? = null) : UiEvent
+    data class MessageDelta(
+        val itemId: String,
+        val delta: String,
+        val threadId: String? = null,
+        val turnId: String? = null,
+    ) : UiEvent
+    data class CommandOutput(
+        val itemId: String,
+        val chunk: String,
+        val threadId: String? = null,
+        val turnId: String? = null,
+    ) : UiEvent
+    data class ItemStarted(
+        val item: ItemInfo,
+        val threadId: String? = null,
+        val turnId: String? = null,
+    ) : UiEvent
+    data class ItemCompleted(
+        val item: ItemInfo,
+        val threadId: String? = null,
+        val turnId: String? = null,
+    ) : UiEvent
+    data class TurnCompleted(
+        val status: String,
+        val message: String?,
+        val turnId: String? = null,
+        val threadId: String? = null,
+    ) : UiEvent
     data class Approval(
         val requestId: Long,
         val title: String,
         val command: String,
         val reason: String,
         val kind: String,
+        val threadId: String? = null,
+        val turnId: String? = null,
     ) : UiEvent
-    data class LoginCompleted(val success: Boolean, val error: String?) : UiEvent
-    data class AccountUpdated(val authMode: String?, val planType: String?) : UiEvent
+    data class LoginCompleted(
+        val success: Boolean,
+        val error: String?,
+        val loginId: String? = null,
+    ) : UiEvent
+    data class AccountUpdated(
+        val authMode: String?,
+        val planType: String?,
+        val reason: String? = null,
+    ) : UiEvent
     data class Error(val message: String) : UiEvent
+    /** The app-server process died; the UI must leave the "thinking" state. */
+    data class RuntimeExited(val code: Int) : UiEvent
 }

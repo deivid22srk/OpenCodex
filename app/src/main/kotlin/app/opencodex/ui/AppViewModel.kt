@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.opencodex.AppContainer
 import app.opencodex.codex.DeviceLogin
+import app.opencodex.codex.ItemInfo
 import app.opencodex.codex.ThreadSummary
+import app.opencodex.codex.TurnStateMachine
 import app.opencodex.codex.UiEvent
 import app.opencodex.data.ApprovalChoice
 import app.opencodex.data.ApprovalRequest
@@ -19,6 +21,8 @@ import app.opencodex.data.ProviderConfig
 import app.opencodex.data.SecureStore
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.RuntimeConfig
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +43,10 @@ sealed interface Screen {
 
 class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val prefs = container.prefs
+    private val turnMachine = TurnStateMachine()
+    private var turnTimeout: Job? = null
+    /** Command output deltas that arrived before their item was completed. */
+    private val commandOutputs = mutableMapOf<String, StringBuilder>()
 
     private val _screen = MutableStateFlow(initialScreen())
     val screen: StateFlow<Screen> = _screen.asStateFlow()
@@ -80,7 +88,6 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val logs: StateFlow<List<String>> = _logs.asStateFlow()
 
     private var activeThread: String? = null
-    private var streamingItemId: String? = null
     private var pendingLoginId: String? = null
 
     init {
@@ -116,7 +123,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 prefs.setupDone = true
                 _screen.value = Screen.Login
             }.onFailure { error ->
-                _installError.value = error.message ?: "Falha desconhecida na instalação"
+                _installError.value =
+                    "${error.message ?: "Falha desconhecida na instalação"}. Toque em Tentar novamente."
             }
         }
     }
@@ -174,6 +182,30 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _deviceLogin.value = null
     }
 
+    /** Logs out in app-server, clears local credentials and returns to Login. */
+    fun logout() {
+        _busy.value = true
+        viewModelScope.launch {
+            if (container.codex.connected.value) {
+                runCatching { container.codex.logout() }
+            }
+            container.secure.remove(SecureStore.OPENAI_KEY)
+            prefs.loggedIn = false
+            pendingLoginId = null
+            _deviceLogin.value = null
+            _account.value = ""
+            applyTurnEffects(turnMachine.selectThread(null))
+            _messages.value = emptyList()
+            commandOutputs.clear()
+            _threads.value = emptyList()
+            _approval.value = null
+            _thinking.value = false
+            _busy.value = false
+            _screen.value = Screen.Login
+            _toast.value = "Conta desconectada."
+        }
+    }
+
     private suspend fun completeLogin() {
         prefs.loggedIn = true
         container.codex.account().onSuccess { state -> _account.value = state.display }
@@ -185,7 +217,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     // ---------- Real threads, files and turns ----------
 
     private suspend fun ensureConnected(): Boolean {
-        if (container.codex.connected.value) return true
+        if (container.codex.connected.value && container.runtime.isRunning) return true
         val result = container.codex.connect()
         if (result.isFailure) {
             _toast.value = "Ambiente não iniciado: ${result.exceptionOrNull()?.message}"
@@ -240,6 +272,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.runtime.stop()
             container.codex.reset()
+            releaseTurn()
             runCatching { container.installer.applyProvider(currentProvider()) }
             _busy.value = false
             _toast.value = message
@@ -275,7 +308,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 File(container.installer.rootfs, "root/workspace").canonicalPath,
             )
         ) return null
-        return runCatching { if (file.length() <= 200_000) file.readText() else null }.getOrNull()
+        return runCatching { if (file.length() <= 200_000L) file.readText() else null }.getOrNull()
     }
 
     fun refreshFiles() {
@@ -295,6 +328,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun openThread(id: String) {
         activeThread = id
         _messages.value = emptyList()
+        commandOutputs.clear()
+        applyTurnEffects(turnMachine.selectThread(id))
         _screen.value = Screen.Agent(id)
         viewModelScope.launch {
             if (!ensureConnected()) return@launch
@@ -314,6 +349,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             result.onSuccess { id ->
                 activeThread = id
                 _messages.value = emptyList()
+                commandOutputs.clear()
+                applyTurnEffects(turnMachine.selectThread(id))
                 _screen.value = Screen.Agent(id)
             }.onFailure { _toast.value = "Não foi possível criar a conversa: ${it.message}" }
         }
@@ -322,6 +359,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun send(text: String) {
         if (text.isBlank()) return
         val thread = activeThread ?: return
+        // Never leave an approval blocking the composer: deny+cancel it first.
+        if (_approval.value != null) stopTurn()
         append(
             ChatMessage(
                 id = "u-${System.currentTimeMillis()}",
@@ -334,29 +373,60 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         )
         _thinking.value = true
         viewModelScope.launch {
-            if (container.codex.threadId == null) {
-                container.codex.resumeThread(thread)
+            if (!ensureConnected()) { _thinking.value = false; return@launch }
+            if (container.codex.threadId != thread) {
+                val resumed = container.codex.resumeThread(thread)
+                if (resumed.isFailure) {
+                    _thinking.value = false
+                    _toast.value = "Não foi possível retomar a conversa: ${resumed.exceptionOrNull()?.message}"
+                    return@launch
+                }
             }
             val sent = container.codex.startTurn(text.trim())
             if (sent.isFailure) {
                 _thinking.value = false
                 _toast.value = "Falha ao enviar: ${sent.exceptionOrNull()?.message}"
+            } else {
+                // Some servers reply before `turn/started`; arm the watchdog
+                // so a missing notification can never leave "pensando" stuck.
+                turnMachine.arm(thread)
+                armTurnTimeout()
             }
         }
     }
 
     fun resolveApproval(choice: ApprovalChoice) {
         val request = _approval.value ?: return
+        val id = request.id.toLongOrNull() ?: 0L
+        _approval.value = null
+        turnMachine.onApprovalResolved()
         viewModelScope.launch {
-            val decision = if (choice == ApprovalChoice.DENY) "decline" else "accept"
-            container.codex.answerApproval(request.id.toLongOrNull() ?: 0L, decision, choice == ApprovalChoice.ALWAYS)
-            _approval.value = null
+            when (choice) {
+                ApprovalChoice.DENY -> container.codex.answerApproval(id, "decline")
+                ApprovalChoice.ALWAYS -> container.codex.answerApproval(id, "accept", forSession = true)
+                ApprovalChoice.ONCE -> container.codex.answerApproval(id, "accept")
+            }
         }
     }
 
     fun stopTurn() {
+        val pendingApproval = turnMachine.onApprovalResolved()
+        releaseTurn()
+        viewModelScope.launch {
+            if (pendingApproval != null) container.codex.cancelApproval(pendingApproval)
+            container.codex.interrupt()
+        }
+    }
+
+    private fun releaseTurn() {
+        turnTimeout?.cancel()
+        turnTimeout = null
+        val snapshot = turnMachine.snapshot()
+        applyTurnEffects(
+            turnMachine.onTurnCompleted("interrupted", null, snapshot.turnId, snapshot.threadId),
+        )
+        _approval.value = null
         _thinking.value = false
-        viewModelScope.launch { container.codex.interrupt() }
     }
 
     fun clearToast() { _toast.value = null }
@@ -367,29 +437,106 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun diffs(): List<DiffInfo> = _messages.value.mapNotNull { it.diff }
 
+    // ---------- Render state helpers ----------
+
     private fun append(message: ChatMessage) {
         _messages.value = _messages.value + message
     }
 
+    private fun updateMessage(id: String, transform: (ChatMessage) -> ChatMessage) {
+        _messages.value = _messages.value.map { if (it.id == id) transform(it) else it }
+    }
+
+    private fun upsertItem(item: ItemInfo) {
+        val thread = activeThread ?: "local"
+        val base = item.toMessage(thread) ?: return
+        val rendered = if (base.kind == MessageKind.COMMAND) {
+            val output = commandOutputs.remove(item.id)?.toString()
+            if (output.isNullOrEmpty()) base else {
+                base.copy(command = base.command?.copy(output = output))
+            }
+        } else base
+        val index = _messages.value.indexOfFirst { it.id == rendered.id }
+        _messages.value = if (index < 0) {
+            _messages.value + rendered
+        } else {
+            _messages.value.mapIndexed { i, message -> if (i == index) rendered else message }
+        }
+    }
+
+    private fun armTurnTimeout() {
+        turnTimeout?.cancel()
+        turnTimeout = viewModelScope.launch {
+            delay(TURN_TIMEOUT_MS)
+            if (turnMachine.snapshot().active) {
+                applyTurnEffects(turnMachine.onTimeout())
+                _approval.value = null
+                _thinking.value = false
+                _toast.value = "O turno demorou demasiado; a interface foi liberada."
+            }
+        }
+    }
+
+    private fun applyTurnEffects(effects: List<TurnStateMachine.Effect>) {
+        effects.forEach { effect ->
+            when (effect) {
+                is TurnStateMachine.Effect.BeginStream -> append(
+                    ChatMessage(
+                        id = "a-${effect.itemId}",
+                        threadId = activeThread ?: "local",
+                        author = "Codex",
+                        authorColor = 0xFFA78BFA.toLong(),
+                        body = effect.delta,
+                        fromUser = false,
+                        streaming = true,
+                    ),
+                )
+
+                is TurnStateMachine.Effect.AppendStream ->
+                    updateMessage("a-${effect.itemId}") { it.copy(body = it.body + effect.delta) }
+
+                is TurnStateMachine.Effect.FinishStream ->
+                    updateMessage("a-${effect.itemId}") {
+                        it.copy(body = effect.finalText, streaming = false)
+                    }
+
+                is TurnStateMachine.Effect.DropStream ->
+                    updateMessage("a-${effect.itemId}") { it.copy(streaming = false) }
+
+                is TurnStateMachine.Effect.UpsertItem -> upsertItem(effect.item)
+
+                is TurnStateMachine.Effect.EndTurn -> {
+                    turnTimeout?.cancel()
+                    turnTimeout = null
+                    _thinking.value = false
+                }
+            }
+        }
+    }
+
     private fun app.opencodex.codex.ItemInfo.toMessage(thread: String): ChatMessage? = when (type) {
-        "userMessage" -> ChatMessage(id, thread, "You", 0xFFA78BFA.toLong(), text.orEmpty(), true)
-        "agentMessage" -> ChatMessage(id, thread, "Codex", 0xFFA78BFA.toLong(), text.orEmpty(), false)
+        "userMessage" -> ChatMessage(
+            id, thread, "You", 0xFFA78BFA.toLong(), effectiveText, true,
+        )
+        "agentMessage" -> ChatMessage(
+            id, thread, "Codex", 0xFFA78BFA.toLong(), effectiveText, false,
+        )
         "commandExecution" -> ChatMessage(
             id, thread, "Codex", 0xFFA78BFA.toLong(), "", false,
             kind = MessageKind.COMMAND,
             command = CommandInfo(
-                command = commandExecution?.command.orEmpty(),
-                output = commandExecution?.output.orEmpty(),
-                status = when (commandExecution?.status) {
+                command = effectiveCommand.orEmpty(),
+                output = effectiveOutput.orEmpty(),
+                status = when (effectiveStatus) {
                     "failed", "declined" -> CommandStatus.FAILED
                     "completed" -> CommandStatus.DONE
                     else -> CommandStatus.RUNNING
                 },
-                durationMs = commandExecution?.durationMs ?: 0,
+                durationMs = effectiveDurationMs,
             ),
         )
         "fileChange" -> {
-            val change = fileChange?.changes?.firstOrNull()
+            val change = effectiveChanges.firstOrNull()
             ChatMessage(
                 id, thread, "Codex", 0xFFA78BFA.toLong(), "", false,
                 kind = MessageKind.DIFF,
@@ -404,62 +551,66 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         else -> null
     }
 
+    // ---------- Client events ----------
+
     private suspend fun handle(event: UiEvent) {
         when (event) {
+            is UiEvent.TurnStarted -> {
+                applyTurnEffects(turnMachine.onTurnStarted(event.id, event.threadId))
+                _thinking.value = true
+                armTurnTimeout()
+            }
+
             is UiEvent.MessageDelta -> {
+                val effects = turnMachine.onDelta(event.itemId, event.delta, event.threadId, event.turnId)
+                applyTurnEffects(effects)
+                if (effects.isNotEmpty()) {
+                    _thinking.value = false
+                    armTurnTimeout()
+                }
+            }
+
+            is UiEvent.ItemStarted ->
+                applyTurnEffects(turnMachine.onItemStarted(event.item.id, event.threadId, event.turnId))
+
+            is UiEvent.ItemCompleted ->
+                applyTurnEffects(turnMachine.onItemCompleted(event.item, event.threadId, event.turnId))
+
+            is UiEvent.CommandOutput -> {
+                val buffer = commandOutputs.getOrPut(event.itemId) { StringBuilder() }
+                buffer.append(event.chunk)
+                updateMessage(event.itemId) { message ->
+                    if (message.command != null) {
+                        message.copy(command = message.command.copy(output = buffer.toString()))
+                    } else message
+                }
+            }
+
+            is UiEvent.TurnCompleted -> {
+                applyTurnEffects(
+                    turnMachine.onTurnCompleted(event.status, event.message, event.turnId, event.threadId),
+                )
+                turnTimeout?.cancel()
+                turnTimeout = null
                 _thinking.value = false
-                val current = _messages.value
-                val last = current.lastOrNull()
-                if (streamingItemId == event.itemId && last != null && !last.fromUser && last.streaming) {
-                    _messages.value = current.dropLast(1) + last.copy(body = last.body + event.delta)
-                } else {
-                    streamingItemId = event.itemId
-                    val thread = activeThread ?: "local"
-                    append(
-                        ChatMessage(
-                            id = "a-${event.itemId}", threadId = thread, author = "Codex",
-                            authorColor = 0xFFA78BFA.toLong(), body = event.delta,
-                            fromUser = false, streaming = true,
-                        ),
-                    )
+                if (event.status == "failed" && !event.message.isNullOrBlank()) {
+                    _toast.value = "Codex: ${event.message}"
                 }
             }
 
-            is UiEvent.ItemCompleted -> {
-                val thread = activeThread ?: "local"
-                when (event.item.type) {
-                    "agentMessage" -> {
-                        val text = event.item.text
-                        if (!text.isNullOrEmpty()) {
-                            val current = _messages.value
-                            val last = current.lastOrNull()
-                            if (streamingItemId == event.item.id && last?.streaming == true) {
-                                _messages.value = current.dropLast(1) + last.copy(body = text, streaming = false)
-                            } else {
-                                append(
-                                    ChatMessage(
-                                        event.item.id, thread, "Codex", 0xFFA78BFA.toLong(),
-                                        text, false,
-                                    ),
-                                )
-                            }
-                        }
-                        streamingItemId = null
-                    }
-                    "commandExecution", "fileChange" ->
-                        event.item.toMessage(thread)?.let { append(it) }
-                }
+            is UiEvent.Approval -> {
+                turnMachine.onApprovalRequested(event.requestId)
+                _approval.value = ApprovalRequest(
+                    id = event.requestId.toString(),
+                    title = event.title,
+                    command = event.command,
+                    reason = event.reason,
+                    kind = event.kind,
+                )
             }
-
-            is UiEvent.Approval -> _approval.value = ApprovalRequest(
-                id = event.requestId.toString(),
-                title = event.title,
-                command = event.command,
-                reason = event.reason,
-                kind = event.kind,
-            )
 
             is UiEvent.LoginCompleted -> {
+                if (event.loginId != null && pendingLoginId != null && event.loginId != pendingLoginId) return
                 pendingLoginId = null
                 _deviceLogin.value = null
                 _busy.value = false
@@ -470,20 +621,32 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 }
             }
 
-            is UiEvent.AccountUpdated -> _account.value =
-                listOfNotNull(event.authMode, event.planType).joinToString(" · ")
+            is UiEvent.AccountUpdated -> {
+                _account.value = listOfNotNull(event.authMode, event.planType).joinToString(" · ")
+                refreshThreads()
+            }
 
-            is UiEvent.TurnCompleted -> _thinking.value = false
+            is UiEvent.RuntimeExited -> {
+                applyTurnEffects(turnMachine.onTransportClosed())
+                turnTimeout?.cancel()
+                turnTimeout = null
+                _approval.value = null
+                _thinking.value = false
+                _busy.value = false
+                _toast.value = "Ambiente do Codex encerrado (código ${event.code}). Reabra a conversa para reconectar."
+            }
+
             is UiEvent.Error -> {
                 _thinking.value = false
                 _toast.value = event.message
             }
 
             is UiEvent.ThreadStarted -> Unit
-            is UiEvent.TurnStarted -> _thinking.value = true
-            is UiEvent.CommandOutput -> Unit
-            is UiEvent.ItemStarted -> Unit
         }
+    }
+
+    companion object {
+        private const val TURN_TIMEOUT_MS = 180_000L
     }
 }
 
