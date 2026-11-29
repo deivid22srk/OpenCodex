@@ -111,8 +111,12 @@ SMOKE COMPLETO: todos os fluxos validados contra o app-server real.
 servidor fica em `error` com `willRetry=true`; o cliente ignora esses erros e o
 watchdog da UI libera o estado. Isso foi verificado observando o stdout bruto.
 
-CI: `gh workflow run build.yml --ref fix/core-stability` (obra `lintRelease
-testReleaseUnitTest assembleRelease`). Resultado final: ver seção 5.
+CI: `gh workflow run build.yml --ref fix/core-stability` — run
+**46305193910 (sucesso)**. Etapas `Build, lint and test`, `Sign APK` e
+`Publish nightly release` verde; APK publicado no release `nightly`.
+Correções intermediárias: `Result<JsonElement>` devolvido onde `Result<Unit>`
+era esperado no handshake e três asserções inválidas nos testes do parser
+(JSON sem newline/fechamento) — todas resolvidas.
 
 ## 4. O que depende de aparelho real (não testável aqui)
 
