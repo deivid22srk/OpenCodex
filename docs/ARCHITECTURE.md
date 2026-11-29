@@ -62,7 +62,7 @@ JSON delimitado por newline, sem campo `jsonrpc`. Pedidos de aprovação chegam 
 - `account/login/start` com `{"type":"apiKey","apiKey":"..."}` → `{"result":{"type":"apiKey"}}` ✅
 - `thread/items/list` **retorna `-32601 not supported yet`** nesta versão → o app usa `thread/turns/list` com `itemsView=full` e mantém `items/list` como fallback.
 - `thread/turns/list` só funciona depois da primeira mensagem do usuário ("not materialized yet"); a UI trata o histórico vazio sem erro.
-- `chatgptDeviceCode` abre o fluxo no servidor; a UI exibe `verificationUrl` + `userCode` recebidos e aguarda `account/login/completed`.
+- `chatgptDeviceCode` abre o fluxo no servidor; a UI exibe `verificationUrl` + `userCode` recebidos e aguarda `account/login/completed`. Quando a rede bloqueia `auth.openai.com/api/accounts/deviceauth/usercode` (observado no Termux), o app tenta automaticamente o fluxo `chatgpt` (browser) e abre a `authUrl` em Custom Tab; o callback `http://127.0.0.1:1455/auth/callback` é permitido pelo `network_security_config.xml` e é servido pelo próprio app-server dentro do proot. Validado localmente: retorna `loginId` + `authUrl`.
 
 ## 6. Limitações conhecidas da v1
 

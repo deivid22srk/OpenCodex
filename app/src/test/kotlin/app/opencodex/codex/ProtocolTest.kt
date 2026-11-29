@@ -39,6 +39,16 @@ class ProtocolTest {
     }
 
     @Test
+    fun `browser and device login results are parsed`() {
+        val browser = """{"type":"chatgpt","loginId":"abc","authUrl":"https://auth.openai.com/oauth/authorize?x=1"}"""
+        val b = json.decodeFromString<LoginStartResult>(browser)
+        org.junit.Assert.assertEquals("https://auth.openai.com/oauth/authorize?x=1", b.authUrl)
+        val device = """{"type":"chatgptDeviceCode","loginId":"def","verificationUrl":"https://auth.openai.com/codex/device","userCode":"ABCD-1234"}"""
+        val d = json.decodeFromString<LoginStartResult>(device)
+        org.junit.Assert.assertEquals("ABCD-1234", d.userCode)
+    }
+
+    @Test
     fun `account read envelope is parsed`() {
         val line = """{"id":1,"result":{"account":{"type":"chatgpt","email":"a@b.com","planType":"pro"},"requiresOpenaiAuth":true}}"""
         val msg = json.decodeFromString<RpcMessage>(line)

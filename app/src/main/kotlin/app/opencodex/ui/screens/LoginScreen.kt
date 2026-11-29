@@ -1,7 +1,6 @@
 package app.opencodex.ui.screens
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -62,19 +61,25 @@ fun LoginScreen(
 
         if (deviceLogin != null) {
             Text(
-                "Código de dispositivo",
+                if (deviceLogin.code != null) "Código de dispositivo" else "Login no navegador",
                 style = app.opencodex.ui.theme.Typography.titleLarge,
                 color = OC.Text,
             )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                deviceLogin.code,
-                style = app.opencodex.ui.theme.Typography.displayMedium.copy(color = OC.Purple),
-                textAlign = TextAlign.Center,
-            )
+            if (deviceLogin.code != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    deviceLogin.code ?: "",
+                    style = app.opencodex.ui.theme.Typography.displayMedium.copy(color = OC.Purple),
+                    textAlign = TextAlign.Center,
+                )
+            }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Abra ${deviceLogin.url}, informe o código e confirme. Esta tela avança automaticamente.",
+                if (deviceLogin.code != null) {
+                    "Abra ${deviceLogin.url}, informe o código e confirme. Esta tela avança automaticamente."
+                } else {
+                    "Abra a página de login no navegador e conclua a autenticação. O retorno usa localhost, que funciona dentro do proot."
+                },
                 style = app.opencodex.ui.theme.Typography.bodySmall,
                 color = OC.TextMuted,
                 textAlign = TextAlign.Center,
@@ -86,7 +91,10 @@ fun LoginScreen(
                 color = OC.Purple,
             ) {
                 runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(deviceLogin.url)))
+                    androidx.browser.customtabs.CustomTabsIntent.Builder()
+                        .setShowTitle(true)
+                        .build()
+                        .launchUrl(context, Uri.parse(deviceLogin.url))
                 }
             }
             Spacer(Modifier.height(10.dp))

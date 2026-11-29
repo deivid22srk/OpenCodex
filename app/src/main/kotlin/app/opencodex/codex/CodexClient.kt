@@ -97,17 +97,38 @@ class CodexClient(private val runtime: RuntimeManager) {
         return result.map { Unit }
     }
 
-    suspend fun startDeviceLogin(): Result<DeviceLogin> {
-        val result = call(
+    suspend fun startChatgptLogin(): Result<DeviceLogin> {
+        // Device code is preferred on mobile (no localhost callback), but some
+        // networks / Android CA stores block auth.openai.com. Fall back to the
+        // browser flow, whose callback is hosted by app-server on localhost.
+        val device = call(
             "account/login/start",
             buildJsonObject { put("type", "chatgptDeviceCode") },
         )
-        return result.mapCatching { element ->
+        if (device.isSuccess) {
+            return device.mapCatching { element ->
+                val info: LoginStartResult = json.decodeFromJsonElement(element)
+                DeviceLogin(
+                    loginId = info.loginId ?: throw IllegalStateException("loginId ausente"),
+                    url = info.verificationUrl ?: "https://auth.openai.com/codex/device",
+                    code = info.userCode,
+                )
+            }
+        }
+        val browser = call(
+            "account/login/start",
+            buildJsonObject {
+                put("type", "chatgpt")
+                put("useHostedLoginSuccessPage", true)
+                put("appBrand", "chatgpt")
+            },
+        )
+        return browser.mapCatching { element ->
             val info: LoginStartResult = json.decodeFromJsonElement(element)
             DeviceLogin(
                 loginId = info.loginId ?: throw IllegalStateException("loginId ausente"),
-                url = info.verificationUrl ?: "https://auth.openai.com/codex/device",
-                code = info.userCode ?: throw IllegalStateException("userCode ausente"),
+                url = info.authUrl ?: throw IllegalStateException("authUrl ausente"),
+                code = null,
             )
         }
     }

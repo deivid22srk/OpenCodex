@@ -155,7 +155,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 _busy.value = false
                 return@launch
             }
-            val result = container.codex.startDeviceLogin()
+            val result = container.codex.startChatgptLogin()
             _busy.value = false
             result.onSuccess {
                 pendingLoginId = it.loginId

@@ -116,7 +116,7 @@ data class AccountState(
         get() = listOfNotNull(type, email?.takeIf { it.isNotBlank() }, planType).joinToString(" · ")
 }
 
-data class DeviceLogin(val loginId: String, val url: String, val code: String)
+data class DeviceLogin(val loginId: String, val url: String, val code: String?)
 
 sealed interface UiEvent {
     data class ThreadStarted(val id: String) : UiEvent
