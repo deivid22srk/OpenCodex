@@ -1,6 +1,7 @@
 package app.opencodex.runtime
 
 import android.content.Context
+import app.opencodex.codex.JsonLineParser
 import app.opencodex.data.ProviderConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,9 +31,9 @@ class RuntimeManager(
     private var stdin: OutputStream? = null
     private var lastActivity = System.currentTimeMillis()
 
-    val events = MutableSharedFlow<String>(extraBufferCapacity = 1024)
-    val logs = MutableSharedFlow<String>(extraBufferCapacity = 256)
-    val exited = MutableSharedFlow<Int>(extraBufferCapacity = 8)
+    val events = MutableSharedFlow<String>(extraBufferCapacity = 2048)
+    val logs = MutableSharedFlow<String>(extraBufferCapacity = 512)
+    val exited = MutableSharedFlow<Int>(extraBufferCapacity = 16)
 
     val isRunning: Boolean get() = process?.isAlive == true
     fun noteActivity() = run { lastActivity = System.currentTimeMillis() }
@@ -71,13 +72,30 @@ class RuntimeManager(
                 lastActivity = System.currentTimeMillis()
 
                 scope.launch {
-                    p.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                        lines.forEach { line ->
-                            if (line.isNotBlank()) {
+                    // Explicit chunk -> line buffering: a JSON document may be
+                    // split across writes, several may share one write, and a
+                    // trailing fragment must survive a clean pipe close.
+                    val parser = JsonLineParser()
+                    val chunk = CharArray(8192)
+                    val reader = p.inputStream.bufferedReader(Charsets.UTF_8)
+                    try {
+                        while (isActive) {
+                            val n = reader.read(chunk)
+                            if (n < 0) break
+                            if (n > 0) {
                                 noteActivity()
-                                events.tryEmit(line)
+                                for (line in parser.feed(String(chunk, 0, n))) {
+                                    if (line.isNotBlank()) events.emit(line)
+                                }
                             }
                         }
+                        for (line in parser.flush()) {
+                            if (line.isNotBlank()) events.emit(line)
+                        }
+                    } catch (e: Exception) {
+                        logs.tryEmit("stdout: ${e.message ?: e::class.simpleName}")
+                    } finally {
+                        runCatching { reader.close() }
                     }
                 }
                 scope.launch {
@@ -98,17 +116,26 @@ class RuntimeManager(
 
     suspend fun send(line: String) = withContext(Dispatchers.IO) {
         writeLock.withLock {
+            val active = process?.takeIf { it.isAlive }
+                ?: throw IllegalStateException("Runtime do Codex não está ativo")
             noteActivity()
-            stdin?.let {
-                it.write(line.toByteArray(Charsets.UTF_8))
-                it.write('\n'.code)
-                it.flush()
-            } ?: throw IllegalStateException("Runtime do Codex não está ativo")
+            val out = stdin ?: throw IllegalStateException("Runtime do Codex não está ativo")
+            try {
+                out.write(line.toByteArray(Charsets.UTF_8))
+                out.write('\n'.code)
+                out.flush()
+            } catch (e: Exception) {
+                // A dead pipe must be reported to the caller, not silently
+                // ignored as the old `stdin?.let` did.
+                runCatching { active.destroyForcibly() }
+                throw IllegalStateException("Runtime do Codex foi encerrado: ${e.message}", e)
+            }
         }
     }
 
-    fun stop() {
-        val p = process ?: return
+    /** Stops the child off the main thread (callers usually run on Main). */
+    suspend fun stop() = withContext(Dispatchers.IO) {
+        val p = process ?: return@withContext
         try {
             stdin?.close()
             p.destroy()
