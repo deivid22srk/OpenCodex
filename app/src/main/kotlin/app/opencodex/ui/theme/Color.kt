@@ -78,7 +78,9 @@ data class OCColors(
     val sand3: Color,
     val sand4: Color,
     val isDark: Boolean,
-)
+) {
+    companion object
+}
 
 val OCDarkColors = OCColors(
     bg = OC.Bg,

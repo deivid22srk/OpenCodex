@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.SetupPhase
 import app.opencodex.ui.components.BlobAvatar

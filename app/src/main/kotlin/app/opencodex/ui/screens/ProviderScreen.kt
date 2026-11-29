@@ -149,7 +149,7 @@ fun ProviderScreen(
 private fun ProviderField(
     label: String,
     value: String,
-    colors: androidx.compose.material3.OutlinedTextFieldColors,
+    colors: androidx.compose.material3.TextFieldColors,
     password: Boolean = false,
     onChange: (String) -> Unit,
 ) {
