@@ -48,7 +48,10 @@ fi
 # Termux binaries carry /data/data/com.termux/... in RUNPATH. Point them at
 # their own directory so the extracted bundle works from filesDir.
 for f in "$OUT"/libproot.so "$OUT"/libproot-loader.so "$OUT"/libtalloc.so "$OUT"/libandroid-shmem.so; do
-  patchelf --set-rpath '$ORIGIN' "$f"
+  # Static binaries have no .dynamic section and need no rpath.
+  if readelf -S "$f" 2>/dev/null | grep -q '\.dynamic'; then
+    patchelf --set-rpath '$ORIGIN' "$f"
+  fi
 done
 
 chmod 0755 "$OUT"/*

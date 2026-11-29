@@ -6,6 +6,7 @@ import app.opencodex.data.Prefs
 import app.opencodex.data.SecureStore
 import app.opencodex.runtime.RootfsInstaller
 import app.opencodex.runtime.RuntimeManager
+import app.opencodex.runtime.RuntimeService
 
 /** Manual dependency injection — no Hilt/Dagger (see docs/ARCHITECTURE.md). */
 class AppContainer(context: Context) {
@@ -15,6 +16,9 @@ class AppContainer(context: Context) {
     val installer = RootfsInstaller(app)
     val runtime = RuntimeManager(app)
     val codex = CodexClient(runtime)
+
+    /** Keeps the app process alive while the environment is downloaded. */
+    fun keepAlive() = RuntimeService.start(app)
 
     companion object {
         lateinit var instance: AppContainer

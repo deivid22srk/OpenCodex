@@ -83,6 +83,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun beginSetup() {
         _installError.value = null
         _screen.value = Screen.Setup
+        container.keepAlive()
         viewModelScope.launch {
             runCatching {
                 container.installer.install { progress -> _install.value = progress }

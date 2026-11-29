@@ -67,7 +67,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
 
     Box(Modifier.fillMaxSize().background(OC.Bg)) {
         when (val s = screen) {
-            Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.navigate(Screen.Setup) })
+            Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.beginSetup() })
             Screen.Setup -> SetupScreen(install, installError, onRetry = { vm.retrySetup() })
             Screen.Login -> LoginScreen(
                 onChatgpt = { vm.loginWithChatgpt() },

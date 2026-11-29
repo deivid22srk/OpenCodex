@@ -35,10 +35,17 @@ class RuntimeService : Service() {
             .apply { runCatching { acquire(10 * 60 * 1000L) } }
 
         scope.launch {
-            app.opencodex.AppContainer.instance.runtime.start()
+            // During setup the environment does not exist yet: only keep the
+            // process alive. CodexClient.connect() starts the runtime later.
+            if (RootfsInstaller(this@RuntimeService).isInstalled()) {
+                app.opencodex.AppContainer.instance.runtime.start()
+            }
             while (isActive) {
                 delay(30_000)
-                if (!app.opencodex.AppContainer.instance.runtime.isRunning) {
+                val container = app.opencodex.AppContainer.instance
+                // Don't stop while the first-time download is still running.
+                if (!container.prefs.setupDone && !RootfsInstaller(this@RuntimeService).isInstalled()) continue
+                if (!container.runtime.isRunning) {
                     stopSelf()
                     break
                 }
