@@ -34,7 +34,12 @@ O CI assina o APK com `apksigner`; localmente você pode assinar com seu própri
 Baixe `OpenCodex-arm64.apk` em:
 `https://github.com/deivid22srk/OpenCodex/releases/download/nightly/OpenCodex-arm64.apk`
 
-Na primeira abertura, o app baixa o ambiente (centenas de MB). Use Wi-Fi.
+Na primeira abertura, o app baixa o ambiente (~70 MB de rootfs + ~120 MB do Codex). Use Wi-Fi. Um foreground service com notificação mantém o processo vivo durante o download; permita notificações quando o Android perguntar.
+
+### Solução de problemas
+
+- **"SHA-256 não confere"**: o arquivo corrompido é removido automaticamente. Toque em *Tentar novamente*. O hash esperado está fixo no app (`RuntimeConfig.ROOTFS_SHA256`) e os assets do Release `rootfs-v1` são imutáveis.
+- **Download interrompido**: o download é retomável por `Range`; se o servidor não honrar, o app recomeça do zero e valida o tamanho total.
 
 ## Documentação
 
