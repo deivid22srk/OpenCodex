@@ -3,6 +3,7 @@ package app.opencodex.ui.components
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import app.opencodex.ui.theme.OCColors
@@ -109,9 +110,9 @@ object CodeHighlighter {
             }
         }
         when (family) {
-            Family.HASH -> addLiteral(Regex("""(?m)#[^\n]*"""), SpanStyle(color = c.codeComment, italic = true))
-            Family.DASH -> addLiteral(Regex("""--[^\n]*"""), SpanStyle(color = c.codeComment, italic = true))
-            else -> addLiteral(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), SpanStyle(color = c.codeComment, italic = true))
+            Family.HASH -> addLiteral(Regex("""(?m)#[^\n]*"""), SpanStyle(color = c.codeComment, fontStyle = FontStyle.Italic))
+            Family.DASH -> addLiteral(Regex("""--[^\n]*"""), SpanStyle(color = c.codeComment, fontStyle = FontStyle.Italic))
+            else -> addLiteral(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), SpanStyle(color = c.codeComment, fontStyle = FontStyle.Italic))
         }
         addLiteral(
             Regex("""(?:[rbfu]{0,2})(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)"""),
@@ -143,7 +144,7 @@ object CodeHighlighter {
         val numberStyle = SpanStyle(color = c.codeNumber)
 
         addClassified(numbers, numberStyle, priority = 2)
-        addClassified(annotations, SpanStyle(color = c.codeKeyword, italic = true), priority = 2)
+        addClassified(annotations, SpanStyle(color = c.codeKeyword, fontStyle = FontStyle.Italic), priority = 2)
         addClassified(property, propStyle, priority = 3)
         addClassified(functions, funcStyle, priority = 3)
 
@@ -159,15 +160,16 @@ object CodeHighlighter {
         addClassified(operators, SpanStyle(color = c.codeOperator), priority = 5, group = 0)
 
         // --- Compõe.
-        val builder = buildAnnotatedString { append(source) }
-        spans
-            .sortedWith(compareBy<Span> { it.priority }.thenBy { it.start })
-            .forEach { span ->
-                if (span.start >= 0 && span.end <= source.length && span.start < span.end) {
-                    builder.addStyle(span.style, span.start, span.end)
+        return buildAnnotatedString {
+            append(source)
+            spans
+                .sortedWith(compareBy<Span> { it.priority }.thenBy { it.start })
+                .forEach { span ->
+                    if (span.start >= 0 && span.end <= source.length && span.start < span.end) {
+                        addStyle(span.style, span.start, span.end)
+                    }
                 }
-            }
-        return builder
+        }
     }
 
     /** Realce simples para inline code dentro de parágrafos markdown. */
