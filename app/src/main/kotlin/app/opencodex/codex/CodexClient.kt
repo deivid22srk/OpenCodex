@@ -176,19 +176,19 @@ class CodexClient(private val runtime: RuntimeManager) {
     // ---------- Threads and history ----------
 
     suspend fun listThreads(): Result<List<ThreadSummary>> {
+        // BUG-003 (docs/bugfix/BUG_REPORT.md): o parâmetro `sourceKinds` é um
+        // filtro fechado (`cli|vscode|exec|appServer|subAgent*|unknown` — erro
+        // -32600 confirma) e as threads criadas pelo app-server ficam com
+        // `source = "vscode"` mesmo com `originator = "opencodex"`. Filtrar por
+        // ["appServer","cli"] EXCLUÍA as conversas do próprio usuário — a Home
+        // mostrava só "Nova conversa". Sem o filtro, todas as fontes retornam
+        // (paridade com "conversas salvas" do Codex).
         val result = call(
             "thread/list",
             buildJsonObject {
                 put("limit", 50)
                 put("sortKey", "updated_at")
                 put("sortDirection", "desc")
-                put(
-                    "sourceKinds",
-                    buildJsonArray {
-                        add(JsonPrimitive("appServer"))
-                        add(JsonPrimitive("cli"))
-                    },
-                )
             },
         )
         return result.mapCatching { json.decodeFromJsonElement<ThreadListResult>(it).data }

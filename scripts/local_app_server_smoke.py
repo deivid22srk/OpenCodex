@@ -114,7 +114,10 @@ init = check(0, "initialize")
 assert "userAgent" in init and "codexHome" in init, init
 request("account/read", 1, {"refreshToken": False})
 check(1, "account/read")
-request("thread/list", 2, {"limit": 5, "sortKey": "updated_at", "sourceKinds": ["appServer", "cli"]})
+# BUG-003: sem `sourceKinds` — threads do app-server ficam com source
+# "vscode" e o filtro antigo ["appServer","cli"] excluía as próprias
+# conversas do usuário (Home mostrava só "Nova conversa").
+request("thread/list", 2, {"limit": 5, "sortKey": "updated_at", "sortDirection": "desc"})
 threads = check(2, "thread/list")
 assert "data" in threads, threads
 request("model/list", 3, {"limit": 3})
