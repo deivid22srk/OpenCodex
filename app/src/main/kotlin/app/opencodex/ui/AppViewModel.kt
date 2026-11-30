@@ -122,6 +122,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
+    /**
+     * BUG-006: rascunho a restaurar — quando o envio falha (rede/ambiente), a
+     * mensagem otimista é removida e o texto volta ao composer. Non-nulo =
+     * restaurar; a tela consome e chama [clearDraftRestore].
+     */
+    private val _draftRestore = MutableStateFlow<String?>(null)
+    val draftRestore: StateFlow<String?> = _draftRestore.asStateFlow()
+
+    fun clearDraftRestore() {
+        _draftRestore.value = null
+    }
+
     private val _logs = MutableStateFlow<List<String>>(emptyList())
     val logs: StateFlow<List<String>> = _logs.asStateFlow()
 
@@ -472,9 +484,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         val thread = activeThread ?: return
         // Never leave an approval blocking the composer: deny+cancel it first.
         if (_approval.value != null) stopTurn()
+        val optimisticId = "u-${System.currentTimeMillis()}"
         append(
             ChatMessage(
-                id = "u-${System.currentTimeMillis()}",
+                id = optimisticId,
                 threadId = thread,
                 author = appContext.getString(R.string.oc_author_you),
                 body = text.trim(),
@@ -487,11 +500,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         seedThreadPreview(thread, text)
         _thinking.value = true
         viewModelScope.launch {
-            if (!ensureConnected()) { _thinking.value = false; return@launch }
+            if (!ensureConnected()) {
+                _thinking.value = false
+                sendFailed(optimisticId, text)
+                return@launch
+            }
             if (container.codex.threadId != thread) {
                 val resumed = container.codex.resumeThread(thread)
                 if (resumed.isFailure) {
                     _thinking.value = false
+                    sendFailed(optimisticId, text)
                     _toast.value = appContext.getString(
                         R.string.oc_toast_resume_failed,
                         resumed.exceptionOrNull()?.message.orEmpty(),
@@ -502,6 +520,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             val sent = container.codex.startTurn(text.trim())
             if (sent.isFailure) {
                 _thinking.value = false
+                sendFailed(optimisticId, text)
                 _toast.value = appContext.getString(
                     R.string.oc_toast_send_failed,
                     sent.exceptionOrNull()?.message.orEmpty(),
@@ -513,6 +532,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 armTurnTimeout()
             }
         }
+    }
+
+    /**
+     * BUG-006: falha de envio nunca engole o texto — remove a mensagem
+     * otimista órfã e devolve o rascunho ao composer (o usuário edita e
+     * reenvia; nada desaparece e nada aparece como enviado).
+     */
+    private fun sendFailed(optimisticId: String, text: String) {
+        removeMessage(optimisticId)
+        _draftRestore.value = text
+    }
+
+    private fun removeMessage(id: String) {
+        _messages.value = _messages.value.filterNot { it.id == id }
     }
 
     fun resolveApproval(choice: ApprovalChoice) {
@@ -616,12 +649,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 base.copy(command = base.command?.copy(output = output))
             }
         } else base
-        val index = _messages.value.indexOfFirst { it.id == rendered.id }
-        _messages.value = if (index < 0) {
-            _messages.value + rendered
-        } else {
-            _messages.value.mapIndexed { i, message -> if (i == index) rendered else message }
-        }
+        _messages.value = reconcileUpsert(_messages.value, rendered)
     }
 
     private fun armTurnTimeout() {
@@ -629,6 +657,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         turnTimeout = viewModelScope.launch {
             delay(TURN_TIMEOUT_MS)
             if (turnMachine.snapshot().active) {
+                // BUG-001b: um timeout DEVE interromper o turno no servidor —
+                // sem isso o exec continua órfão no rootfs (CPU/rede) e o
+                // app-server fica com o turno inProgress para sempre.
+                viewModelScope.launch { runCatching { container.codex.interrupt() } }
                 applyTurnEffects(turnMachine.onTimeout())
                 _approval.value = null
                 _thinking.value = false
@@ -732,8 +764,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             is UiEvent.ItemStarted ->
                 applyTurnEffects(turnMachine.onItemStarted(event.item.id, event.threadId, event.turnId))
 
-            is UiEvent.ItemCompleted ->
+            is UiEvent.ItemCompleted -> {
                 applyTurnEffects(turnMachine.onItemCompleted(event.item, event.threadId, event.turnId))
+                // BUG-001a: atividade de ITEM (comando concluído, diff aplicada)
+                // também rearma o watchdog — um turno só morre por OCIOSIDADE,
+                // nunca no meio de trabalho visível.
+                armTurnTimeout()
+            }
 
             is UiEvent.CommandOutput -> {
                 val buffer = commandOutputs.getOrPut(event.itemId) { StringBuilder() }
@@ -743,6 +780,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                         message.copy(command = message.command.copy(output = buffer.toString()))
                     } else message
                 }
+                // BUG-001a: durante um comando longo (ex.: `apt-get install`)
+                // chegam apenas outputDelta — SEM rearmar o watchdog o turno
+                // era morto aos 180 s com o comando ainda rodando (e a resposta
+                // do modelo se perdia). Cada chunk prova vida: rearma.
+                armTurnTimeout()
             }
 
             is UiEvent.TurnCompleted -> {
@@ -812,12 +854,21 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 _toast.value = event.message
             }
 
-            is UiEvent.ThreadStarted -> Unit
+            is UiEvent.ThreadStarted -> {
+                // BUG-005: thread criada por outro fluxo (painel de recursos,
+                // fork do app-server) deve aparecer na lista sem refresh manual.
+                refreshThreads()
+            }
         }
     }
 
     companion object {
-        private const val TURN_TIMEOUT_MS = 180_000L
+        /**
+         * BUG-001a: 3 min era curto para turnos de execução real (instalações,
+         * builds) mesmo rearmado — 10 min com rearmo por atividade cobre
+         * comandos longos sem prender a UI num turno morto.
+         */
+        private const val TURN_TIMEOUT_MS = 600_000L
     }
 }
 
@@ -826,6 +877,34 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
  * e [AppViewModel.diffs] (função, mantida por compat).
  */
 fun extractDiffs(messages: List<ChatMessage>): List<DiffInfo> = messages.mapNotNull { it.diff }
+
+/**
+ * BUG-002: reconciliação PURA do upsert de um item do app-server com a lista
+ * atual de mensagens. O app-server faz ECO do userMessage (item/started +
+ * item/completed com ID estável do servidor); a mensagem otimista de
+ * `send()` tem id local `u-*` — sem reconciliação viravam 2 bolhas. Regra:
+ * upsert por id; para userMessage sem match de id, o eco SUBSTITUI a otimista
+ * pendente de mesmo corpo (FIFO cobre "ola","ola" em sequência). Dedupe na
+ * ORIGEM (estado), nunca na renderização. Unit-testável sem Android.
+ */
+fun reconcileUpsert(messages: List<ChatMessage>, rendered: ChatMessage): List<ChatMessage> {
+    val index = messages.indexOfFirst { it.id == rendered.id }
+    if (index >= 0) {
+        return messages.mapIndexed { i, message -> if (i == index) rendered else message }
+    }
+    if (rendered.fromUser && rendered.kind == MessageKind.TEXT) {
+        val pending = messages.indexOfFirst { optimistic ->
+            optimistic.id.startsWith("u-") &&
+                optimistic.threadId == rendered.threadId &&
+                optimistic.fromUser &&
+                optimistic.body == rendered.body
+        }
+        if (pending >= 0) {
+            return messages.mapIndexed { i, message -> if (i == pending) rendered else message }
+        }
+    }
+    return messages + rendered
+}
 
 class AppViewModelFactory(private val container: AppContainer) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
