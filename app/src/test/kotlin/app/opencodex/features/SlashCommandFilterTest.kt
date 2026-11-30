@@ -20,11 +20,11 @@ class SlashCommandFilterTest {
     @Test
     fun `query vazia devolve a lista completa na ordem do registro`() {
         assertEquals(
-            listOf("new", "resume", "fork", "compact", "diff", "review", "init", "status"),
+            listOf("/new", "/resume", "/fork", "/compact", "/diff", "/review", "/init", "/status"),
             filterSlashCommands(commands, "").map { it.id.label },
         )
         assertEquals(
-            listOf("new", "resume", "fork", "compact", "diff", "review", "init", "status"),
+            listOf("/new", "/resume", "/fork", "/compact", "/diff", "/review", "/init", "/status"),
             filterSlashCommands(commands, "/").map { it.id.label },
         )
     }
