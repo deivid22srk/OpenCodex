@@ -157,8 +157,10 @@ fun PrimaryButton(
 ) {
     val c = OCColors.current
     val container = if (color == Color.Unspecified) c.purple else color
+    // P3-2 (rodada 2): branco hardcoded substituído pelo token `surface`
+    // (idêntico no tema claro) — nenhum literal de cor fora de ui/theme.
     val onContainer = if (contentColor == Color.Unspecified) {
-        if (c.isDark) c.bg else Color(0xFFFFFFFF)
+        if (c.isDark) c.bg else c.surface
     } else contentColor
     val haptic = rememberOcHaptic()
     Button(

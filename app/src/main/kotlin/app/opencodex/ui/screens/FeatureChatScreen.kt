@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,7 @@ import app.opencodex.data.ChatMessage
 import app.opencodex.data.CommandInfo
 import app.opencodex.data.CommandStatus
 import app.opencodex.data.MessageKind
+import app.opencodex.features.FeatureCommandBlock
 import app.opencodex.features.FeatureCommandId
 import app.opencodex.features.FeatureCommand
 import app.opencodex.features.FeatureViewModel
@@ -69,6 +71,7 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.OCWindow
 import app.opencodex.ui.theme.OpenCodexTheme
 import kotlinx.coroutines.delay
 
@@ -157,58 +160,67 @@ fun FeatureChatScreen(
             },
         )
 
-        ChatMessageList(
-            messages = messages,
-            thinking = thinking,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
+        // P3-3: conteúdo centralizado com largura máxima (720 dp) — a coluna de
+        // mensagens e o composer não esticam em tablet/paisagem.
+        androidx.compose.foundation.layout.Box(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(Modifier.widthIn(max = OCWindow.contentMax).fillMaxWidth()) {
+                ChatMessageList(
+                    messages = messages,
+                    thinking = thinking,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
 
-        val modelLabel = model ?: stringResource(R.string.oc_chat_model_default)
-        val effortValue = effort
-        val modelPill = if (effortValue != null) {
-            stringResource(R.string.oc_chat_model_effort, modelLabel, effortValue)
-        } else modelLabel
-        StatusPillsRow(
-            modelPill = modelPill,
-            approvalPill = if (approval == "never") {
-                stringResource(R.string.oc_chat_approval_none)
-            } else {
-                stringResource(R.string.oc_chat_approval_ask)
-            },
-            sandboxUntrusted = sandbox != null && sandbox != "danger-full-access",
-        )
+                val modelLabel = model ?: stringResource(R.string.oc_chat_model_default)
+                val effortValue = effort
+                val modelPill = if (effortValue != null) {
+                    stringResource(R.string.oc_chat_model_effort, modelLabel, effortValue)
+                } else modelLabel
+                StatusPillsRow(
+                    modelPill = modelPill,
+                    approvalPill = if (approval == "never") {
+                        stringResource(R.string.oc_chat_approval_none)
+                    } else {
+                        stringResource(R.string.oc_chat_approval_ask)
+                    },
+                    sandboxUntrusted = sandbox != null && sandbox != "danger-full-access",
+                )
 
-        CommandChipsRow(
-            commands = commands,
-            onCommand = { id -> onCommand(id, feature, threadId, onOpenPanel) },
-        )
+                CommandChipsRow(
+                    commands = commands,
+                    onCommand = { id -> onCommand(id, feature, threadId, onOpenPanel) },
+                )
 
-        OfflineBanner(visible = !isOnline, modifier = Modifier.padding(horizontal = OCSpace.lg))
+                OfflineBanner(visible = !isOnline, modifier = Modifier.padding(horizontal = OCSpace.lg))
 
-        MentionDropdown(
-            visible = mentionQuery != null,
-            matches = matches,
-            onPick = { feature.pickFile(it) },
-        )
+                MentionDropdown(
+                    visible = mentionQuery != null,
+                    matches = matches,
+                    onPick = { feature.pickFile(it) },
+                )
 
-        ComposerBar(
-            value = input,
-            onValueChange = { input = it },
-            isBusy = thinking,
-            placeholder = stringResource(R.string.oc_chat_hint),
-            sendContentDescription = if (thinking) {
-                stringResource(R.string.oc_chat_send_steer)
-            } else {
-                stringResource(R.string.oc_chat_send)
-            },
-            onSend = { text ->
-                val steered = if (thinking) feature.steer(threadId, text) else false
-                if (!steered) onSend(text)
-                input = ""
-            },
-            onStop = onStop,
-        )
-        Spacer(Modifier.height(OCSpace.sm))
+                ComposerBar(
+                    value = input,
+                    onValueChange = { input = it },
+                    isBusy = thinking,
+                    placeholder = stringResource(R.string.oc_chat_hint),
+                    sendContentDescription = if (thinking) {
+                        stringResource(R.string.oc_chat_send_steer)
+                    } else {
+                        stringResource(R.string.oc_chat_send)
+                    },
+                    onSend = { text ->
+                        val steered = if (thinking) feature.steer(threadId, text) else false
+                        if (!steered) onSend(text)
+                        input = ""
+                    },
+                    onStop = onStop,
+                )
+                Spacer(Modifier.height(OCSpace.sm))
+            }
+        }
     }
 }
 
@@ -295,8 +307,15 @@ private fun CommandChipsRow(
             )
         }
     }
-    commands.firstOrNull { !it.enabled && it.reason != null }?.let { disabledCommand ->
-        val reason = disabledCommand.reason
+    // P2-1: o motivo é LOCALIZADO na UI — `serverReason` (capacidade do
+    // app-server) segue como detalhe técnico; os bloqueios locais viram
+    // recursos via [FeatureCommandBlock].
+    commands.firstOrNull { !it.enabled }?.let { disabledCommand ->
+        val reason = disabledCommand.serverReason ?: when (disabledCommand.blocked) {
+            FeatureCommandBlock.NEEDS_THREAD -> stringResource(R.string.oc_command_block_no_thread)
+            FeatureCommandBlock.TURN_BUSY -> stringResource(R.string.oc_command_block_busy)
+            null -> null
+        }
         if (reason != null) {
             StatusPill(
                 text = stringResource(R.string.oc_chat_command_reason, reason),
@@ -393,7 +412,6 @@ private val chatPreviewMessages = listOf(
         id = "u1",
         threadId = "thread-1",
         author = "Você",
-        authorColor = 0xFFA78BFA,
         body = "Rode os testes do módulo core e me diga o que falhou.",
         fromUser = true,
     ),
@@ -401,7 +419,6 @@ private val chatPreviewMessages = listOf(
         id = "c1",
         threadId = "thread-1",
         author = "Codex",
-        authorColor = 0xFFA78BFA,
         body = "",
         fromUser = false,
         kind = MessageKind.COMMAND,
@@ -416,7 +433,6 @@ private val chatPreviewMessages = listOf(
         id = "c2",
         threadId = "thread-1",
         author = "Codex",
-        authorColor = 0xFFA78BFA,
         body = "## Resultado\n\nTodos os **42 testes** passaram:\n\n- `JsonLineParserTest` ok\n- `ProtocolTest` ok\n\n```kotlin\nfun main() { println(\"ok\") }\n```",
         fromUser = false,
         streaming = true,

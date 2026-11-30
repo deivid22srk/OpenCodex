@@ -81,4 +81,10 @@ object OCWindow {
     val mediumMax: Dp = 839.dp
     // ≥ 840 dp: painel de conversas + chat lado a lado.
     val expandedMin: Dp = 840.dp
+
+    // P3-3 (rodada 2): largura máxima do conteúdo de leitura em telas de
+    // lista/chat (linhas > 720 dp ficam ilegíveis em tablet/paisagem). Aplicar
+    // com `widthIn(max = OCWindow.contentMax)` dentro de um Box
+    // `contentAlignment = Alignment.TopCenter`.
+    val contentMax: Dp = 720.dp
 }

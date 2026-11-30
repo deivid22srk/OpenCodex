@@ -151,6 +151,11 @@
     <string name="oc_panel_reload">recarregar</string>
     <string name="oc_panel_warning">%s</string>
 
+    <!-- Avisos de risco (P2-1: contrato estável RiskWarningId → recursos) -->
+    <string name="oc_risk_approvals_off_full_access">Aprovações desligadas E sandbox do Codex indisponível sob proot/Android: o agente poderá executar ações sem confirmação.</string>
+    <string name="oc_risk_approvals_off">Aprovações desligadas: o agente agirá sem pedir confirmação.</string>
+    <string name="oc_risk_sandbox_ineffective">O sandbox %1$s não funciona sob proot/Android. A aparência de isolamento é falsa; continue usando aprovações na UI.</string>
+
     <!-- Arquivos -->
     <string name="oc_files_title">Arquivos</string>
     <string name="oc_files_subtitle">/root/workspace</string>
@@ -231,6 +236,8 @@
     <string name="oc_provider_remove">Remover provedor personalizado</string>
 
     <!-- Cartão de comando -->
+    <string name="oc_command_block_no_thread">Abra uma conversa para usar este comando.</string>
+    <string name="oc_command_block_busy">Espere o turno atual terminar.</string>
     <string name="oc_command_title">Comando</string>
     <string name="oc_command_cd">Comando executado</string>
     <string name="oc_command_status_done">Concluído</string>
@@ -257,6 +264,9 @@
 
     <!-- Aprovação -->
     <string name="oc_approval_requested_by">%s solicita aprovação</string>
+    <string name="oc_approval_title_command">Executar comando</string>
+    <string name="oc_approval_title_file_change">Revisar alterações</string>
+    <string name="oc_approval_reason_default">O agente precisa de permissão para continuar.</string>
     <string name="oc_approval_allow_once">Permitir uma vez</string>
     <string name="oc_approval_deny">Negar</string>
     <string name="oc_approval_always">Sempre permitir nesta sessão</string>
@@ -266,6 +276,13 @@
 
     <!-- Estados e componentes compartilhados -->
     <string name="oc_state_error_title">Algo deu errado</string>
+    <!-- P1-3 (rodada 1, problema 3): erro de carga com retry na Home e no painel. -->
+    <string name="oc_state_error_detail_generic">Não foi possível carregar. Verifique a conexão e tente novamente.</string>
+    <string name="oc_state_error_threads_title">Falha ao carregar as conversas</string>
+    <string name="oc_state_error_models_title">Falha ao carregar os modelos</string>
+    <string name="oc_state_error_files_title">Falha na busca de arquivos</string>
+    <string name="oc_state_error_status_title">Falha ao carregar o status</string>
+    <string name="oc_error_env_not_ready">O ambiente do Codex não está em execução.</string>
     <string name="oc_state_offline">Sem conexão</string>
     <string name="oc_state_approval_pending">Comando aguardando aprovação</string>
     <string name="oc_state_approval_review">Revisar</string>
@@ -307,4 +324,64 @@
     <string name="oc_toast_login_result">Login: %s</string>
     <string name="oc_login_failed_generic">falhou</string>
     <string name="oc_toast_runtime_exited">Ambiente do Codex encerrado (código %d). Reabra a conversa para reconectar.</string>
+
+    <!-- Mensagens do painel de recursos (P2-1: FeatureViewModel resolve recursos na origem) -->
+    <string name="oc_feature_unavailable">%1$s não está disponível nesta versão.</string>
+    <string name="oc_repo_method_unavailable">Método indisponível nesta versão do Codex.</string>
+    <string name="oc_repo_method_rejected">Método não aceito nesta versão do Codex.</string>
+    <string name="oc_feature_limits_requires_login">Requer login ChatGPT — limites não são expostos para chave de API.</string>
+    <string name="oc_feature_config_invalid">Configuração inválida: %1$s</string>
+    <string name="oc_feature_prefs_saved">Preferências salvas no config.toml via config/batchWrite.</string>
+    <string name="oc_feature_save_failed">Não foi possível salvar: %1$s</string>
+    <string name="oc_feature_new_failed">Nova conversa: %1$s</string>
+    <string name="oc_feature_pick_thread">Escolha uma conversa na aba Conversas.</string>
+    <string name="oc_feature_fork_failed">Bifurcar: %1$s</string>
+    <string name="oc_feature_compact_started">Compactação iniciada; acompanhe os itens do turno.</string>
+    <string name="oc_feature_compact_failed">Compactar: %1$s</string>
+    <string name="oc_feature_review_started">Revisão iniciada nesta conversa.</string>
+    <string name="oc_feature_review_failed">Revisão: %1$s</string>
+    <string name="oc_feature_path_invalid">Caminho inválido: %1$s</string>
+    <string name="oc_feature_agents_created">AGENTS.md criado no workspace via fs/writeFile.</string>
+    <string name="oc_feature_diffs_not_ready">Histórico ainda não materializado (envie a primeira mensagem).</string>
+    <string name="oc_feature_diffs_empty">Nenhum diff registrado nesta conversa.</string>
+    <string name="oc_feature_steer_needs_turn">Steer requer um turno ativo. Envie a mensagem como nova rodada.</string>
+    <string name="oc_feature_steer_invalid">Steer inválido: %1$s</string>
+    <string name="oc_feature_steer_sent">Mensagem injetada no turno ativo.</string>
+    <string name="oc_feature_search_invalid">Busca inválida: %1$s</string>
+    <string name="oc_feature_name_invalid">Nome inválido: %1$s</string>
+    <string name="oc_feature_renamed">Conversa renomeada.</string>
+    <string name="oc_feature_rename_failed">Renomear: %1$s</string>
+    <string name="oc_feature_archived">Conversa arquivada.</string>
+    <string name="oc_feature_archive_failed">Arquivar: %1$s</string>
+    <string name="oc_feature_deleted">Conversa apagada.</string>
+    <string name="oc_feature_delete_failed">Apagar: %1$s</string>
+
+    <!-- Texto de status (aba Status / comando /status) -->
+    <string name="oc_status_model_line">Modelo: %1$s · esforço: %2$s</string>
+    <string name="oc_status_approval_line">Aprovação: %1$s · sandbox: %2$s</string>
+    <string name="oc_status_usage_line">Uso: %1$d%% na janela</string>
+    <string name="oc_status_usage_window">Uso: %1$d%% na janela de %2$d min</string>
+    <string name="oc_status_usage_unavailable">Uso: indisponível (%1$s)</string>
+    <string name="oc_status_model_server_default">padrão do servidor</string>
+    <string name="oc_status_effort_default">padrão</string>
+    <string name="oc_status_no_data">sem dados</string>
+
+    <!-- Erros de runtime/setup (P2-1: origem localizada + detalhe técnico) -->
+    <string name="oc_setup_error_download">Falha ao baixar %1$s: %2$s. Verifique a conexão e toque em Tentar novamente.</string>
+    <string name="oc_setup_component_rootfs">ambiente Debian</string>
+    <string name="oc_setup_error_sha_mismatch">SHA-256 não confere (esperado %1$s, obtido %2$s). Arquivo removido; tente novamente.</string>
+    <string name="oc_import_read_failed">Não foi possível ler o arquivo selecionado</string>
+    <string name="oc_import_copy_failed">Falha ao ler o arquivo: %1$s</string>
+    <string name="oc_import_invalid_size">Arquivo inválido: muito pequeno para ser o Codex</string>
+    <string name="oc_import_extract_failed">Importação falhou: %1$s. Selecione o .tar.gz oficial do Codex.</string>
+    <string name="oc_import_not_gzip">Arquivo não é um .tar.gz válido</string>
+    <string name="oc_import_no_binary">Binário do Codex não encontrado no arquivo selecionado</string>
+    <string name="oc_import_install_binary_failed">Falha ao instalar o binário do Codex</string>
+    <string name="oc_runtime_error_http">HTTP %1$d ao baixar %2$s</string>
+    <string name="oc_runtime_error_disk_space">Espaço insuficiente: faltam %1$d MB, disponíveis %2$d MB</string>
+    <string name="oc_runtime_error_incomplete">Download incompleto: %1$d de %2$d bytes</string>
+    <string name="oc_runtime_error_proot_missing">proot ainda não foi instalado</string>
+    <string name="oc_runtime_error_codex_missing">Codex ainda não foi instalado</string>
+    <string name="oc_runtime_error_not_active">Runtime do Codex não está ativo</string>
+    <string name="oc_runtime_error_died">Runtime do Codex foi encerrado: %1$s</string>
 </resources>

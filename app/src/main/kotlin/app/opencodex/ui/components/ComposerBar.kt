@@ -121,7 +121,7 @@ fun ComposerBar(
                 icon = Icons.Default.Send,
                 contentDescription = sendContentDescription,
                 container = c.purple,
-                contentTint = if (c.isDark) c.bg else Color.White,
+                contentTint = if (c.isDark) c.bg else c.surface,
                 enabled = enabled && value.isNotBlank(),
                 onClick = { onSend(value.trim()) },
             )

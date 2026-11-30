@@ -85,6 +85,53 @@ fun ErrorState(
     }
 }
 
+/**
+ * Variante COMPACTA de [ErrorState] para espaços restritos (abas do painel):
+ * mesma semântica (título + detalhe + "Tentar novamente"), layout em linha e
+ * paddings menores. P1-3 (rodada 1, problema 3).
+ */
+@Composable
+fun ErrorStateCompact(
+    title: String,
+    detail: String,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+) {
+    val c = OCColors.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.ErrorOutline,
+                contentDescription = null,
+                tint = c.red,
+                modifier = Modifier.size(OCSize.iconInline),
+            )
+            Spacer(Modifier.width(OCSpace.sm))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = OCType.labelLarge, color = c.text)
+                Text(detail, style = OCType.labelSmall, color = c.textMuted)
+            }
+        }
+        if (onRetry != null) {
+            Spacer(Modifier.height(OCSpace.xs))
+            TextButton(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = OCSize.touch),
+            ) {
+                Text(
+                    stringResource(R.string.oc_setup_retry),
+                    style = OCType.labelLarge,
+                    color = c.purple,
+                )
+            }
+        }
+    }
+}
+
 /** Banner discreto de offline: ícone + texto sobre `surfaceHigh`. */
 @Composable
 fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {

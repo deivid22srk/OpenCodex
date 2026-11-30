@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.opencodex.AppContainer
 import app.opencodex.R
+import app.opencodex.codex.ApprovalTitleKind
 import app.opencodex.codex.DeviceLogin
 import app.opencodex.codex.ItemInfo
 import app.opencodex.codex.ThreadSummary
@@ -70,6 +71,15 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _threads = MutableStateFlow<List<ThreadSummary>>(emptyList())
     val threads: StateFlow<List<ThreadSummary>> = _threads.asStateFlow()
+
+    /**
+     * P1-3 (rodada 1, problema 3): sinal de FALHA da carga de conversas —
+     * não-nulo = falha (valor = detalhe técnico, pode ser vazio); null = ok.
+     * A Home usa isso para mostrar ErrorState + "Tentar novamente" em vez do
+     * EmptyState enganoso. Setado no catch/caminhos de falha de [refreshThreads].
+     */
+    private val _threadsError = MutableStateFlow<String?>(null)
+    val threadsError: StateFlow<String?> = _threadsError.asStateFlow()
 
     private val _files = MutableStateFlow<List<String>>(emptyList())
     val files: StateFlow<List<String>> = _files.asStateFlow()
@@ -248,6 +258,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             _messages.value = emptyList()
             commandOutputs.clear()
             _threads.value = emptyList()
+            _threadsError.value = null
             _approval.value = null
             _thinking.value = false
             reloadProvider()
@@ -281,10 +292,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun refreshThreads() {
         viewModelScope.launch {
-            if (!ensureConnected()) return@launch
+            if (!ensureConnected()) {
+                // Falha de carga: a Home NÃO pode mostrar "sem conversas" (vazio
+                // real) quando a conexão é que falhou — sinaliza erro (P1-3).
+                _threadsError.value = appContext.getString(R.string.oc_error_env_not_ready)
+                return@launch
+            }
             container.codex.listThreads()
-                .onSuccess { _threads.value = it }
+                .onSuccess {
+                    _threads.value = it
+                    _threadsError.value = null
+                }
                 .onFailure {
+                    _threadsError.value = it.message?.takeIf { message -> message.isNotBlank() }.orEmpty()
                     _toast.value = appContext.getString(
                         R.string.oc_toast_list_threads_failed,
                         it.message.orEmpty(),
@@ -454,7 +474,6 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 id = "u-${System.currentTimeMillis()}",
                 threadId = thread,
                 author = appContext.getString(R.string.oc_author_you),
-                authorColor = 0xFFA78BFA.toLong(),
                 body = text.trim(),
                 fromUser = true,
             ),
@@ -579,7 +598,6 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                         id = "a-${effect.itemId}",
                         threadId = activeThread ?: "local",
                         author = appContext.getString(R.string.oc_author_codex),
-                        authorColor = 0xFFA78BFA.toLong(),
                         body = effect.delta,
                         fromUser = false,
                         streaming = true,
@@ -610,13 +628,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun app.opencodex.codex.ItemInfo.toMessage(thread: String): ChatMessage? = when (type) {
         "userMessage" -> ChatMessage(
-            id, thread, appContext.getString(R.string.oc_author_you), 0xFFA78BFA.toLong(), effectiveText, true,
+            id, thread, appContext.getString(R.string.oc_author_you), effectiveText, true,
         )
         "agentMessage" -> ChatMessage(
-            id, thread, appContext.getString(R.string.oc_author_codex), 0xFFA78BFA.toLong(), effectiveText, false,
+            id, thread, appContext.getString(R.string.oc_author_codex), effectiveText, false,
         )
         "commandExecution" -> ChatMessage(
-            id, thread, appContext.getString(R.string.oc_author_codex), 0xFFA78BFA.toLong(), "", false,
+            id, thread, appContext.getString(R.string.oc_author_codex), "", false,
             kind = MessageKind.COMMAND,
             command = CommandInfo(
                 command = effectiveCommand.orEmpty(),
@@ -632,7 +650,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         "fileChange" -> {
             val change = effectiveChanges.firstOrNull()
             ChatMessage(
-                id, thread, appContext.getString(R.string.oc_author_codex), 0xFFA78BFA.toLong(), "", false,
+                id, thread, appContext.getString(R.string.oc_author_codex), "", false,
                 kind = MessageKind.DIFF,
                 diff = DiffInfo(
                     path = change?.path.orEmpty(),
@@ -694,11 +712,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
             is UiEvent.Approval -> {
                 turnMachine.onApprovalRequested(event.requestId)
+                // P2-1: o codex layer emite IDENTIFICADOR estável — o título e o
+                // motivo-padrão são resolvidos AQUI (UI/VM) por recursos; o
+                // motivo do servidor, quando existe, segue como detalhe técnico.
                 _approval.value = ApprovalRequest(
                     id = event.requestId.toString(),
-                    title = event.title,
+                    title = appContext.getString(
+                        when (event.titleKind) {
+                            ApprovalTitleKind.COMMAND -> R.string.oc_approval_title_command
+                            ApprovalTitleKind.FILE_CHANGE -> R.string.oc_approval_title_file_change
+                        },
+                    ),
                     command = event.command,
-                    reason = event.reason,
+                    reason = event.reason
+                        ?: appContext.getString(R.string.oc_approval_reason_default),
                     kind = event.kind,
                 )
             }

@@ -158,6 +158,13 @@ data class AccountState(
 
 data class DeviceLogin(val loginId: String, val url: String, val code: String?)
 
+/**
+ * Stable identifier for the approval sheet title (P2-1, rodada 2): the codex
+ * layer never emits UI text — AppViewModel/notifications map each kind to
+ * localized `oc_approval_title_*` resources.
+ */
+enum class ApprovalTitleKind { COMMAND, FILE_CHANGE }
+
 sealed interface UiEvent {
     data class ThreadStarted(val id: String, val threadId: String? = null) : UiEvent
     data class TurnStarted(val id: String, val threadId: String? = null) : UiEvent
@@ -191,9 +198,11 @@ sealed interface UiEvent {
     ) : UiEvent
     data class Approval(
         val requestId: Long,
-        val title: String,
+        /** Stable id — the UI resolves the localized title (`oc_approval_title_*`). */
+        val titleKind: ApprovalTitleKind,
         val command: String,
-        val reason: String,
+        /** Server-provided reason; null = UI shows the localized default. */
+        val reason: String?,
         val kind: String,
         val threadId: String? = null,
         val turnId: String? = null,

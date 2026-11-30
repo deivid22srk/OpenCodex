@@ -9,8 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -54,6 +60,13 @@ enum class PanelTab(@StringRes val titleRes: Int) {
  * scrollável de 5 abas (altura ≥ 48 dp, indicador `purple`) e slot
  * `content(tab)` para o conteúdo de cada aba. O estado da aba é do dono
  * (host) via [selectedTab]/[onTabSelected], salvo com `rememberSaveable`.
+ *
+ * P3-1 (rodada 2): o M3 1.3 NÃO aplica insets de IME ao conteúdo por padrão
+ * (`contentWindowInsets` = systemBars; teclado não levanta o sheet). Para o
+ * campo de renomear/busca nunca ficar sob o teclado: insets zerados +
+ * `navigationBarsPadding()` no shell + `imePadding()` nos blocos inferiores
+ * (conteúdo da aba e mensagem) — o sheet cresce para cima quando o teclado
+ * abre. (Confirmação em device segue pendente — sem emulador neste ambiente.)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +88,10 @@ fun FeaturePanelSheet(
         containerColor = c.surfaceSheet,
         contentColor = c.onSurfaceSheet,
         shape = OCRadius.sheet,
+        // Insets controlados manualmente (ver doc do componente): a barra de
+        // navegação entra via navigationBarsPadding(); o IME via imePadding().
+        // (M3 1.3 espera uma lambda @Composable aqui.)
+        contentWindowInsets = { WindowInsets.systemBars.only(WindowInsetsSides.Horizontal) },
         modifier = modifier,
     ) {
         Row(
@@ -132,6 +149,7 @@ fun FeaturePanelSheet(
             Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
+                .imePadding()
                 .padding(vertical = OCSpace.md),
         ) {
             // Conteúdo por aba: cada aba é um LazyColumn próprio (reciclagem real);
@@ -146,6 +164,7 @@ fun FeaturePanelSheet(
                     .padding(horizontal = OCSpace.xl)
                     .fillMaxWidth()
                     .heightIn(min = OCSize.touch)
+                    .imePadding()
                     .clip(RoundedCornerShape(OCRadius.md))
                     .background(c.surfaceSheetControl)
                     .clickable(onClick = onDismissMessage)
@@ -161,5 +180,8 @@ fun FeaturePanelSheet(
             }
         }
         Spacer(Modifier.height(OCSpace.xl))
+        // navigationBarsPadding no fim do shell (insets horizontais só no M3):
+        // mantém o respiro inferior da barra de navegação.
+        Spacer(Modifier.navigationBarsPadding())
     }
 }

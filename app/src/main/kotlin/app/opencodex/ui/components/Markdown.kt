@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,6 +174,51 @@ object MarkdownParser {
         .removeSuffix("|")
         .split(Regex("\\s*\\|\\s*"))
         .map { it.trim() }
+}
+
+/**
+ * Janela de amostragem do streaming (P1-1/BUG #14): o texto visual muda no
+ * máximo a cada 120 ms (~8 fps) enquanto chegam deltas — janela dentro da
+ * faixa 100–150 ms exigida na revisão da rodada 1.
+ */
+const val STREAM_SAMPLE_MS = 120L
+
+/**
+ * P1-1 (rodada 1, problema 1 / BUG #14): throttle do RE-PARSE de markdown no
+ * RENDER. Durante o streaming, `MarkdownText` faz `remember(source) { parse }`
+ * que invalidaria a CADA delta (O(n²) no texto inteiro). Aqui o corpo que
+ * chega ao parser é AMOSTRADO no máximo uma vez por [intervalMs]; o VM segue
+ * concatenando deltas sem throttle (dado barato, fidelidade total).
+ *
+ * Estado final exato: quando `sampling` vira `false` (FinishStream publica
+ * corpo final + streaming = false atomicamente em `AppViewModel.applyTurnEffects`),
+ * esta função retorna [source] DIRETO — a UI final nunca depende do sampler.
+ * O efeito é descartado junto (o LaunchedEffect sai da composição e é
+ * cancelado); reentradas com o mesmo [key] recomeçam do texto atual.
+ *
+ * Implementação: [sampleStreamedText] (pura, testada em StreamSamplerTest) +
+ * `rememberUpdatedState` para o loop ler o corpo mais recente sem relançar o
+ * efeito a cada delta.
+ */
+@Composable
+fun rememberSampledText(
+    source: String,
+    sampling: Boolean,
+    key: String,
+    intervalMs: Long = STREAM_SAMPLE_MS,
+): String {
+    if (!sampling) return source
+    var shown by remember(key) { mutableStateOf(source) }
+    val latest by rememberUpdatedState(source)
+    LaunchedEffect(key) {
+        sampleStreamedText(
+            intervalMs = intervalMs,
+            isStreaming = { sampling },
+            latest = { latest },
+            sink = { shown = it },
+        )
+    }
+    return shown
 }
 
 /** Texto markdown com links clicáveis, negrito, itálico, código e strikethrough. */

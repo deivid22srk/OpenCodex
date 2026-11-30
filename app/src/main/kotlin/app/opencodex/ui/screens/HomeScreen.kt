@@ -54,6 +54,7 @@ import app.opencodex.codex.ThreadSummary
 import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.ui.components.BlobAvatar
 import app.opencodex.ui.components.EmptyState
+import app.opencodex.ui.components.ErrorState
 import app.opencodex.ui.components.OcTextField
 import app.opencodex.ui.components.SkeletonBar
 import app.opencodex.ui.components.SmallPill
@@ -63,6 +64,7 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.OCWindow
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -72,6 +74,12 @@ import java.util.Locale
  * Lista de conversas: header com [ThemeIcon] + título + contagem, ações de
  * busca/alterações/recursos/configurações, FAB estendido "Nova conversa"
  * alinhado ao rodapé e skeleton nas 3 primeiras linhas durante a 1ª carga.
+ *
+ * P1-3 (rodada 1, problema 3): falha de rede/sync na carga NÃO vira
+ * EmptyState — [threadsError] não-nulo (com lista vazia) mostra [ErrorState]
+ * com "Tentar novamente" ([onRetryThreads] → `AppViewModel.refreshThreads`),
+ * distinguindo "vazio real" de "falha de carga". Parâmetros opcionais (default)
+ * para não quebrar hosts/previews existentes.
  */
 @Composable
 fun HomeScreen(
@@ -81,6 +89,8 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenChanges: () -> Unit,
     onOpenPanel: () -> Unit = {},
+    threadsError: String? = null,
+    onRetryThreads: (() -> Unit)? = null,
 ) {
     val c = OCColors.current
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -122,123 +132,147 @@ fun HomeScreen(
             .navigationBarsPadding(),
     ) {
         val wide = maxWidth >= 600.dp
-        LazyColumn(
+        // P3-3: lista centralizada com largura máxima (720 dp) — reutiliza o
+        // BoxWithConstraints já existente; o FAB fica alinhado à janela.
+        androidx.compose.foundation.layout.Box(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = OCSpace.section + OCSize.button + OCSpace.xxxl),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            item(key = "home-header") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ThemeIcon(size = 34.dp)
-                    Spacer(Modifier.width(OCSpace.md))
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+            LazyColumn(
+                Modifier.widthIn(max = OCWindow.contentMax).fillMaxSize(),
+                contentPadding = PaddingValues(bottom = OCSpace.section + OCSize.button + OCSpace.xxxl),
+            ) {
+                item(key = "home-header") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.lg),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ThemeIcon(size = 34.dp)
+                        Spacer(Modifier.width(OCSpace.md))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.oc_home_threads),
+                                    style = OCType.titleLarge,
+                                    color = c.text,
+                                )
+                                Spacer(Modifier.width(OCSpace.sm))
+                                SmallPill(
+                                    stringResource(R.string.oc_home_thread_count, visible.size),
+                                    c.purple,
+                                )
+                            }
                             Text(
-                                stringResource(R.string.oc_home_threads),
-                                style = OCType.titleLarge,
-                                color = c.text,
-                            )
-                            Spacer(Modifier.width(OCSpace.sm))
-                            SmallPill(
-                                stringResource(R.string.oc_home_thread_count, visible.size),
-                                c.purple,
+                                stringResource(R.string.oc_home_subtitle),
+                                style = OCType.labelSmall,
+                                color = c.textMuted,
                             )
                         }
-                        Text(
-                            stringResource(R.string.oc_home_subtitle),
-                            style = OCType.labelSmall,
-                            color = c.textMuted,
-                        )
-                    }
-                    IconButton(onClick = onOpenPanel, modifier = Modifier.size(OCSize.touch)) {
-                        Icon(
-                            Icons.Default.Extension,
-                            contentDescription = stringResource(R.string.oc_panel_title),
-                            tint = c.textMuted,
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            searching = !searching
-                            if (!searching) query = ""
-                        },
-                        modifier = Modifier.size(OCSize.touch),
-                    ) {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = if (searching) {
-                                stringResource(R.string.oc_home_search_close)
-                            } else {
-                                stringResource(R.string.oc_home_search)
+                        IconButton(onClick = onOpenPanel, modifier = Modifier.size(OCSize.touch)) {
+                            Icon(
+                                Icons.Default.Extension,
+                                contentDescription = stringResource(R.string.oc_panel_title),
+                                tint = c.textMuted,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                searching = !searching
+                                if (!searching) query = ""
                             },
-                            tint = c.textMuted,
-                        )
-                    }
-                    IconButton(onClick = onOpenChanges, modifier = Modifier.size(OCSize.touch)) {
-                        Icon(
-                            Icons.Default.Description,
-                            contentDescription = stringResource(R.string.oc_home_open_changes),
-                            tint = c.textMuted,
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(OCSize.touch)) {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.oc_home_open_settings),
-                            tint = c.textMuted,
-                        )
+                            modifier = Modifier.size(OCSize.touch),
+                        ) {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = if (searching) {
+                                    stringResource(R.string.oc_home_search_close)
+                                } else {
+                                    stringResource(R.string.oc_home_search)
+                                },
+                                tint = c.textMuted,
+                            )
+                        }
+                        IconButton(onClick = onOpenChanges, modifier = Modifier.size(OCSize.touch)) {
+                            Icon(
+                                Icons.Default.Description,
+                                contentDescription = stringResource(R.string.oc_home_open_changes),
+                                tint = c.textMuted,
+                            )
+                        }
+                        IconButton(onClick = onOpenSettings, modifier = Modifier.size(OCSize.touch)) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.oc_home_open_settings),
+                                tint = c.textMuted,
+                            )
+                        }
                     }
                 }
-            }
 
-            if (searching) {
-                item(key = "home-search") {
-                    OcTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = stringResource(R.string.oc_home_search),
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(searchFocusRequester)
-                            .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
-                    )
+                if (searching) {
+                    item(key = "home-search") {
+                        OcTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            label = stringResource(R.string.oc_home_search),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(searchFocusRequester)
+                                .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
+                        )
+                    }
                 }
-            }
 
-            if (loadingThreads) {
-                items(3, key = { "home-skeleton-$it" }) { ThreadRowSkeleton() }
-            } else if (visible.isEmpty()) {
-                item(key = "home-empty") {
-                    EmptyState(
-                        title = if (query.isBlank()) {
-                            stringResource(R.string.oc_home_empty_title)
-                        } else {
-                            stringResource(R.string.oc_home_search_empty_title)
-                        },
-                        message = if (query.isBlank()) {
-                            stringResource(R.string.oc_home_empty_message)
-                        } else {
-                            stringResource(R.string.oc_home_search_empty_message)
-                        },
-                        accent = c.purple,
-                        actionLabel = if (query.isBlank()) stringResource(R.string.oc_home_new_conversation) else null,
-                        onAction = onNewThread,
-                    )
-                }
-            } else {
-                items(visible, key = { it.id }) { thread ->
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        ThreadRow(
-                            thread,
-                            card = wide,
-                            modifier = if (wide) Modifier.widthIn(max = 520.dp) else Modifier,
-                        ) { onOpenThread(thread.id) }
+                if (loadingThreads) {
+                    items(3, key = { "home-skeleton-$it" }) { ThreadRowSkeleton() }
+                } else if (threadsError != null && threads.isEmpty()) {
+                    // P1-3: erro SÓ quando a carga de fato falhou (sinal do VM) e
+                    // não há dados — o EmptyState real (sem conversas) permanece
+                    // intacto nos demais casos.
+                    item(key = "home-error") {
+                        ErrorState(
+                            title = stringResource(R.string.oc_state_error_threads_title),
+                            detail = buildString {
+                                append(stringResource(R.string.oc_state_error_detail_generic))
+                                threadsError?.takeIf { it.isNotBlank() }?.let {
+                                    append('\n')
+                                    append(it)
+                                }
+                            },
+                            onRetry = onRetryThreads,
+                        )
+                    }
+                } else if (visible.isEmpty()) {
+                    item(key = "home-empty") {
+                        EmptyState(
+                            title = if (query.isBlank()) {
+                                stringResource(R.string.oc_home_empty_title)
+                            } else {
+                                stringResource(R.string.oc_home_search_empty_title)
+                            },
+                            message = if (query.isBlank()) {
+                                stringResource(R.string.oc_home_empty_message)
+                            } else {
+                                stringResource(R.string.oc_home_search_empty_message)
+                            },
+                            accent = c.purple,
+                            actionLabel = if (query.isBlank()) stringResource(R.string.oc_home_new_conversation) else null,
+                            onAction = onNewThread,
+                        )
+                    }
+                } else {
+                    items(visible, key = { it.id }) { thread ->
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ThreadRow(
+                                thread,
+                                card = wide,
+                                modifier = if (wide) Modifier.widthIn(max = 520.dp) else Modifier,
+                            ) { onOpenThread(thread.id) }
+                        }
                     }
                 }
             }
@@ -383,6 +417,24 @@ private fun HomeScreenDarkPreview() {
     OpenCodexTheme(darkTheme = true) {
         HomeScreen(
             threads = emptyList(),
+            onOpenThread = {},
+            onNewThread = {},
+            onOpenSettings = {},
+            onOpenChanges = {},
+            onOpenPanel = {},
+        )
+    }
+}
+
+@Preview(name = "Home · Dark (erro + retry)", showBackground = true, backgroundColor = HOME_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomeScreenDarkErrorPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        // P1-3: estado de erro com retry — nunca EmptyState quando a carga falhou.
+        HomeScreen(
+            threads = emptyList(),
+            threadsError = "connection reset by peer",
+            onRetryThreads = {},
             onOpenThread = {},
             onNewThread = {},
             onOpenSettings = {},

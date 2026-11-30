@@ -40,7 +40,6 @@ data class ChatMessage(
     val id: String,
     val threadId: String,
     val author: String,
-    val authorColor: Long,
     val body: String,
     val fromUser: Boolean,
     val time: String = "9:30",

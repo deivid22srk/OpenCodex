@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,6 +54,7 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.OCWindow
 
 private const val LOG_WINDOW = 40
 
@@ -101,95 +104,101 @@ fun SettingsScreen(
             subtitle = stringResource(R.string.oc_settings_subtitle, versionName),
             onBack = onBack,
         )
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            item(key = "settings-group-account") { GroupTitle(stringResource(R.string.oc_settings_group_account)) }
-            item(key = "settings-account-card") {
-                AccountCard(
-                    account = account,
-                    logoutEnabled = !busy,
-                    onLogout = { confirmLogout = true },
-                )
+        // P3-3: conteúdo centralizado com largura máxima (720 dp).
+        Box(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        LazyColumn(Modifier.widthIn(max = OCWindow.contentMax).fillMaxSize()) {
+                item(key = "settings-group-account") { GroupTitle(stringResource(R.string.oc_settings_group_account)) }
+                item(key = "settings-account-card") {
+                    AccountCard(
+                        account = account,
+                        logoutEnabled = !busy,
+                        onLogout = { confirmLogout = true },
+                    )
+                }
+                item(key = "settings-api-key") {
+                    ValueRow(
+                        title = stringResource(R.string.oc_settings_api_key),
+                        value = stringResource(R.string.oc_settings_api_key_value),
+                    )
+                }
+                item(key = "settings-group-agent") { GroupTitle(stringResource(R.string.oc_settings_group_agent)) }
+                item(key = "settings-model") {
+                    ValueRow(
+                        title = stringResource(R.string.oc_settings_model),
+                        value = providerName.ifBlank { stringResource(R.string.oc_settings_model_default) },
+                    )
+                }
+                item(key = "settings-provider") {
+                    ActionRow(
+                        title = stringResource(R.string.oc_settings_provider),
+                        value = providerName.ifBlank { stringResource(R.string.oc_settings_provider_default) },
+                        leadingIcon = Icons.Default.Dns,
+                        onClick = onOpenProviders,
+                    )
+                }
+                item(key = "settings-panel") {
+                    ActionRow(
+                        title = stringResource(R.string.oc_panel_title),
+                        value = stringResource(R.string.oc_panel_subtitle),
+                        leadingIcon = Icons.Default.Extension,
+                        onClick = onOpenPanel,
+                    )
+                }
+                item(key = "settings-group-environment") { GroupTitle(stringResource(R.string.oc_settings_group_environment)) }
+                item(key = "settings-environment") {
+                    ValueRow(
+                        title = stringResource(R.string.oc_settings_environment),
+                        value = stringResource(R.string.oc_settings_environment_value),
+                    )
+                }
+                item(key = "settings-codex") {
+                    ValueRow(
+                        title = stringResource(R.string.oc_settings_codex),
+                        value = codexInfo,
+                    )
+                }
+                item(key = "settings-version") {
+                    ValueRow(
+                        title = stringResource(R.string.oc_settings_version),
+                        value = versionName.ifBlank { stringResource(R.string.oc_duration_none) },
+                    )
+                }
+                item(key = "settings-import") {
+                    PrimaryButton(
+                        text = if (busy) {
+                            stringResource(R.string.oc_settings_installing)
+                        } else {
+                            stringResource(R.string.oc_settings_import_codex)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
+                        color = c.surfaceHigh,
+                        contentColor = c.text,
+                        enabled = !busy,
+                        onClick = { picker.launch("application/gzip") },
+                    )
+                }
+                item(key = "settings-group-advanced") { GroupTitle(stringResource(R.string.oc_settings_group_advanced)) }
+                item(key = "settings-logs") {
+                    ActionRow(
+                        title = stringResource(R.string.oc_settings_logs),
+                        value = if (showLogs) {
+                            stringResource(R.string.oc_settings_logs_hide)
+                        } else {
+                            stringResource(R.string.oc_settings_logs_readonly)
+                        },
+                        leadingIcon = Icons.Default.BugReport,
+                        onClick = { showLogs = !showLogs },
+                    )
+                }
+                if (showLogs) {
+                    item(key = "settings-logs-block") { LogsBlock(logs) }
+                }
+                item(key = "settings-bottom") { Spacer(Modifier.height(OCSpace.xxl)) }
             }
-            item(key = "settings-api-key") {
-                ValueRow(
-                    title = stringResource(R.string.oc_settings_api_key),
-                    value = stringResource(R.string.oc_settings_api_key_value),
-                )
             }
-            item(key = "settings-group-agent") { GroupTitle(stringResource(R.string.oc_settings_group_agent)) }
-            item(key = "settings-model") {
-                ValueRow(
-                    title = stringResource(R.string.oc_settings_model),
-                    value = providerName.ifBlank { stringResource(R.string.oc_settings_model_default) },
-                )
-            }
-            item(key = "settings-provider") {
-                ActionRow(
-                    title = stringResource(R.string.oc_settings_provider),
-                    value = providerName.ifBlank { stringResource(R.string.oc_settings_provider_default) },
-                    leadingIcon = Icons.Default.Dns,
-                    onClick = onOpenProviders,
-                )
-            }
-            item(key = "settings-panel") {
-                ActionRow(
-                    title = stringResource(R.string.oc_panel_title),
-                    value = stringResource(R.string.oc_panel_subtitle),
-                    leadingIcon = Icons.Default.Extension,
-                    onClick = onOpenPanel,
-                )
-            }
-            item(key = "settings-group-environment") { GroupTitle(stringResource(R.string.oc_settings_group_environment)) }
-            item(key = "settings-environment") {
-                ValueRow(
-                    title = stringResource(R.string.oc_settings_environment),
-                    value = stringResource(R.string.oc_settings_environment_value),
-                )
-            }
-            item(key = "settings-codex") {
-                ValueRow(
-                    title = stringResource(R.string.oc_settings_codex),
-                    value = codexInfo,
-                )
-            }
-            item(key = "settings-version") {
-                ValueRow(
-                    title = stringResource(R.string.oc_settings_version),
-                    value = versionName.ifBlank { stringResource(R.string.oc_duration_none) },
-                )
-            }
-            item(key = "settings-import") {
-                PrimaryButton(
-                    text = if (busy) {
-                        stringResource(R.string.oc_settings_installing)
-                    } else {
-                        stringResource(R.string.oc_settings_import_codex)
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
-                    color = c.surfaceHigh,
-                    contentColor = c.text,
-                    enabled = !busy,
-                    onClick = { picker.launch("application/gzip") },
-                )
-            }
-            item(key = "settings-group-advanced") { GroupTitle(stringResource(R.string.oc_settings_group_advanced)) }
-            item(key = "settings-logs") {
-                ActionRow(
-                    title = stringResource(R.string.oc_settings_logs),
-                    value = if (showLogs) {
-                        stringResource(R.string.oc_settings_logs_hide)
-                    } else {
-                        stringResource(R.string.oc_settings_logs_readonly)
-                    },
-                    leadingIcon = Icons.Default.BugReport,
-                    onClick = { showLogs = !showLogs },
-                )
-            }
-            if (showLogs) {
-                item(key = "settings-logs-block") { LogsBlock(logs) }
-            }
-            item(key = "settings-bottom") { Spacer(Modifier.height(OCSpace.xxl)) }
-        }
     }
 
     if (confirmLogout) {

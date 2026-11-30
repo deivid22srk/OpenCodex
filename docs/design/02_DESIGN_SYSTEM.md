@@ -53,7 +53,7 @@ Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto
 
 | Componente | Especificação |
 |---|---|
-| `AppScaffold` | Wrapper de `Scaffold` M3 com `contentWindowInsets` corretos; TODAS as telas usam; sem Box raiz manual |
+| Estrutura de tela | Telas usam `Box` raiz + insets explícitos (`statusBarsPadding`/`navigationBarsPadding`/`imePadding`) com tokens — um wrapper `AppScaffold` foi avaliado e NÃO implementado nesta fase (backlog: migração para `Scaffold` M3 por tela; decidido na rodada 1 para não duplicar estrutura já estável) |
 | `OcTopBar` | `TopAppBar` M3 (.Experimental): back 48dp, título/subtítulo, ações; substitui `AgentTopBar` |
 | `PrimaryButton` / `SecondaryButton` / `TextButton48` | Mantém tokens; `TextButton48` para ações terciárias ≥48dp |
 | `OcTextField` | Campo único do app: tokens de cor, `imeAction` configurável, trailing slot (toggle de senha, limpar), suporte a erro com `supportingText` |
@@ -68,7 +68,7 @@ Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto
 | `FeaturePanelSheet` | Painel vira `ModalBottomSheet` M3 (drag handle, `TabRow` ≥48dp, conteúdo lazy por aba com estados) |
 | `ComposerBar` | Input do chat: card `surfaceHigh`, placeholder, send 48dp (Ícone `Send`/`Stop` por estado), `imePadding` |
 | `ThemeIcon` | Ícone do app em componentes (blob vetorial) |
-| `OcSwitch` | Switch M3 para preferências (substitui checkbox quando aplicável) |
+| Switch temático | `Switch` M3 diretamente com cores do tema (sem wrapper próprio — `OcSwitch` foi descartado por não adicionar valor sobre o M3; usado no Provider/Settings) |
 
 Ícones: **um único conjunto** — `material-icons-extended` já presente; nunca emoji como ícone ("⚠" removido).
 
@@ -88,7 +88,7 @@ Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto
 
 ## 5. Arquitetura de UI
 
-1. **Host**: `MainActivity` com `enableEdgeToEdge()`; `OpenCodexApp` mantém `when(screen)` mas envolvido em `AnimatedContent`; **z-order corrigido**: ApprovalSheet por último, depois FeaturePanelSheet (sheet não pode cobrir aprovação).
+1. **Host**: `MainActivity` com `enableEdgeToEdge()`; `OpenCodexApp` mantém `when(screen)` mas envolvido em `AnimatedContent`; **z-order corrigido**: telas → `FeaturePanelSheet` → **`ApprovalSheet` por último** (a aprovação é composta depois do painel e nunca pode ser coberta por ele) → `OcSnackbarHost`.
 2. **BackHandler**: painel aberto → fecha painel; Providers/Settings/Changes com formulário sujo → confirmar descarte; Agent → Home; demais → comportamento padrão.
 3. **rememberSaveable**: todo estado local de formulário/aba/busca (chave da API, aba do painel, busca, featurePanel via estado do host).
 4. **Perf**: `collectAsStateWithLifecycle` no host; `currentProvider()` vira estado do VM (cache); leitura de arquivos com `Dispatchers.IO`; debounce 250ms na busca de `@`; diffs como `StateFlow` derivado (não chamado na composição).

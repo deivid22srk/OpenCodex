@@ -37,6 +37,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
+import app.opencodex.ui.theme.OpenCodexTheme
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -302,6 +305,54 @@ fun ProviderScreen(
                 onBack()
             },
             onDismiss = { discardConfirmOpen = false },
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Previews
+
+private const val PROVIDER_PREVIEW_LIGHT_BG = 0xFFF7F6FA
+private const val PROVIDER_PREVIEW_DARK_BG = 0xFF0A0910
+
+@Preview(name = "Provider · Light (form preenchido)", showBackground = true, backgroundColor = PROVIDER_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun ProviderScreenLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        ProviderScreen(
+            current = ProviderConfig(
+                id = "meu-gateway",
+                name = "Meu gateway",
+                baseUrl = "https://gateway.local/v1",
+                model = "gpt-5-codex",
+                apiKey = "sk-local-000",
+                requiresOpenAiAuth = false,
+            ),
+            busy = false,
+            onSave = {},
+            onClear = {},
+            onBack = {},
+        )
+    }
+}
+
+@Preview(name = "Provider · Dark (erro de validação)", showBackground = true, backgroundColor = PROVIDER_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ProviderScreenDarkErrorPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        // Base URL sem esquema → urlError (suporte + borda de erro) + intro.
+        ProviderScreen(
+            current = ProviderConfig(
+                id = "meu-gateway",
+                name = "Meu gateway",
+                baseUrl = "gateway.local/v1",
+                model = "gpt-5-codex",
+                apiKey = "",
+                requiresOpenAiAuth = true,
+            ),
+            busy = false,
+            onSave = {},
+            onClear = {},
+            onBack = {},
         )
     }
 }

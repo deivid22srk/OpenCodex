@@ -44,11 +44,21 @@ class FeatureNotificationController(
                         post(NOTIFICATION_TURN, appContext.getString(R.string.oc_notif_title_codex), body)
                     }
 
-                    is UiEvent.Approval -> post(
-                        NOTIFICATION_APPROVAL,
-                        appContext.getString(R.string.oc_notif_approval_title),
-                        appContext.getString(R.string.oc_notif_approval_body, event.title),
-                    )
+                    is UiEvent.Approval -> {
+                        // P2-1: título do evento é identificador estável
+                        // (ApprovalTitleKind) — resolvido por recursos aqui.
+                        val kindTitle = appContext.getString(
+                            when (event.titleKind) {
+                                app.opencodex.codex.ApprovalTitleKind.COMMAND -> R.string.oc_approval_title_command
+                                app.opencodex.codex.ApprovalTitleKind.FILE_CHANGE -> R.string.oc_approval_title_file_change
+                            },
+                        )
+                        post(
+                            NOTIFICATION_APPROVAL,
+                            appContext.getString(R.string.oc_notif_approval_title),
+                            appContext.getString(R.string.oc_notif_approval_body, kindTitle),
+                        )
+                    }
 
                     else -> Unit
                 }

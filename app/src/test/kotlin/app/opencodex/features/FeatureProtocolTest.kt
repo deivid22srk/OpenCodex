@@ -97,11 +97,24 @@ class FeatureProtocolTest {
 
     @Test
     fun `risk warnings are explicit about proot and disabled approvals`() {
-        val warning = FeatureProtocol.riskWarning("never", "danger-full-access")
-        assertNotNull(warning)
-        assertTrue(warning!!.contains("sem confirmação"))
-        assertTrue(FeatureProtocol.riskWarning("on-request", "workspace-write")!!.contains("proot"))
+        // P2-1 (rodada 2): contrato estável RiskWarningId — a severidade da
+        // combinação perigosa continua sendo verificada (antes eram substrings
+        // PT); a UI mapeia cada id para recursos oc_risk_* com o detalhe
+        // técnico (proot/Android, sandbox) como argumento de formato.
+        assertEquals(
+            RiskWarningId.APPROVALS_OFF_FULL_ACCESS,
+            FeatureProtocol.riskWarning("never", "danger-full-access"),
+        )
+        assertEquals(
+            RiskWarningId.APPROVALS_OFF,
+            FeatureProtocol.riskWarning("never", "workspace-write"),
+        )
+        assertEquals(
+            RiskWarningId.SANDBOX_INEFFECTIVE,
+            FeatureProtocol.riskWarning("on-request", "workspace-write"),
+        )
         assertNull(FeatureProtocol.riskWarning("on-request", "danger-full-access"))
+        assertNull(FeatureProtocol.riskWarning("on-request", null))
     }
 
     @Test
@@ -110,7 +123,9 @@ class FeatureProtocolTest {
         assertEquals(8, commands.size)
         assertEquals(listOf("/new", "/resume", "/fork", "/compact", "/diff", "/review", "/init", "/status"),
             commands.map { it.id.label })
+        // Bloqueio local sem thread (P2-1: identificador, não texto PT).
         assertFalse(commands.first { it.id == FeatureCommandId.FORK }.enabled)
+        assertEquals(FeatureCommandBlock.NEEDS_THREAD, commands.first { it.id == FeatureCommandId.FORK }.blocked)
         assertTrue(commands.first { it.id == FeatureCommandId.NEW }.enabled)
 
         val blocked = featureCommands(
@@ -119,9 +134,13 @@ class FeatureProtocolTest {
             disabled = mapOf(FeatureProtocol.THREAD_TURNS_LIST to "not supported yet"),
         )
         assertFalse(blocked.first { it.id == FeatureCommandId.REVIEW }.enabled)
+        // Turno ocupado → bloqueio local TURN_BUSY.
+        assertEquals(FeatureCommandBlock.TURN_BUSY, blocked.first { it.id == FeatureCommandId.REVIEW }.blocked)
         val diff = blocked.first { it.id == FeatureCommandId.DIFF }
         assertFalse(diff.enabled)
-        assertEquals("not supported yet", diff.reason)
+        // Motivo do app-server segue cru como detalhe técnico.
+        assertEquals("not supported yet", diff.serverReason)
+        assertNull(diff.blocked)
     }
 
     private fun assertCatch(block: () -> Unit) {

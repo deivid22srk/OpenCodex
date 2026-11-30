@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -49,17 +51,23 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.opencodex.R
 import app.opencodex.data.DiffInfo
+import app.opencodex.features.DiffEntry
+import app.opencodex.features.FeatureCommandId
 import app.opencodex.features.FeatureProtocol
 import app.opencodex.features.FeatureViewModel
 import app.opencodex.features.FileMatch
 import app.opencodex.features.ModelOption
+import app.opencodex.features.RiskWarningId
 import app.opencodex.features.ThreadOption
 import app.opencodex.features.UsageView
 import app.opencodex.ui.components.ConfirmDialog
 import app.opencodex.ui.components.DiffCard
+import app.opencodex.ui.components.ErrorStateCompact
 import app.opencodex.ui.components.OcChip
 import app.opencodex.ui.components.OcTextField
 import app.opencodex.ui.components.PanelTab
@@ -71,13 +79,18 @@ import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.OCWindow
+import app.opencodex.ui.theme.OpenCodexTheme
 import kotlinx.coroutines.delay
 
 /**
  * Conteúdo das 5 abas do painel de recursos, montado dentro do shell
  * [app.opencodex.ui.components.FeaturePanelSheet] (o dono do estado da aba é o
  * host, salvo com `rememberSaveable`). Cada aba é um [LazyColumn] com itens
- * reais (keys) e estados loading (skeleton) / vazio (texto) / erro (aviso).
+ * reais (keys) e estados loading (skeleton) / vazio (texto) / erro compacto
+ * com retry ([ErrorStateCompact], P1-3 — setado por `modelsError`,
+ * `threadsError`, `filesError`, `statusError` no FeatureViewModel; erro SÓ
+ * quando a carga falhou com dados vazios — vazio real segue intacto).
  */
 @Composable
 fun FeaturePanelTabContent(
@@ -90,12 +103,17 @@ fun FeaturePanelTabContent(
     // O sheet é SEMPRE claro (surfaceSheet idêntico nos dois temas): dentro do
     // painel os componentes leem a paleta clara, garantindo AA sobre o sheet.
     CompositionLocalProvider(LocalOCColors provides OCLightColors) {
-        when (tab) {
-            PanelTab.MODELS -> ModelsTab(feature)
-            PanelTab.SECURITY -> SecurityTab(feature)
-            PanelTab.THREADS -> ThreadsTab(feature, onOpenThread)
-            PanelTab.FILES -> FilesTab(feature, onOpenFilesScreen)
-            PanelTab.STATUS -> StatusTab(feature, threadId)
+        // P3-3: conteúdo das abas centralizado com largura máxima (720 dp).
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = OCWindow.contentMax).fillMaxWidth()) {
+                when (tab) {
+                    PanelTab.MODELS -> ModelsTab(feature)
+                    PanelTab.SECURITY -> SecurityTab(feature)
+                    PanelTab.THREADS -> ThreadsTab(feature, onOpenThread)
+                    PanelTab.FILES -> FilesTab(feature, onOpenFilesScreen)
+                    PanelTab.STATUS -> StatusTab(feature, threadId)
+                }
+            }
         }
     }
 }
@@ -110,6 +128,7 @@ private fun ModelsTab(feature: FeatureViewModel) {
     val effort by feature.effort.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
     val busy by feature.busy.collectAsStateWithLifecycle()
+    val modelsError by feature.modelsError.collectAsStateWithLifecycle()
 
     LazyColumn(Modifier.fillMaxWidth()) {
         item(key = "models-header") {
@@ -124,6 +143,14 @@ private fun ModelsTab(feature: FeatureViewModel) {
         }
         when {
             busy && models.isEmpty() -> item(key = "models-loading") { LoadingBlock() }
+            models.isEmpty() && modelsError != null -> item(key = "models-error") {
+                // P1-3: carga de modelos falhou — ErrorState compacto + retry.
+                ErrorStateCompact(
+                    title = stringResource(R.string.oc_state_error_models_title),
+                    detail = stringResource(R.string.oc_state_error_detail_generic),
+                    onRetry = feature::refreshAsync,
+                )
+            }
             models.isEmpty() -> item(key = "models-empty") { MiniEmpty(stringResource(R.string.oc_panel_empty_models)) }
             else -> items(models, key = { it.id }) { model ->
                 ModelCard(
@@ -247,8 +274,8 @@ private fun SecurityTab(feature: FeatureViewModel) {
                 onClick = { feature.setSandbox(option) },
             )
         }
-        FeatureProtocol.riskWarning(approval, sandbox)?.let { warning ->
-            item(key = "sec-risk") { Warning(warning) }
+        FeatureProtocol.riskWarning(approval, sandbox)?.let { id ->
+            item(key = "sec-risk") { Warning(riskWarningText(id, sandbox)) }
         }
         disabled[FeatureProtocol.CONFIG_BATCH_WRITE]?.let { reason ->
             item(key = "sec-disabled") { Warning(reason) }
@@ -303,6 +330,15 @@ private fun OptionRow(label: String, detail: String, active: Boolean, onClick: (
     }
 }
 
+/** P2-1: RiskWarningId → recurso localizado (o sandbox segue como detalhe técnico). */
+@Composable
+private fun riskWarningText(id: RiskWarningId, sandbox: String?): String = when (id) {
+    RiskWarningId.APPROVALS_OFF_FULL_ACCESS -> stringResource(R.string.oc_risk_approvals_off_full_access)
+    RiskWarningId.APPROVALS_OFF -> stringResource(R.string.oc_risk_approvals_off)
+    RiskWarningId.SANDBOX_INEFFECTIVE ->
+        stringResource(R.string.oc_risk_sandbox_ineffective, sandbox.orEmpty())
+}
+
 // ---------------------------------------------------------------- Conversas
 
 @Composable
@@ -310,7 +346,35 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
     val threads by feature.threads.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
     val busy by feature.busy.collectAsStateWithLifecycle()
+    val threadsError by feature.threadsError.collectAsStateWithLifecycle()
+    ThreadsContent(
+        threads = threads,
+        disabled = disabled,
+        busy = busy,
+        threadsError = threadsError,
+        onOpenThread = onOpenThread,
+        onRefresh = feature::refreshThreadsAsync,
+        onRename = { id, name -> feature.renameThread(id, name) },
+        onArchive = { feature.archiveThread(it) },
+        onFork = { feature.runCommand(FeatureCommandId.FORK, it) },
+        onDelete = { feature.deleteThread(it) },
+    )
+}
 
+/** Conteúdo puro da aba Conversas (parametrizado para previews sem VM). */
+@Composable
+private fun ThreadsContent(
+    threads: List<ThreadOption>,
+    disabled: Map<String, String>,
+    busy: Boolean,
+    threadsError: String?,
+    onOpenThread: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onRename: (String, String) -> Unit,
+    onArchive: (String) -> Unit,
+    onFork: (String) -> Unit,
+    onDelete: (String) -> Unit,
+) {
     // Ações com estado local salvo: menu de renomear/apagar etc.
     var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -321,7 +385,7 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
             PanelHeader(
                 stringResource(R.string.oc_panel_threads_header),
                 stringResource(R.string.oc_action_refresh),
-                feature::refreshThreadsAsync,
+                onRefresh,
             )
         }
         disabled["thread/list"]?.let { reason ->
@@ -329,6 +393,14 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
         }
         when {
             busy && threads.isEmpty() -> item(key = "threads-loading") { LoadingBlock() }
+            threads.isEmpty() && threadsError != null -> item(key = "threads-error") {
+                // P1-3: carga de conversas falhou — ErrorState compacto + retry.
+                ErrorStateCompact(
+                    title = stringResource(R.string.oc_state_error_threads_title),
+                    detail = stringResource(R.string.oc_state_error_detail_generic),
+                    onRetry = onRefresh,
+                )
+            }
             threads.isEmpty() -> item(key = "threads-empty") { MiniEmpty(stringResource(R.string.oc_panel_empty_threads)) }
             else -> items(threads, key = { it.id }) { thread ->
                 ThreadRowCard(
@@ -342,11 +414,11 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
                         name = thread.name.orEmpty()
                     },
                     onSaveName = {
-                        feature.renameThread(thread.id, name)
+                        onRename(thread.id, name)
                         renamingId = null
                     },
-                    onArchive = { feature.archiveThread(thread.id) },
-                    onFork = { feature.runCommand(app.opencodex.features.FeatureCommandId.FORK, thread.id) },
+                    onArchive = { onArchive(thread.id) },
+                    onFork = { onFork(thread.id) },
                     onRequestDelete = { deleteTarget = thread.id },
                 )
             }
@@ -370,7 +442,7 @@ private fun ThreadsTab(feature: FeatureViewModel, onOpenThread: (String) -> Unit
             dismissLabel = stringResource(R.string.oc_action_cancel),
             destructive = true,
             onConfirm = {
-                feature.deleteThread(target)
+                onDelete(target)
                 deleteTarget = null
             },
             onDismiss = { deleteTarget = null },
@@ -501,6 +573,7 @@ private fun FilesTab(feature: FeatureViewModel, onOpenFilesScreen: () -> Unit) {
     val matches by feature.matches.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
     val busy by feature.busy.collectAsStateWithLifecycle()
+    val filesError by feature.filesError.collectAsStateWithLifecycle()
 
     // Debounce de 250 ms (BUG #13) — mesmo padrão da menção `@` no chat.
     LaunchedEffect(query) {
@@ -541,6 +614,15 @@ private fun FilesTab(feature: FeatureViewModel, onOpenFilesScreen: () -> Unit) {
         if (query.isNotBlank()) {
             when {
                 busy && matches.isEmpty() -> item(key = "files-loading") { LoadingBlock() }
+                matches.isEmpty() && filesError != null -> item(key = "files-error") {
+                    // P1-3: busca falhou (não é "nenhum arquivo encontrado") —
+                    // ErrorState compacto + retry refazendo a busca atual.
+                    ErrorStateCompact(
+                        title = stringResource(R.string.oc_state_error_files_title),
+                        detail = stringResource(R.string.oc_state_error_detail_generic),
+                        onRetry = { feature.searchFiles(query) },
+                    )
+                }
                 matches.isEmpty() -> item(key = "files-empty") { MiniEmpty(stringResource(R.string.oc_panel_empty_files)) }
                 else -> items(matches, key = { it.path }) { match ->
                     FileMatchRow(match, onClick = { feature.pickFile(match.path) })
@@ -633,19 +715,43 @@ private fun OpenReaderEntry(onOpen: () -> Unit) {
 
 @Composable
 private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
-    val c = OCColors.current
     val status by feature.status.collectAsStateWithLifecycle()
     val usage by feature.usage.collectAsStateWithLifecycle()
     val diffs by feature.diffs.collectAsStateWithLifecycle()
     val disabled by feature.disabled.collectAsStateWithLifecycle()
     val busy by feature.busy.collectAsStateWithLifecycle()
+    val statusError by feature.statusError.collectAsStateWithLifecycle()
+    StatusContent(
+        status = status,
+        usage = usage,
+        diffs = diffs,
+        disabled = disabled,
+        busy = busy,
+        statusError = statusError,
+        onRefresh = feature::refreshAsync,
+        onReloadDiffs = { threadId?.let { feature.runCommand(FeatureCommandId.DIFF, it) } },
+    )
+}
 
+/** Conteúdo puro da aba Status (parametrizado para previews sem VM). */
+@Composable
+private fun StatusContent(
+    status: String,
+    usage: UsageView?,
+    diffs: List<DiffEntry>,
+    disabled: Map<String, String>,
+    busy: Boolean,
+    statusError: String?,
+    onRefresh: () -> Unit,
+    onReloadDiffs: () -> Unit,
+) {
+    val c = OCColors.current
     LazyColumn(Modifier.fillMaxWidth()) {
         item(key = "status-header") {
             PanelHeader(
                 stringResource(R.string.oc_panel_status_header),
                 stringResource(R.string.oc_action_refresh),
-                feature::refreshAsync,
+                onRefresh,
             )
         }
         if (busy && status.isBlank()) {
@@ -663,6 +769,17 @@ private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
         disabled[FeatureProtocol.RATE_LIMITS_READ]?.let { reason ->
             item(key = "status-disabled") { Warning(reason) }
         }
+        if (statusError != null && usage == null) {
+            item(key = "status-error") {
+                // P1-3: carga dos limites/uso falhou e nada chegou — ErrorState
+                // compacto + retry; o texto de status local continua visível.
+                ErrorStateCompact(
+                    title = stringResource(R.string.oc_state_error_status_title),
+                    detail = stringResource(R.string.oc_state_error_detail_generic),
+                    onRetry = onRefresh,
+                )
+            }
+        }
         usage?.let { usageView ->
             item(key = "status-usage") { UsageCard(usageView) }
         }
@@ -670,9 +787,8 @@ private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
             PanelHeader(
                 stringResource(R.string.oc_panel_diffs_header),
                 stringResource(R.string.oc_panel_reload),
-            ) {
-                threadId?.let { feature.runCommand(app.opencodex.features.FeatureCommandId.DIFF, it) }
-            }
+                onReloadDiffs,
+            )
         }
         disabled[FeatureProtocol.THREAD_TURNS_LIST]?.let { reason ->
             item(key = "status-disabled-diffs") { Warning(reason) }
@@ -797,4 +913,141 @@ private fun Warning(text: String) {
         style = OCType.labelSmall,
         color = c.amber,
     )
+}
+
+// ---------------------------------------------------------------- Previews
+
+private const val PANEL_PREVIEW_LIGHT_BG = 0xFFF7F6FA
+private const val PANEL_PREVIEW_DARK_BG = 0xFF0A0910
+
+private val panelPreviewThreads = listOf(
+    ThreadOption("thr_1", "Refatorar cliente HTTP", "Extraí o retry para uma classe própria."),
+    ThreadOption("thr_2", null, "Corrigir os testes do parser de linhas JSON."),
+    ThreadOption("thr_3", "Migrar build para K2", null),
+)
+
+private val panelPreviewUsage = UsageView(usedPercent = 42, windowMinutes = 300, resetsAt = null)
+
+private val panelPreviewDiffs = listOf(
+    DiffEntry(
+        path = "app/src/main/kotlin/app/opencodex/codex/CodexClient.kt",
+        patch = "@@ -1,6 +1,8 @@\n package app.opencodex.codex\n \n+import app.opencodex.R\n import kotlinx.serialization.json.Json\n-import kotlinx.serialization.json.JsonElement\n+import kotlinx.serialization.json.JsonObject",
+    ),
+    DiffEntry(
+        path = "app/src/main/res/values/strings.xml",
+        patch = "@@ -318,4 +318,9 @@\n <resources>\n-    <string name=\"old\">x</string>\n+    <string name=\"new\">y</string>\n+    <string name=\"extra\">z</string>\n </resources>",
+    ),
+)
+
+/** Envelope visual dos previews: superfície do sheet (sempre claro) + paleta clara. */
+@Composable
+private fun PanelPreviewShell(content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(OCColors.current.surfaceSheet)
+            .padding(vertical = OCSpace.md),
+    ) {
+        content()
+    }
+}
+
+@Preview(name = "Painel · Aba Conversas (Light)", showBackground = true, backgroundColor = PANEL_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun PanelThreadsLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        // P2-3: aba Conversas com itens fake — o sheet é SEMPRE claro.
+        CompositionLocalProvider(LocalOCColors provides OCLightColors) {
+            PanelPreviewShell {
+                ThreadsContent(
+                    threads = panelPreviewThreads,
+                    disabled = emptyMap(),
+                    busy = false,
+                    threadsError = null,
+                    onOpenThread = {},
+                    onRefresh = {},
+                    onRename = { _, _ -> },
+                    onArchive = {},
+                    onFork = {},
+                    onDelete = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Painel · Aba Conversas (Dark)", showBackground = true, backgroundColor = PANEL_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PanelThreadsDarkPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        CompositionLocalProvider(LocalOCColors provides OCLightColors) {
+            PanelPreviewShell {
+                ThreadsContent(
+                    threads = panelPreviewThreads,
+                    disabled = emptyMap(),
+                    busy = false,
+                    threadsError = null,
+                    onOpenThread = {},
+                    onRefresh = {},
+                    onRename = { _, _ -> },
+                    onArchive = {},
+                    onFork = {},
+                    onDelete = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Painel · Aba Status (Light)", showBackground = true, backgroundColor = PANEL_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun PanelStatusLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        CompositionLocalProvider(LocalOCColors provides OCLightColors) {
+            // Texto de status composto com os MESMOS recursos do VM (locale correto).
+            val statusText = listOf(
+                stringResource(R.string.oc_status_model_line, "gpt-5-codex", "high"),
+                stringResource(R.string.oc_status_approval_line, "on-request", "danger-full-access"),
+                stringResource(R.string.oc_status_usage_window, 42, 300),
+            ).joinToString("\n")
+            PanelPreviewShell {
+                StatusContent(
+                    status = statusText,
+                    usage = panelPreviewUsage,
+                    diffs = panelPreviewDiffs,
+                    disabled = emptyMap(),
+                    busy = false,
+                    statusError = null,
+                    onRefresh = {},
+                    onReloadDiffs = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Painel · Aba Status (Dark)", showBackground = true, backgroundColor = PANEL_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PanelStatusDarkPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        CompositionLocalProvider(LocalOCColors provides OCLightColors) {
+            val statusText = listOf(
+                stringResource(R.string.oc_status_model_line, "gpt-5-codex", "high"),
+                stringResource(R.string.oc_status_approval_line, "on-request", "danger-full-access"),
+                stringResource(R.string.oc_status_usage_window, 42, 300),
+            ).joinToString("\n")
+            PanelPreviewShell {
+                StatusContent(
+                    status = statusText,
+                    usage = panelPreviewUsage,
+                    diffs = panelPreviewDiffs,
+                    disabled = emptyMap(),
+                    busy = false,
+                    statusError = null,
+                    onRefresh = {},
+                    onReloadDiffs = {},
+                )
+            }
+        }
+    }
 }

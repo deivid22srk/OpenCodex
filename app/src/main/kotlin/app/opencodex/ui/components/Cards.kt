@@ -68,12 +68,12 @@ import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.ui.theme.rememberReducedMotion
 
-/** Cor de texto legível sobre um bubble colorido pelo autor. */
-private fun onColorFor(background: Color): Color {
-    val luminance = 0.2126f * background.red + 0.7152f * background.green + 0.0722f * background.blue
-    return if (luminance > 0.52f) Color(0xFF14131A) else Color(0xFFFFFFFF)
-}
-
+/**
+ * Bubble do chat. P3-2 (rodada 2): as cores vêm dos TOKENS
+ * `authorUser/onAuthorUser` e `authorAgent/onAuthorAgent` (pareados por tema,
+ * AA ≥ 4.5:1) — o campo `authorColor` foi removido do modelo e a inferência
+ * `onColorFor` (com os hex 0xFF14131A/White fora do tema) foi removida.
+ */
 @Composable
 fun MessageBubble(message: ChatMessage) {
     when {
@@ -86,8 +86,8 @@ fun MessageBubble(message: ChatMessage) {
 @Composable
 private fun TextMessage(message: ChatMessage) {
     val c = OCColors.current
-    val bubble = if (message.fromUser) Color(message.authorColor) else c.surfaceHigh
-    val textColor = if (message.fromUser) onColorFor(bubble) else c.text
+    val bubble = if (message.fromUser) c.authorUser else c.authorAgent
+    val textColor = if (message.fromUser) c.onAuthorUser else c.onAuthorAgent
 
     Column(
         Modifier
@@ -118,7 +118,16 @@ private fun TextMessage(message: ChatMessage) {
                         color = textColor,
                     )
                 } else {
-                    MarkdownText(message.body, onLink = null)
+                    // P1-1 (BUG #14): durante o streaming, o corpo que chega ao
+                    // MarkdownText (e ao CodeBlock/CodeHighlighter dentro dele)
+                    // é AMOSTRADO — re-parse limitado a ~8×/s em vez de a cada
+                    // delta. Mensagem completa (streaming=false) renderiza o
+                    // corpo EXATO direto; mensagens do usuário não passam por
+                    // markdown e não precisam de throttle.
+                    MarkdownText(
+                        rememberSampledText(message.body, message.streaming, message.id),
+                        onLink = null,
+                    )
                 }
                 if (message.streaming) StreamingCursor()
             }
@@ -421,7 +430,7 @@ fun ApprovalSheet(
     val onSheet = c.onSurfaceSheet
     // Regra do design system: alpha sobre texto nunca abaixo de 0.7.
     val onSheetMuted = onSheet.copy(alpha = 0.7f)
-    val onAccent = if (c.isDark) c.bg else Color.White
+    val onAccent = if (c.isDark) c.bg else c.surface
 
     ModalBottomSheet(
         onDismissRequest = { haptic(); onDismiss() },

@@ -164,7 +164,7 @@ class CodexClient(private val runtime: RuntimeManager) {
     suspend fun account(): Result<AccountState> {
         val result = call("account/read", buildJsonObject { put("refreshToken", false) })
         return result.mapCatching { element ->
-            val envelope = element as? JsonObject ?: throw IllegalStateException("account/read inválido")
+            val envelope = element as? JsonObject ?: throw IllegalStateException("invalid account/read response")
             val nested = envelope["account"] as? JsonObject
             val state = if (nested != null) json.decodeFromJsonElement<AccountState>(nested) else AccountState()
             state.copy(
@@ -200,7 +200,7 @@ class CodexClient(private val runtime: RuntimeManager) {
             buildJsonObject { put("cwd", cwd); put("serviceName", "opencodex") },
         )
         return result.mapCatching { element ->
-            val obj = element as? JsonObject ?: throw IllegalStateException("resposta inválida de thread/start")
+            val obj = element as? JsonObject ?: throw IllegalStateException("invalid thread/start response")
             val id = (obj["thread"] as? JsonObject)?.string("id")
                 ?: throw IllegalStateException("thread.id ausente")
             threadId = id
@@ -314,7 +314,7 @@ class CodexClient(private val runtime: RuntimeManager) {
                 "decline", "cancel" -> buildJsonObject {
                     put(
                         "denied",
-                        buildJsonObject { put("rejection", "Negado pelo usuário no OpenCodex") },
+                        buildJsonObject { put("rejection", "Denied by the user in OpenCodex") },
                     )
                 }
                 else -> JsonPrimitive(if (forSession) "approved_for_session" else "approved")
@@ -405,7 +405,7 @@ class CodexClient(private val runtime: RuntimeManager) {
                 when {
                     deferred == null -> Unit // out-of-order/duplicate reply: ignore it
                     error != null -> deferred.completeExceptionally(
-                        RpcException(error.code, error.message.ifBlank { "Erro JSON-RPC ${error.code}" }),
+                        RpcException(error.code, error.message.ifBlank { "JSON-RPC error ${error.code}" }),
                     )
                     else -> deferred.complete(message.result ?: JsonNull)
                 }
@@ -430,20 +430,24 @@ class CodexClient(private val runtime: RuntimeManager) {
         val parsed = runCatching {
             json.decodeFromJsonElement(ApprovalParams.serializer(), nested ?: obj ?: buildJsonObject {})
         }.getOrDefault(ApprovalParams())
+        // P2-1: título vira IDENTIFICADOR estável (ApprovalTitleKind) — a UI
+        // resolve `oc_approval_title_*`; o comando é detalhe técnico e, sem
+        // comando real, o método do wire (applyPatch) é neutro por locale.
+        val titleKind = if (method.contains("fileChange") || method.contains("applyPatch")) {
+            ApprovalTitleKind.FILE_CHANGE
+        } else {
+            ApprovalTitleKind.COMMAND
+        }
         val command = parsed.command
             ?: parsed.item?.effectiveCommand
             ?: parsed.item?.text
-            ?: "alteração de arquivos"
+            ?: "applyPatch"
         events.emit(
             UiEvent.Approval(
                 requestId = id,
-                title = if (method.contains("fileChange") || method.contains("applyPatch")) {
-                    "Review changes"
-                } else {
-                    "Run a command"
-                },
+                titleKind = titleKind,
                 command = command,
-                reason = parsed.reason ?: "O agente precisa de permissão para continuar.",
+                reason = parsed.reason,
                 kind = method,
                 threadId = parsed.threadId,
                 turnId = parsed.turnId,

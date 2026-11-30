@@ -1,5 +1,7 @@
 package app.opencodex.features
 
+import android.content.Context
+import app.opencodex.R
 import app.opencodex.codex.CodexClient
 import app.opencodex.codex.UiEvent
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +22,7 @@ import kotlinx.serialization.json.JsonObject
  * unavailable on this connection. The UI then disables those features with an
  * explanation (graceful degradation) instead of showing a fake capability.
  */
-class FeatureRepository(private val codex: CodexClient) {
+class FeatureRepository(private val codex: CodexClient, private val appContext: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _disabled = MutableStateFlow<Map<String, String>>(emptyMap())
     val disabled: StateFlow<Map<String, String>> = _disabled
@@ -46,7 +48,7 @@ class FeatureRepository(private val codex: CodexClient) {
     suspend fun <T> call(
         method: String,
         params: JsonElement?,
-        emptyReason: String = "Método indisponível nesta versão do Codex.",
+        emptyReason: String = appContext.getString(R.string.oc_repo_method_unavailable),
         parse: (JsonElement?) -> T?,
     ): Result<T> {
         val result = runCatching { codex.request(method, params) }
@@ -63,7 +65,7 @@ class FeatureRepository(private val codex: CodexClient) {
 
     /** For methods whose successful response is just `{}`. */
     suspend fun ack(method: String, params: JsonElement?): Result<JsonObject> =
-        call(method, params, "Método não aceito nesta versão do Codex.") { it as? JsonObject }
+        call(method, params, appContext.getString(R.string.oc_repo_method_rejected)) { it as? JsonObject }
 
     private fun recentError(): String? {
         val age = System.currentTimeMillis() - lastServerErrorAt

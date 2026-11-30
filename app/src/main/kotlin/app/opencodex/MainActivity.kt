@@ -92,6 +92,8 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val messages by vm.messages.collectAsStateWithLifecycle()
     val threads by vm.threads.collectAsStateWithLifecycle()
+    // P1-3: sinal de falha da carga de conversas para o ErrorState da Home.
+    val threadsError by vm.threadsError.collectAsStateWithLifecycle()
     val files by vm.files.collectAsStateWithLifecycle()
     val install by vm.install.collectAsStateWithLifecycle()
     val installError by vm.installError.collectAsStateWithLifecycle()
@@ -197,6 +199,8 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
 
                 Screen.Home -> HomeScreen(
                     threads = threads,
+                    threadsError = threadsError,
+                    onRetryThreads = { vm.refreshThreads() },
                     onOpenThread = { vm.openThread(it) },
                     onNewThread = { vm.newThread() },
                     onOpenSettings = { vm.navigate(Screen.Settings) },

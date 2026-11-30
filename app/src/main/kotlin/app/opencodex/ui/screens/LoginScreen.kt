@@ -56,7 +56,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
 import app.opencodex.R
+import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.codex.DeviceLogin
 import app.opencodex.ui.components.BrandHeader
 import app.opencodex.ui.components.CopyButton
@@ -388,6 +391,78 @@ private fun DeviceLoginCard(
             style = OCType.labelSmall,
             color = c.textFaint,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Previews
+
+private const val LOGIN_PREVIEW_LIGHT_BG = 0xFFF7F6FA
+private const val LOGIN_PREVIEW_DARK_BG = 0xFF0A0910
+
+private val loginPreviewDeviceLogin = DeviceLogin(
+    loginId = "login_42",
+    url = "https://auth.openai.com/device",
+    code = "WXK4-TR9Q",
+)
+
+@Preview(name = "Login · Light (inicial)", showBackground = true, backgroundColor = LOGIN_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun LoginScreenLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        LoginScreen(
+            context = androidx.compose.ui.platform.LocalContext.current,
+            deviceLogin = null,
+            busy = false,
+            onChatgpt = {},
+            onApiKey = {},
+            onCancel = {},
+        )
+    }
+}
+
+@Preview(name = "Login · Dark (inicial)", showBackground = true, backgroundColor = LOGIN_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun LoginScreenDarkPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        LoginScreen(
+            context = androidx.compose.ui.platform.LocalContext.current,
+            deviceLogin = null,
+            busy = false,
+            onChatgpt = {},
+            onApiKey = {},
+            onCancel = {},
+        )
+    }
+}
+
+@Preview(name = "Login · Light (device-code)", showBackground = true, backgroundColor = LOGIN_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun LoginScreenDeviceLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        // P2-3: card de device-code (código + copiar + navegador).
+        LoginScreen(
+            context = androidx.compose.ui.platform.LocalContext.current,
+            deviceLogin = loginPreviewDeviceLogin,
+            busy = false,
+            onChatgpt = {},
+            onApiKey = {},
+            onCancel = {},
+        )
+    }
+}
+
+@Preview(name = "Login · Dark (device-code)", showBackground = true, backgroundColor = LOGIN_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun LoginScreenDeviceDarkPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        LoginScreen(
+            context = androidx.compose.ui.platform.LocalContext.current,
+            deviceLogin = loginPreviewDeviceLogin,
+            busy = false,
+            onChatgpt = {},
+            onApiKey = {},
+            onCancel = {},
         )
     }
 }

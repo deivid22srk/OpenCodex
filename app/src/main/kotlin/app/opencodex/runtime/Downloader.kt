@@ -1,5 +1,7 @@
 package app.opencodex.runtime
 
+import android.content.Context
+import app.opencodex.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -12,7 +14,12 @@ import java.util.Locale
 
 /** HTTP download with resume, progress and sha256 verification. */
 object Downloader {
+    /**
+     * P2-1: mensagens de erro localizadas na ORIGEM via [context] (título),
+     * mantendo URL/números como detalhe técnico nos argumentos de formato.
+     */
     suspend fun download(
+        context: Context,
         url: String,
         dest: File,
         onProgress: suspend (read: Long, total: Long) -> Unit,
@@ -30,7 +37,7 @@ object Downloader {
         val code = conn.responseCode
         if (code !in 200..299 && code != HttpURLConnection.HTTP_PARTIAL) {
             conn.disconnect()
-            throw IOException("HTTP $code ao baixar $url")
+            throw IOException(context.getString(R.string.oc_runtime_error_http, code, url))
         }
         var resumed = code == HttpURLConnection.HTTP_PARTIAL
         val contentLength = conn.contentLengthLong.takeIf { it > 0 } ?: 0L
@@ -52,7 +59,11 @@ object Downloader {
             if (remaining > usable) {
                 conn.disconnect()
                 throw IOException(
-                    "Espaço insuficiente: faltam ${remaining / MB} MB, disponíveis ${usable / MB} MB",
+                    context.getString(
+                        R.string.oc_runtime_error_disk_space,
+                        remaining / MB,
+                        usable / MB,
+                    ),
                 )
             }
         }
@@ -78,7 +89,7 @@ object Downloader {
         conn.disconnect()
         if (total > 0 && read != total) {
             dest.delete()
-            throw IOException("Download incompleto: $read de $total bytes")
+            throw IOException(context.getString(R.string.oc_runtime_error_incomplete, read, total))
         }
     }
 
