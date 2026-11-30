@@ -5,6 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Infra de screenshots condicional (veja comentário em dependencies).
+val screenshotsEnabled = project.hasProperty("screenshots")
+
 android {
     namespace = "app.opencodex"
     compileSdk = 35
@@ -82,11 +85,21 @@ android {
         checkDependencies = true
     }
 
+    sourceSets {
+        getByName("test") {
+            // Testes de screenshot ficam em src/screenshots/kotlin e só entram
+            // com -Pscreenshots (CI não os compila nem baixa as deps deles).
+            if (screenshotsEnabled) {
+                java.srcDir("src/screenshots/kotlin")
+            }
+        }
+    }
+
     testOptions {
         unitTests {
             // Robolectric + Compose (screenshots via Roborazzi): precisa dos
             // recursos Android (strings/layouts) no classpath de teste JVM.
-            isIncludeAndroidResources = true
+            isIncludeAndroidResources = screenshotsEnabled
         }
     }
 }
@@ -112,19 +125,22 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 
     // Screenshots reais via Robolectric + Roborazzi (renderização JVM — sem
-    // emulador). Versões confirmadas no Maven Central / Google Maven e
-    // compatíveis com AGP 8.7.3 / Kotlin 2.0.21 / BOM 2024.10.01:
+    // emulador). Ative com `-Pscreenshots -Dscreenshot.capture=true`.
+    // Versões confirmadas no Maven Central / Google Maven e compatíveis com
+    // AGP 8.7.3 / Kotlin 2.0.21 / BOM 2024.10.01:
     // - roborazzi 1.40.1: https://repo1.maven.org/maven2/io/github/takahirom/roborazzi/roborazzi/1.40.1/
     // - robolectric 4.14.1 (suporta sdk 34/35 + NATIVE graphics):
     //   https://repo1.maven.org/maven2/org/robolectric/robolectric/4.14.1/
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    // Activity ComponentActivity usada pelo createComposeRule (manifest).
-    testImplementation("androidx.compose.ui:ui-test-manifest")
-    // Necessário pelo roborazzi-compose (ActivityScenario/ApplicationProvider).
-    testImplementation("androidx.test:core:1.6.1")
+    if (screenshotsEnabled) {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        // Activity ComponentActivity usada pelo createComposeRule (manifest).
+        testImplementation("androidx.compose.ui:ui-test-manifest")
+        // Necessário pelo roborazzi-compose (ActivityScenario/ApplicationProvider).
+        testImplementation("androidx.test:core:1.6.1")
+    }
 }
 
 tasks.withType<Test>().configureEach {

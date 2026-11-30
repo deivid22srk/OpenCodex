@@ -67,11 +67,11 @@ Capturas **renderizadas de verdade** (Roborazzi + Robolectric, JVM — pixels do
 Regenerar localmente (JDK 17+ e Android SDK 35; não precisa de emulador):
 
 ```bash
-./gradlew :app:testDebugUnitTest --no-daemon -Dscreenshot.capture=true
+./gradlew :app:testDebugUnitTest --no-daemon -Pscreenshots -Dscreenshot.capture=true
 # PNGs em docs/design/screenshots/ (26 imagens)
 ```
 
-Sem a flag, os 26 testes de screenshot pulam — `lintRelease testReleaseUnitTest assembleRelease` segue verde no CI sem baixar nada extra.
+Sem `-Pscreenshots`, os testes de screenshot nem compilam no CI — `lintRelease testReleaseUnitTest assembleRelease` segue verde sem baixar as dependências deles (os jars do Robolectric sofrem 429 do Maven Central nos runners do GitHub Actions).
 
 
 ## Provedor externo e Codex local
