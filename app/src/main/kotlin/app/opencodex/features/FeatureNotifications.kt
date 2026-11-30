@@ -37,18 +37,28 @@ class FeatureNotificationController(
                 when (event) {
                     is UiEvent.TurnCompleted -> {
                         val body = when (event.status) {
-                            "completed" -> "O turno terminou."
-                            "interrupted" -> "O turno foi interrompido."
-                            else -> "O turno terminou com erro. Abra o app para ver os detalhes."
+                            "completed" -> appContext.getString(R.string.oc_notif_turn_completed)
+                            "interrupted" -> appContext.getString(R.string.oc_notif_turn_interrupted)
+                            else -> appContext.getString(R.string.oc_notif_turn_failed)
                         }
-                        post(NOTIFICATION_TURN, "Codex", body)
+                        post(NOTIFICATION_TURN, appContext.getString(R.string.oc_notif_title_codex), body)
                     }
 
-                    is UiEvent.Approval -> post(
-                        NOTIFICATION_APPROVAL,
-                        "Aprovação pendente",
-                        "O Codex pediu permissão (${event.title}). Decida no app.",
-                    )
+                    is UiEvent.Approval -> {
+                        // P2-1: título do evento é identificador estável
+                        // (ApprovalTitleKind) — resolvido por recursos aqui.
+                        val kindTitle = appContext.getString(
+                            when (event.titleKind) {
+                                app.opencodex.codex.ApprovalTitleKind.COMMAND -> R.string.oc_approval_title_command
+                                app.opencodex.codex.ApprovalTitleKind.FILE_CHANGE -> R.string.oc_approval_title_file_change
+                            },
+                        )
+                        post(
+                            NOTIFICATION_APPROVAL,
+                            appContext.getString(R.string.oc_notif_approval_title),
+                            appContext.getString(R.string.oc_notif_approval_body, kindTitle),
+                        )
+                    }
 
                     else -> Unit
                 }
@@ -65,9 +75,9 @@ class FeatureNotificationController(
         manager?.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Eventos do Codex",
+                appContext.getString(R.string.oc_notif_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "Fim de turno e aprovações pendentes" },
+            ).apply { description = appContext.getString(R.string.oc_notif_channel_description) },
         )
     }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31+ em modo noturno: splash escuro (o Base resolvido aqui é o escuro). -->
+    <style name="Theme.OpenCodex" parent="Theme.OpenCodex.Base">
+        <item name="android:windowSplashScreenBackground">@color/oc_window_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

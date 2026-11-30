@@ -6,29 +6,39 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.opencodex.features.FeatureAction
 import app.opencodex.features.FeatureNotificationController
 import app.opencodex.features.FeatureViewModel
@@ -37,9 +47,15 @@ import app.opencodex.ui.AppViewModel
 import app.opencodex.ui.AppViewModelFactory
 import app.opencodex.ui.Screen
 import app.opencodex.ui.components.ApprovalSheet
-import app.opencodex.ui.screens.FeatureChatScreen
-import app.opencodex.ui.screens.FeaturePanelScreen
+import app.opencodex.ui.components.FeaturePanelSheet
+import app.opencodex.ui.components.OfflineBanner
+import app.opencodex.ui.components.OcSnackbarHost
+import app.opencodex.ui.components.PanelTab
+import app.opencodex.ui.components.PendingApprovalBanner
+import app.opencodex.ui.components.rememberIsOnline
 import app.opencodex.ui.screens.ChangesScreen
+import app.opencodex.ui.screens.FeatureChatScreen
+import app.opencodex.ui.screens.FeaturePanelTabContent
 import app.opencodex.ui.screens.FilesScreen
 import app.opencodex.ui.screens.HomeScreen
 import app.opencodex.ui.screens.LoginScreen
@@ -47,13 +63,16 @@ import app.opencodex.ui.screens.ProviderScreen
 import app.opencodex.ui.screens.SetupScreen
 import app.opencodex.ui.screens.SettingsScreen
 import app.opencodex.ui.screens.WelcomeScreen
-import app.opencodex.ui.theme.OC
+import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCMotion
+import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OpenCodexTheme
-import kotlinx.coroutines.delay
+import app.opencodex.ui.theme.rememberReducedMotion
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -70,24 +89,34 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun OpenCodexApp(vm: AppViewModel, context: Context) {
-    val screen by vm.screen.collectAsState()
-    val messages by vm.messages.collectAsState()
-    val threads by vm.threads.collectAsState()
-    val files by vm.files.collectAsState()
-    val install by vm.install.collectAsState()
-    val installError by vm.installError.collectAsState()
-    val approval by vm.approval.collectAsState()
-    val thinking by vm.thinking.collectAsState()
-    val toast by vm.toast.collectAsState()
-    val logs by vm.logs.collectAsState()
-    val deviceLogin by vm.deviceLogin.collectAsState()
-    val account by vm.account.collectAsState()
-    val busy by vm.busy.collectAsState()
-    val provider = vm.currentProvider()
+    val screen by vm.screen.collectAsStateWithLifecycle()
+    val messages by vm.messages.collectAsStateWithLifecycle()
+    val threads by vm.threads.collectAsStateWithLifecycle()
+    // P1-3: sinal de falha da carga de conversas para o ErrorState da Home.
+    val threadsError by vm.threadsError.collectAsStateWithLifecycle()
+    val files by vm.files.collectAsStateWithLifecycle()
+    val install by vm.install.collectAsStateWithLifecycle()
+    val installError by vm.installError.collectAsStateWithLifecycle()
+    val approval by vm.approval.collectAsStateWithLifecycle()
+    val thinking by vm.thinking.collectAsStateWithLifecycle()
+    val toast by vm.toast.collectAsStateWithLifecycle()
+    val logs by vm.logs.collectAsStateWithLifecycle()
+    val deviceLogin by vm.deviceLogin.collectAsStateWithLifecycle()
+    val account by vm.account.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    val installBusy by vm.installBusy.collectAsStateWithLifecycle()
+    val provider by vm.provider.collectAsStateWithLifecycle()
+    val diffs by vm.diffs.collectAsStateWithLifecycle()
 
     val featureVm: FeatureViewModel = viewModel(factory = FeatureViewModelFactory(AppContainer.instance))
-    var featurePanel by remember { mutableStateOf(false) }
+    val featureMessage by featureVm.message.collectAsStateWithLifecycle()
+
+    var featurePanel by rememberSaveable { mutableStateOf(false) }
+    var panelTab by rememberSaveable { mutableStateOf(PanelTab.MODELS) }
+    var approvalDismissed by rememberSaveable { mutableStateOf(false) }
     val currentThreadId = (screen as? Screen.Agent)?.threadId
+    val isOnline = rememberIsOnline()
+    val reducedMotion = rememberReducedMotion()
 
     val featureNotifier = remember {
         FeatureNotificationController(context.applicationContext, AppContainer.instance.codex)
@@ -112,112 +141,170 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
         if (screen == Screen.Home || screen is Screen.Agent) featureVm.refreshAsync()
     }
 
+    // BUG #8: snackbar tokenizado com liveRegion (não mais toast cru).
+    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toast) {
-        if (toast != null) {
-            delay(3_200)
+        toast?.let {
+            snackbarHostState.showSnackbar(message = it, duration = SnackbarDuration.Short)
             vm.clearToast()
         }
     }
 
-    Box(Modifier.fillMaxSize().background(OC.Bg)) {
-        when (val s = screen) {
-            Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.beginSetup() })
-            Screen.Setup -> SetupScreen(
-                progress = install,
-                error = installError,
-                busy = busy,
-                onRetry = { vm.retrySetup() },
-                onImportCodex = { vm.importCodex(it) },
-            )
-            Screen.Login -> LoginScreen(
-                context = context,
-                deviceLogin = deviceLogin,
-                busy = busy,
-                onChatgpt = { vm.loginWithChatgpt() },
-                onApiKey = { vm.loginWithApiKey(it) },
-                onCancel = { vm.cancelDeviceLogin() },
-            )
+    // BUG #2: fechar a folha não nega — nova aprovação (ou limpeza) reseta o estado.
+    LaunchedEffect(approval?.id) {
+        approvalDismissed = false
+    }
 
-            Screen.Home -> HomeScreen(
-                threads = threads,
-                onOpenThread = { vm.openThread(it) },
-                onNewThread = { vm.newThread() },
-                onOpenSettings = { vm.navigate(Screen.Settings) },
-                onOpenChanges = { vm.navigate(Screen.Changes) },
-            )
+    // BackHandler do painel: registrado DEPOIS do AnimatedContent para ter
+    // prioridade sobre os BackHandlers das telas (voltar com o painel aberto
+    // fecha o PAINEL primeiro — design §5.2; as telas registram depois e
+    // ganhariam se este handler ficasse antes).
 
-            is Screen.Agent -> FeatureChatScreen(
-                threadId = s.threadId,
-                title = vm.threadTitle(s.threadId),
-                messages = messages,
-                thinking = thinking,
-                feature = featureVm,
-                onBack = { vm.navigate(Screen.Home) },
-                onSend = { vm.send(it) },
-                onStop = { vm.stopTurn() },
-                onOpenPanel = { featurePanel = true },
-            )
+    val c = OCColors.current
+    Box(Modifier.fillMaxSize().background(c.bg)) {
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                if (reducedMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    (
+                        fadeIn(tween(OCMotion.medium, easing = OCMotion.standard)) +
+                            slideInVertically(tween(OCMotion.medium, easing = OCMotion.emphasized)) { it / 8 }
+                        ) togetherWith (
+                        fadeOut(tween(OCMotion.short)) +
+                            slideOutVertically(tween(OCMotion.short)) { -it / 8 }
+                        )
+                }
+            },
+            label = "screen",
+        ) { s ->
+            when (s) {
+                Screen.Welcome -> WelcomeScreen(onGetStarted = { vm.beginSetup() })
+                Screen.Setup -> SetupScreen(
+                    progress = install,
+                    error = installError,
+                    busy = installBusy,
+                    onRetry = { vm.retrySetup() },
+                    onImportCodex = { vm.importCodex(it) },
+                )
+                Screen.Login -> LoginScreen(
+                    context = context,
+                    deviceLogin = deviceLogin,
+                    busy = busy,
+                    onChatgpt = { vm.loginWithChatgpt() },
+                    onApiKey = { vm.loginWithApiKey(it) },
+                    onCancel = { vm.cancelDeviceLogin() },
+                )
 
-            Screen.Changes -> ChangesScreen(diffs = vm.diffs(), onBack = { vm.navigate(Screen.Home) })
-            Screen.Files -> FilesScreen(
-                files = files,
-                onRead = { vm.readFile(it) },
-                onBack = { vm.navigate(Screen.Home) },
-            )
-            Screen.Settings -> SettingsScreen(
-                account = account,
-                providerName = provider?.let { "${it.name} · ${it.model}" }.orEmpty(),
-                codexInfo = vm.codexInfo(),
-                busy = busy,
-                logs = logs,
-                onOpenProviders = { vm.navigate(Screen.Providers) },
-                onImportCodex = { vm.importCodex(it) },
-                onLogout = { vm.logout() },
-                onBack = { vm.navigate(Screen.Home) },
-            )
-            Screen.Providers -> ProviderScreen(
-                current = provider,
-                busy = busy,
-                onSave = { vm.saveProvider(it) },
-                onClear = { vm.clearProvider() },
-                onBack = { vm.navigate(Screen.Settings) },
-            )
-        }
+                Screen.Home -> HomeScreen(
+                    threads = threads,
+                    threadsError = threadsError,
+                    onRetryThreads = { vm.refreshThreads() },
+                    onOpenThread = { vm.openThread(it) },
+                    onNewThread = { vm.newThread() },
+                    onOpenSettings = { vm.navigate(Screen.Settings) },
+                    onOpenChanges = { vm.navigate(Screen.Changes) },
+                    onOpenPanel = { featurePanel = true },
+                )
 
-        if (screen == Screen.Home && !featurePanel) {
-            IconButton(
-                onClick = { featurePanel = true },
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
-            ) {
-                Icon(Icons.Default.Settings, "Recursos do Codex", tint = OC.Purple)
+                is Screen.Agent -> FeatureChatScreen(
+                    threadId = s.threadId,
+                    title = vm.threadTitle(s.threadId),
+                    messages = messages,
+                    thinking = thinking,
+                    feature = featureVm,
+                    onBack = { vm.navigate(Screen.Home) },
+                    onSend = { vm.send(it) },
+                    onStop = { vm.stopTurn() },
+                    onOpenPanel = { featurePanel = true },
+                )
+
+                Screen.Changes -> ChangesScreen(diffs = diffs, onBack = { vm.navigate(Screen.Home) })
+                Screen.Files -> FilesScreen(
+                    files = files,
+                    onRead = { vm.readFileAsync(it) },
+                    onBack = { vm.navigate(Screen.Home) },
+                )
+                Screen.Settings -> SettingsScreen(
+                    account = account,
+                    providerName = provider?.let { "${it.name} · ${it.model}" }.orEmpty(),
+                    codexInfo = vm.codexInfo(),
+                    busy = busy,
+                    logs = logs,
+                    onOpenProviders = { vm.navigate(Screen.Providers) },
+                    onImportCodex = { vm.importCodex(it) },
+                    onLogout = { vm.logout() },
+                    onBack = { vm.navigate(Screen.Home) },
+                    onOpenPanel = { featurePanel = true },
+                )
+                Screen.Providers -> ProviderScreen(
+                    current = provider,
+                    busy = busy,
+                    onSave = { vm.saveProvider(it) },
+                    onClear = { vm.clearProvider() },
+                    onBack = { vm.navigate(Screen.Settings) },
+                )
             }
         }
 
-        approval?.let { ApprovalSheet(it, onChoice = { choice -> vm.resolveApproval(choice) }) }
+        // Banners discretos no topo (abaixo das barras de status).
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
+        ) {
+            if (approval != null && approvalDismissed) {
+                PendingApprovalBanner(onReview = { approvalDismissed = false })
+            }
+            OfflineBanner(visible = !isOnline)
+        }
 
-        if (toast != null) {
-            Text(
-                toast ?: "",
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 24.dp, end = 24.dp, bottom = 84.dp)
-                    .background(OC.SurfaceHigh, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                style = app.opencodex.ui.theme.Typography.bodySmall,
-                color = OC.Text,
+        // Z-ORDER (BUG #3): telas → FeaturePanelSheet → ApprovalSheet → Snackbar.
+        if (featurePanel) {
+            FeaturePanelSheet(
+                selectedTab = panelTab,
+                onTabSelected = { panelTab = it },
+                onDismiss = { featurePanel = false },
+                message = featureMessage.takeIf { it.isNotBlank() },
+                onDismissMessage = { featureVm.clearMessage() },
+                content = { tab ->
+                    FeaturePanelTabContent(
+                        tab = tab,
+                        feature = featureVm,
+                        threadId = currentThreadId,
+                        onOpenThread = { id ->
+                            featurePanel = false
+                            vm.openThread(id)
+                        },
+                        onOpenFilesScreen = { vm.navigate(Screen.Files) },
+                    )
+                },
             )
         }
 
-        if (featurePanel) {
-            FeaturePanelScreen(
-                feature = featureVm,
-                threadId = currentThreadId,
-                onBack = { featurePanel = false },
-                onOpenThread = { id ->
-                    featurePanel = false
-                    vm.openThread(id)
+        approval?.let { request ->
+            ApprovalSheet(
+                request = request,
+                onChoice = { choice ->
+                    vm.resolveApproval(choice)
+                    approvalDismissed = false
                 },
+                onDismiss = { approvalDismissed = true },
             )
+        }
+
+        OcSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding(),
+        )
+
+        BackHandler(enabled = featurePanel) {
+            featurePanel = false
         }
     }
 }

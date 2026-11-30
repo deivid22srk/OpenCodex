@@ -1,7 +1,404 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App / sistema (usados por RuntimeService e pelo launcher) -->
     <string name="app_name">OpenCodex</string>
     <string name="channel_name">Codex runtime</string>
     <string name="channel_description">Mantém o agente Codex vivo enquanto ele trabalha.</string>
     <string name="notification_title">OpenCodex está trabalhando</string>
+
+    <!-- Welcome -->
+    <string name="oc_welcome_headline_1">Seus agentes,</string>
+    <string name="oc_welcome_headline_2">em qualquer lugar.</string>
+    <string name="oc_welcome_subtitle">Todas as conversas do seu computador.</string>
+    <string name="oc_welcome_get_started">Começar</string>
+    <string name="oc_welcome_notif_hint">Permita as notificações para saber quando o Codex terminar de trabalhar.</string>
+    <string name="oc_welcome_preview_time">9:30</string>
+    <string name="oc_welcome_preview_room">launch-room</string>
+    <string name="oc_welcome_preview_user">Lançamos na quinta. O que ainda está em aberto?</string>
+    <string name="oc_welcome_preview_agent">Dois itens: o ajuste de preços e a nota de imprensa. Builder cuida do ajuste, Research confere os números.</string>
+    <string name="oc_welcome_preview_reply">Research: ajustando a nota agora.</string>
+
+    <!-- Setup -->
+    <string name="oc_setup_title">Preparando seu ambiente</string>
+    <string name="oc_setup_subtitle">Debian + Codex instalados sob demanda</string>
+    <string name="oc_setup_resumable">Retomável</string>
+    <string name="oc_setup_eta_remaining">≈ %s restantes</string>
+    <string name="oc_setup_eta_seconds">%d s</string>
+    <string name="oc_setup_eta_minutes">%1$d min %2$d s</string>
+    <string name="oc_setup_speed">%s MB/s</string>
+    <string name="oc_setup_step_done">Etapa concluída</string>
+    <string name="oc_setup_step_state">Etapa %1$d de %2$d</string>
+    <string name="oc_setup_retry">Tentar novamente</string>
+    <string name="oc_setup_import_codex">Importar codex musl.tar.gz do dispositivo</string>
+    <string name="oc_setup_warning">Não desinstale o app durante a instalação. Se o download parar, ele retoma de onde estava.</string>
+    <string name="oc_setup_error_suffix">%s. Toque em Tentar novamente.</string>
+    <string name="oc_setup_error_unknown">Falha desconhecida na instalação</string>
+    <string name="oc_setup_phase_rootfs_title">Baixando ambiente Debian</string>
+    <string name="oc_setup_phase_rootfs_detail">rootfs arm64 · retomável</string>
+    <string name="oc_setup_phase_verify_title">Verificando integridade</string>
+    <string name="oc_setup_phase_verify_detail">SHA-256 do arquivo baixado</string>
+    <string name="oc_setup_phase_extract_title">Extraindo ambiente</string>
+    <string name="oc_setup_phase_extract_detail">permissões, links e symlinks preservados</string>
+    <string name="oc_setup_phase_proot_title">Instalando proot</string>
+    <string name="oc_setup_phase_proot_detail">loader nativo para executar sem root</string>
+    <string name="oc_setup_phase_codex_title">Instalando Codex</string>
+    <string name="oc_setup_phase_codex_detail">binário oficial aarch64-musl</string>
+    <string name="oc_setup_phase_config_title">Configurando agente</string>
+    <string name="oc_setup_phase_config_detail">rede, sandbox e aprovações</string>
+
+    <!-- Login -->
+    <string name="oc_login_headline_1">Conecte-se em</string>
+    <string name="oc_login_headline_2">segundos</string>
+    <string name="oc_login_subtitle">Entre com o ChatGPT ou uma chave de API da OpenAI.</string>
+    <string name="oc_login_connecting">Conectando…</string>
+    <string name="oc_login_continue_chatgpt">Continuar com ChatGPT</string>
+    <string name="oc_login_use_api_key">Usar chave de API</string>
+    <string name="oc_login_key_label">sk-…</string>
+    <string name="oc_login_saving">Entrando…</string>
+    <string name="oc_login_save_key">Salvar chave e continuar</string>
+    <string name="oc_login_footer">Autenticação feita pelo app-server do Codex. Nada é enviado para este app.</string>
+    <string name="oc_login_waiting">Aguardando confirmação no navegador</string>
+    <string name="oc_login_device_code">Código do dispositivo</string>
+    <string name="oc_login_copy_code">Copiar código</string>
+    <string name="oc_login_open_browser">Abrir navegador</string>
+    <string name="oc_login_auto_advance">Esta tela avança automaticamente assim que o login for confirmado.</string>
+    <string name="oc_login_key_invalid">A chave da OpenAI começa com sk-.</string>
+    <string name="oc_login_no_browser">Nenhum navegador encontrado. Copie o código e abra o link em outro dispositivo.</string>
+    <string name="oc_login_failed_inline">Não foi possível concluir o login. Tente novamente.</string>
+    <string name="oc_login_show_key">Mostrar chave</string>
+    <string name="oc_login_hide_key">Ocultar chave</string>
+
+    <!-- Ações compartilhadas -->
+    <string name="oc_action_cancel">Cancelar</string>
+    <string name="oc_action_copy">Copiar</string>
+    <string name="oc_action_refresh">atualizar</string>
+
+    <!-- Home -->
+    <string name="oc_home_search">Buscar conversas</string>
+    <string name="oc_home_search_close">Fechar busca</string>
+    <string name="oc_home_open_changes">Ver alterações</string>
+    <string name="oc_home_open_settings">Configurações</string>
+    <string name="oc_home_new_conversation">Nova conversa</string>
+    <plurals name="oc_home_subtitle_count">
+        <item quantity="one">Uma conversa do Codex</item>
+        <item quantity="other">%d conversas do Codex</item>
+    </plurals>
+    <string name="oc_home_threads">Conversas</string>
+<string name="oc_home_thread_count_plain">3</string>
+    <string name="oc_home_empty_title">Nenhuma conversa ainda</string>
+    <string name="oc_home_empty_message">Toque em “Nova conversa” para começar a programar com o Codex.</string>
+    <string name="oc_home_search_empty_title">Nenhum resultado</string>
+    <string name="oc_home_search_empty_message">Tente outro termo de busca.</string>
+    <string name="oc_thread_fallback_title">Conversa %s</string>
+
+    <!-- Chat -->
+    <string name="oc_chat_subtitle">Codex · %s</string>
+    <string name="oc_chat_thinking">Codex está pensando…</string>
+    <string name="oc_chat_command_reason">%s</string>
+    <string name="oc_chat_model_default">modelo padrão</string>
+    <string name="oc_chat_model_effort">%1$s · %2$s</string>
+    <string name="oc_chat_approval_none">sem aprovação</string>
+    <string name="oc_chat_approval_ask">pedir aprovação</string>
+    <string name="oc_chat_sandbox_untrusted">sandbox não confiável</string>
+    <string name="oc_chat_stop">Interromper</string>
+    <string name="oc_chat_send">Enviar</string>
+    <string name="oc_chat_send_steer">Enviar para o turno ativo</string>
+    <string name="oc_chat_hint">Pergunte ao Codex · / comandos · @ arquivos</string>
+    <string name="oc_chat_mention_empty">Nenhum arquivo encontrado</string>
+    <string name="oc_chat_empty_title">Conversa vazia</string>
+    <string name="oc_chat_empty_message">Envie a primeira mensagem para o Codex começar.</string>
+
+    <!-- Painel de recursos -->
+    <string name="oc_panel_title">Recursos do Codex</string>
+    <string name="oc_panel_subtitle">app-server · config real</string>
+    <string name="oc_panel_tab_model">Modelo</string>
+    <string name="oc_panel_tab_security">Segurança</string>
+    <string name="oc_panel_tab_threads">Conversas</string>
+    <string name="oc_panel_tab_files">Arquivos</string>
+    <string name="oc_panel_tab_status">Status</string>
+    <string name="oc_panel_models_header">Modelo (model/list)</string>
+    <string name="oc_panel_active">ativo</string>
+    <string name="oc_panel_default">padrão</string>
+    <string name="oc_panel_models_footer">Modelo e esforço são salvos com config/batchWrite e aplicados no próximo turno via turn/start.</string>
+    <string name="oc_panel_approval_header">Aprovação (approval_policy)</string>
+    <string name="oc_panel_approval_on_request_detail">Confirma cada ação sensível na UI.</string>
+    <string name="oc_panel_approval_never_detail">Executa sem pedir confirmação.</string>
+    <string name="oc_panel_sandbox_header">Sandbox (sandbox_mode)</string>
+    <string name="oc_panel_sandbox_full_access_detail">Modo viável sob proot/Android; a barreira é a aprovação na UI.</string>
+    <string name="oc_panel_sandbox_other_detail">Não oferece isolamento real neste dispositivo.</string>
+    <string name="oc_panel_security_footer">Nenhuma chave é gravada aqui: credenciais ficam apenas no Keystore ou no CODEX_HOME dentro do rootfs.</string>
+    <string name="oc_panel_threads_header">Conversas (thread/list)</string>
+    <string name="oc_panel_thread_open">Abrir</string>
+    <string name="oc_panel_thread_rename">Renomear</string>
+    <string name="oc_panel_thread_archive">Arquivar</string>
+    <string name="oc_panel_thread_fork">Bifurcar</string>
+    <string name="oc_panel_thread_delete">Apagar</string>
+    <string name="oc_panel_thread_save_name">Salvar nome</string>
+    <string name="oc_panel_files_header">Arquivos do workspace</string>
+    <string name="oc_panel_files_hint">Use @ na caixa de mensagens ou busque aqui (fuzzyFileSearch com roots = /root/workspace).</string>
+    <string name="oc_panel_status_header">Status (config/read + account + limites)</string>
+    <string name="oc_panel_status_empty">Toque em atualizar para carregar o estado real do app-server.</string>
+    <string name="oc_panel_loading">Carregando…</string>
+    <string name="oc_panel_empty_models">Nenhum modelo disponível</string>
+    <string name="oc_panel_empty_threads">Nenhuma conversa encontrada</string>
+    <string name="oc_panel_empty_files">Nenhum arquivo encontrado</string>
+    <string name="oc_panel_files_search_label">Buscar arquivos</string>
+    <string name="oc_panel_files_open_reader">Abrir leitor completo</string>
+    <string name="oc_panel_thread_menu">Mais ações</string>
+    <string name="oc_panel_thread_delete_title">Apagar conversa?</string>
+    <string name="oc_panel_thread_delete_message">“%s” será apagada no app-server. Esta ação não pode ser desfeita.</string>
+    <string name="oc_panel_usage_header">Limites de uso</string>
+    <string name="oc_panel_usage_percent">%d%% da janela atual</string>
+    <string name="oc_panel_usage_window">janela de %d min</string>
+    <string name="oc_panel_diffs_header">Diffs salvos (thread/turns/list)</string>
+    <string name="oc_panel_reload">recarregar</string>
+    <string name="oc_panel_warning">%s</string>
+
+    <!-- Avisos de risco (P2-1: contrato estável RiskWarningId → recursos) -->
+    <string name="oc_risk_approvals_off_full_access">Aprovações desligadas E sandbox do Codex indisponível sob proot/Android: o agente poderá executar ações sem confirmação.</string>
+    <string name="oc_risk_approvals_off">Aprovações desligadas: o agente agirá sem pedir confirmação.</string>
+    <string name="oc_risk_sandbox_ineffective">O sandbox %1$s não funciona sob proot/Android. A aparência de isolamento é falsa; continue usando aprovações na UI.</string>
+
+    <!-- Arquivos -->
+    <string name="oc_files_title">Arquivos</string>
+    <string name="oc_files_subtitle">/root/workspace</string>
+    <string name="oc_files_workspace">workspace</string>
+    <string name="oc_files_folder_cd">Pasta do projeto</string>
+    <string name="oc_files_empty_title">Pasta vazia</string>
+    <string name="oc_files_empty_message">Crie um projeto ou peça ao Codex para gerar arquivos. O conteúdo aparece aqui em modo de leitura.</string>
+    <string name="oc_files_too_large">Arquivo muito grande ou binário.</string>
+    <string name="oc_files_selected">Selecionado</string>
+
+    <!-- Alterações -->
+    <string name="oc_changes_title">Alterações</string>
+    <string name="oc_changes_empty_title">Nenhuma alteração</string>
+    <string name="oc_changes_empty_message">Os arquivos modificados pelo Codex aparecem aqui com diff unificado ou lado a lado.</string>
+    <plurals name="oc_changes_file_count">
+        <item quantity="one">%d arquivo</item>
+        <item quantity="many">%d arquivos</item>
+        <item quantity="other">%d arquivos</item>
+    </plurals>
+
+    <!-- Configurações -->
+    <string name="oc_settings_title">Configurações</string>
+    <string name="oc_settings_subtitle">OpenCodex %s</string>
+    <string name="oc_settings_group_account">Conta</string>
+    <string name="oc_settings_account">Conta</string>
+    <string name="oc_settings_not_authenticated">Não autenticada</string>
+    <string name="oc_settings_api_key">Chave de API</string>
+    <string name="oc_settings_api_key_value">Armazenada no Keystore</string>
+    <string name="oc_settings_logout">Sair da conta</string>
+    <string name="oc_settings_logout_confirm_title">Sair da conta?</string>
+    <string name="oc_settings_logout_confirm_message">Você precisará entrar novamente para usar o Codex. A chave local será apagada.</string>
+    <string name="oc_settings_logout_confirm">Sair</string>
+    <string name="oc_settings_version">Versão do app</string>
+    <string name="oc_settings_logout_value">Desconectar e apagar a chave local</string>
+    <string name="oc_settings_group_agent">Agente</string>
+    <string name="oc_settings_model">Modelo</string>
+    <string name="oc_settings_model_default">padrão da conta</string>
+    <string name="oc_settings_provider">Provedor externo</string>
+    <string name="oc_settings_provider_default">OpenAI (padrão)</string>
+    <string name="oc_settings_group_environment">Ambiente</string>
+    <string name="oc_settings_environment">Ambiente Debian</string>
+    <string name="oc_settings_environment_value">rootfs em filesDir</string>
+    <string name="oc_settings_codex">Codex</string>
+    <string name="oc_settings_codex_imported">importado do dispositivo</string>
+    <string name="oc_settings_codex_official">v%s · oficial</string>
+    <string name="oc_settings_installing">Instalando…</string>
+    <string name="oc_settings_import_codex">Importar codex musl.tar.gz do dispositivo</string>
+    <string name="oc_settings_group_advanced">Avançado</string>
+    <string name="oc_settings_logs">Logs de diagnóstico</string>
+    <string name="oc_settings_logs_hide">Ocultar</string>
+    <string name="oc_settings_logs_readonly">Somente leitura</string>
+    <string name="oc_settings_logs_empty">Nenhum log ainda. O runtime inicia sob demanda.</string>
+    <string name="oc_settings_logs_truncated">Mostrando as últimas %1$d de %2$d linhas.</string>
+
+    <!-- Provedor externo -->
+    <string name="oc_provider_title">Provedor externo</string>
+    <string name="oc_provider_subtitle">model_providers</string>
+    <string name="oc_provider_intro">Configure um provedor compatível com a Responses API da OpenAI (por exemplo um gateway local). A configuração fica em config.toml do rootfs; a chave fica apenas no Keystore e é passada por variável de ambiente.</string>
+    <string name="oc_provider_field_id">id (ex.: meu-gateway)</string>
+    <string name="oc_provider_field_name">Nome de exibição</string>
+    <string name="oc_provider_field_url">Base URL (https://…)</string>
+    <string name="oc_provider_field_model">Modelo (ex.: gpt-5-codex)</string>
+    <string name="oc_provider_field_key">Chave do provedor (opcional)</string>
+    <string name="oc_provider_openai_auth">Usar autenticação OpenAI (requires_openai_auth)</string>
+    <string name="oc_provider_url_error">Informe uma Base URL válida começando com http:// ou https://</string>
+    <string name="oc_provider_http_warning">Tráfego não criptografado (http://). Use https:// sempre que possível.</string>
+    <string name="oc_provider_required">Obrigatório</string>
+    <string name="oc_provider_show_key">Mostrar chave</string>
+    <string name="oc_provider_hide_key">Ocultar chave</string>
+    <string name="oc_provider_remove_confirm">Remover</string>
+    <string name="oc_provider_remove_confirm_title">Remover provedor?</string>
+    <string name="oc_provider_remove_confirm_message">O app voltará a usar a OpenAI e o ambiente do Codex será reiniciado.</string>
+    <string name="oc_provider_discard_title">Descartar alterações?</string>
+    <string name="oc_provider_discard_message">As alterações não salvas deste formulário serão perdidas.</string>
+    <string name="oc_provider_discard_confirm">Descartar</string>
+    <string name="oc_provider_applying">Aplicando…</string>
+    <string name="oc_provider_save">Salvar e reiniciar Codex</string>
+    <string name="oc_provider_remove">Remover provedor personalizado</string>
+
+    <!-- Cartão de comando -->
+    <string name="oc_command_block_no_thread">Abra uma conversa para usar este comando.</string>
+    <string name="oc_command_block_busy">Espere o turno atual terminar.</string>
+    <!-- P2-6 (rodada 3): serverReason do app-server entra em template localizado. -->
+    <string name="oc_command_server_unavailable">Indisponível neste servidor: %1$s</string>
+    <string name="oc_command_title">Comando</string>
+    <string name="oc_command_cd">Comando executado</string>
+    <string name="oc_command_status_done">Concluído</string>
+    <string name="oc_command_status_failed">Falhou</string>
+    <string name="oc_command_status_running">Executando</string>
+    <string name="oc_command_expand">Expandir saída</string>
+    <string name="oc_command_collapse">Recolher saída</string>
+    <string name="oc_command_output">Saída</string>
+    <string name="oc_command_copy_output">Copiar saída</string>
+    <string name="oc_command_no_output">Sem saída.</string>
+    <string name="oc_duration_none">—</string>
+    <string name="oc_duration_ms">%d ms</string>
+    <string name="oc_duration_s">%s s</string>
+    <string name="oc_duration_min_s">%1$d min %2$d s</string>
+
+    <!-- Diff -->
+    <string name="oc_diff_unified">Unificado</string>
+    <string name="oc_diff_side_by_side">Lado a lado</string>
+    <!-- R5 (problema 4): estado EXPANDIDO do indicador do diff (toggle bidirecional). -->
+    <string name="oc_diff_collapse">− Recolher</string>
+    <plurals name="oc_diff_line_count">
+        <item quantity="one">%d linha</item>
+        <item quantity="many">%d linhas</item>
+        <item quantity="other">%d linhas</item>
+    </plurals>
+    <plurals name="oc_diff_hidden_lines">
+        <item quantity="one">+%d linha oculta</item>
+        <item quantity="many">+%d linhas ocultas</item>
+        <item quantity="other">+%d linhas ocultas</item>
+    </plurals>
+
+    <!-- Aprovação -->
+    <string name="oc_approval_requested_by">%s solicita aprovação</string>
+    <string name="oc_approval_title_command">Executar comando</string>
+    <string name="oc_approval_title_file_change">Revisar alterações</string>
+    <string name="oc_approval_reason_default">O agente precisa de permissão para continuar.</string>
+    <string name="oc_approval_allow_once">Permitir uma vez</string>
+    <string name="oc_approval_deny">Negar</string>
+    <string name="oc_approval_always">Sempre permitir nesta sessão</string>
+
+    <!-- Barra superior -->
+    <string name="oc_cd_back">Voltar</string>
+
+    <!-- Estados e componentes compartilhados -->
+    <string name="oc_state_error_title">Algo deu errado</string>
+    <!-- P1-3 (rodada 1, problema 3): erro de carga com retry na Home e no painel. -->
+    <string name="oc_state_error_detail_generic">Não foi possível carregar. Verifique a conexão e tente novamente.</string>
+    <string name="oc_state_error_threads_title">Falha ao carregar as conversas</string>
+    <string name="oc_state_error_models_title">Falha ao carregar os modelos</string>
+    <string name="oc_state_error_files_title">Falha na busca de arquivos</string>
+    <string name="oc_state_error_status_title">Falha ao carregar o status</string>
+    <string name="oc_error_env_not_ready">O ambiente do Codex não está em execução.</string>
+    <!-- P2-5 (rodada 3): exceções conhecidas → recursos (sem dump técnico na UI). -->
+    <string name="oc_error_no_connection">Sem conexão com o servidor.</string>
+    <string name="oc_error_timeout">Tempo esgotado.</string>
+    <string name="oc_error_generic">Não foi possível concluir a operação.</string>
+    <string name="oc_error_technical_detail">%1$s\nDetalhe técnico: %2$s</string>
+    <string name="oc_state_offline">Sem conexão</string>
+    <string name="oc_state_approval_pending">Comando aguardando aprovação</string>
+    <string name="oc_state_approval_review">Revisar</string>
+    <string name="oc_cd_clear_text">Limpar texto</string>
+    <string name="oc_code_label">Código</string>
+    <string name="oc_copied">Copiado</string>
+
+    <!-- Notificações do Codex -->
+    <string name="oc_notif_channel_name">Eventos do Codex</string>
+    <string name="oc_notif_channel_description">Fim de turno e aprovações pendentes</string>
+    <string name="oc_notif_turn_completed">O turno terminou.</string>
+    <string name="oc_notif_turn_interrupted">O turno foi interrompido.</string>
+    <string name="oc_notif_turn_failed">O turno terminou com erro. Abra o app para ver os detalhes.</string>
+    <string name="oc_notif_title_codex">Codex</string>
+    <string name="oc_notif_approval_title">Aprovação pendente</string>
+    <string name="oc_notif_approval_body">O Codex pediu permissão (%s). Decida no app.</string>
+
+    <!-- Autores e toasts do ViewModel -->
+    <string name="oc_author_you">Você</string>
+    <string name="oc_author_codex">Codex</string>
+    <string name="oc_toast_environment">Ambiente: %s</string>
+    <string name="oc_toast_login_failed">Login falhou: %s</string>
+    <string name="oc_toast_login_start_failed">Não foi possível iniciar o login: %s</string>
+    <string name="oc_toast_logged_out">Conta desconectada.</string>
+    <string name="oc_toast_connected">Conectado ao Codex.</string>
+    <string name="oc_toast_environment_not_started">Ambiente não iniciado: %s</string>
+    <string name="oc_toast_list_threads_failed">Não foi possível listar conversas: %s</string>
+    <string name="oc_toast_provider_enabled">Provedor %s ativado.</string>
+    <string name="oc_toast_provider_removed">Provedor removido. Usando OpenAI.</string>
+    <string name="oc_toast_codex_imported_ready">Codex importado. Ambiente pronto.</string>
+    <string name="oc_toast_codex_imported_partial">Codex importado. Conclua o download do Debian/proot com “Tentar novamente”.</string>
+    <string name="oc_toast_import_failed">Falha ao importar: %s</string>
+    <string name="oc_toast_load_thread_failed">Não foi possível carregar a conversa: %s</string>
+    <string name="oc_toast_new_thread_failed">Não foi possível criar a conversa: %s</string>
+    <string name="oc_toast_resume_failed">Não foi possível retomar a conversa: %s</string>
+    <string name="oc_toast_send_failed">Falha ao enviar: %s</string>
+    <string name="oc_toast_turn_timeout">O turno demorou demasiado; a interface foi liberada.</string>
+    <string name="oc_toast_turn_failed">Codex: %s</string>
+    <string name="oc_toast_login_result">Login: %s</string>
+    <string name="oc_login_failed_generic">falhou</string>
+    <string name="oc_toast_runtime_exited">Ambiente do Codex encerrado (código %d). Reabra a conversa para reconectar.</string>
+
+    <!-- Mensagens do painel de recursos (P2-1: FeatureViewModel resolve recursos na origem) -->
+    <string name="oc_feature_unavailable">%1$s não está disponível nesta versão.</string>
+    <string name="oc_repo_method_unavailable">Método indisponível nesta versão do Codex.</string>
+    <string name="oc_repo_method_rejected">Método não aceito nesta versão do Codex.</string>
+    <string name="oc_feature_limits_requires_login">Requer login ChatGPT — limites não são expostos para chave de API.</string>
+    <string name="oc_feature_config_invalid">Configuração inválida: %1$s</string>
+    <string name="oc_feature_prefs_saved">Preferências salvas no config.toml via config/batchWrite.</string>
+    <string name="oc_feature_save_failed">Não foi possível salvar: %1$s</string>
+    <string name="oc_feature_new_failed">Nova conversa: %1$s</string>
+    <string name="oc_feature_pick_thread">Escolha uma conversa na aba Conversas.</string>
+    <string name="oc_feature_fork_failed">Bifurcar: %1$s</string>
+    <string name="oc_feature_compact_started">Compactação iniciada; acompanhe os itens do turno.</string>
+    <string name="oc_feature_compact_failed">Compactar: %1$s</string>
+    <string name="oc_feature_review_started">Revisão iniciada nesta conversa.</string>
+    <string name="oc_feature_review_failed">Revisão: %1$s</string>
+    <string name="oc_feature_path_invalid">Caminho inválido: %1$s</string>
+    <string name="oc_feature_agents_created">AGENTS.md criado no workspace via fs/writeFile.</string>
+    <string name="oc_feature_diffs_not_ready">Histórico ainda não materializado (envie a primeira mensagem).</string>
+    <string name="oc_feature_diffs_empty">Nenhum diff registrado nesta conversa.</string>
+    <string name="oc_feature_steer_needs_turn">Steer requer um turno ativo. Envie a mensagem como nova rodada.</string>
+    <string name="oc_feature_steer_invalid">Steer inválido: %1$s</string>
+    <string name="oc_feature_steer_sent">Mensagem injetada no turno ativo.</string>
+    <string name="oc_feature_search_invalid">Busca inválida: %1$s</string>
+    <string name="oc_feature_name_invalid">Nome inválido: %1$s</string>
+    <string name="oc_feature_renamed">Conversa renomeada.</string>
+    <string name="oc_feature_rename_failed">Renomear: %1$s</string>
+    <string name="oc_feature_archived">Conversa arquivada.</string>
+    <string name="oc_feature_archive_failed">Arquivar: %1$s</string>
+    <string name="oc_feature_deleted">Conversa apagada.</string>
+    <string name="oc_feature_delete_failed">Apagar: %1$s</string>
+
+    <!-- Texto de status (aba Status / comando /status) -->
+    <string name="oc_status_model_line">Modelo: %1$s · esforço: %2$s</string>
+    <string name="oc_status_approval_line">Aprovação: %1$s · sandbox: %2$s</string>
+    <string name="oc_status_usage_line">Uso: %1$d%% na janela</string>
+    <string name="oc_status_usage_window">Uso: %1$d%% na janela de %2$d min</string>
+    <string name="oc_status_usage_unavailable">Uso: indisponível (%1$s)</string>
+    <string name="oc_status_model_server_default">padrão do servidor</string>
+    <string name="oc_status_effort_default">padrão</string>
+    <string name="oc_status_no_data">sem dados</string>
+
+    <!-- Erros de runtime/setup (P2-1: origem localizada + detalhe técnico) -->
+    <string name="oc_setup_error_download">Falha ao baixar %1$s: %2$s. Verifique a conexão e toque em Tentar novamente.</string>
+    <string name="oc_setup_component_rootfs">ambiente Debian</string>
+    <string name="oc_setup_error_sha_mismatch">SHA-256 não confere (esperado %1$s, obtido %2$s). Arquivo removido; tente novamente.</string>
+    <string name="oc_import_read_failed">Não foi possível ler o arquivo selecionado</string>
+    <string name="oc_import_copy_failed">Falha ao ler o arquivo: %1$s</string>
+    <string name="oc_import_invalid_size">Arquivo inválido: muito pequeno para ser o Codex</string>
+    <string name="oc_import_extract_failed">Importação falhou: %1$s. Selecione o .tar.gz oficial do Codex.</string>
+    <string name="oc_import_not_gzip">Arquivo não é um .tar.gz válido</string>
+    <string name="oc_import_no_binary">Binário do Codex não encontrado no arquivo selecionado</string>
+    <string name="oc_import_install_binary_failed">Falha ao instalar o binário do Codex</string>
+    <string name="oc_runtime_error_http">HTTP %1$d ao baixar %2$s</string>
+    <string name="oc_runtime_error_disk_space">Espaço insuficiente: faltam %1$d MB, disponíveis %2$d MB</string>
+    <string name="oc_runtime_error_incomplete">Download incompleto: %1$d de %2$d bytes</string>
+    <string name="oc_runtime_error_proot_missing">proot ainda não foi instalado</string>
+    <string name="oc_runtime_error_codex_missing">Codex ainda não foi instalado</string>
+    <string name="oc_runtime_error_not_active">Runtime do Codex não está ativo</string>
+    <string name="oc_runtime_error_died">Runtime do Codex foi encerrado: %1$s</string>
 </resources>

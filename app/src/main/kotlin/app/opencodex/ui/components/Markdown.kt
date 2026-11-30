@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,9 +44,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import kotlinx.coroutines.delay
@@ -171,6 +175,51 @@ object MarkdownParser {
         .removeSuffix("|")
         .split(Regex("\\s*\\|\\s*"))
         .map { it.trim() }
+}
+
+/**
+ * Janela de amostragem do streaming (P1-1/BUG #14): o texto visual muda no
+ * máximo a cada 120 ms (~8 fps) enquanto chegam deltas — janela dentro da
+ * faixa 100–150 ms exigida na revisão da rodada 1.
+ */
+const val STREAM_SAMPLE_MS = 120L
+
+/**
+ * P1-1 (rodada 1, problema 1 / BUG #14): throttle do RE-PARSE de markdown no
+ * RENDER. Durante o streaming, `MarkdownText` faz `remember(source) { parse }`
+ * que invalidaria a CADA delta (O(n²) no texto inteiro). Aqui o corpo que
+ * chega ao parser é AMOSTRADO no máximo uma vez por [intervalMs]; o VM segue
+ * concatenando deltas sem throttle (dado barato, fidelidade total).
+ *
+ * Estado final exato: quando `sampling` vira `false` (FinishStream publica
+ * corpo final + streaming = false atomicamente em `AppViewModel.applyTurnEffects`),
+ * esta função retorna [source] DIRETO — a UI final nunca depende do sampler.
+ * O efeito é descartado junto (o LaunchedEffect sai da composição e é
+ * cancelado); reentradas com o mesmo [key] recomeçam do texto atual.
+ *
+ * Implementação: [sampleStreamedText] (pura, testada em StreamSamplerTest) +
+ * `rememberUpdatedState` para o loop ler o corpo mais recente sem relançar o
+ * efeito a cada delta.
+ */
+@Composable
+fun rememberSampledText(
+    source: String,
+    sampling: Boolean,
+    key: String,
+    intervalMs: Long = STREAM_SAMPLE_MS,
+): String {
+    if (!sampling) return source
+    var shown by remember(key) { mutableStateOf(source) }
+    val latest by rememberUpdatedState(source)
+    LaunchedEffect(key) {
+        sampleStreamedText(
+            intervalMs = intervalMs,
+            isStreaming = { sampling },
+            latest = { latest },
+            sink = { shown = it },
+        )
+    }
+    return shown
 }
 
 /** Texto markdown com links clicáveis, negrito, itálico, código e strikethrough. */
@@ -384,7 +433,7 @@ fun CodeBlock(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                language?.uppercase() ?: "CÓDIGO",
+                language?.uppercase() ?: stringResource(R.string.oc_code_label),
                 style = OCType.labelSmall,
                 color = c.textFaint,
                 modifier = Modifier.weight(1f),
@@ -395,11 +444,15 @@ fun CodeBlock(
                     haptic()
                     copied = true
                 },
-                modifier = Modifier.heightIn(min = 48.dp),
+                // R5 (regra dura de alvos, SemanticsA11yTest): o OnClick do
+                // IconButton M3 é o layer de 40 dp — com apenas `heightIn` o
+                // alvo anunciado ficava 40×48 dp. `size(OCSize.iconButton)`
+                // (padrão do trailing do OcTextField) garante 48×48 dp.
+                modifier = Modifier.size(OCSize.iconButton),
             ) {
                 Icon(
                     if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-                    contentDescription = if (copied) "Código copiado" else "Copiar código",
+                    contentDescription = stringResource(if (copied) R.string.oc_copied else R.string.oc_action_copy),
                     tint = if (copied) c.green else c.textMuted,
                 )
             }
@@ -458,12 +511,16 @@ private fun MarkdownTable(block: MdBlock.Table) {
     }
 }
 
-/** Botão reutilizável de copiar texto (comando, código, código de dispositivo). */
+/**
+ * Botão reutilizável de copiar texto (comando, código, código de dispositivo).
+ * Sem [label], usa o recurso compartilhado `oc_action_copy` — nenhum literal
+ * de UI no código (pt-BR/en).
+ */
 @Composable
 fun CopyButton(
     text: String,
     modifier: Modifier = Modifier,
-    label: String = "Copiar",
+    label: String? = null,
 ) {
     val clipboard = LocalClipboardManager.current
     val c = OCColors.current
@@ -490,10 +547,13 @@ fun CopyButton(
     ) {
         Icon(
             if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-            contentDescription = if (copied) "Texto copiado" else "Copiar texto",
+            contentDescription = stringResource(if (copied) R.string.oc_copied else R.string.oc_action_copy),
             modifier = androidx.compose.ui.Modifier.size(18.dp),
         )
         Spacer(androidx.compose.ui.Modifier.width(OCSpace.xs))
-        Text(if (copied) "Copiado" else label, style = OCType.labelMedium)
+        Text(
+            if (copied) stringResource(R.string.oc_copied) else (label ?: stringResource(R.string.oc_action_copy)),
+            style = OCType.labelMedium,
+        )
     }
 }

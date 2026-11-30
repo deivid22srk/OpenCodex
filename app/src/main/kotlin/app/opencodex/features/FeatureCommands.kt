@@ -4,6 +4,7 @@ package app.opencodex.features
 enum class FeatureCommandId {
     NEW, RESUME, FORK, COMPACT, DIFF, REVIEW, INIT, STATUS;
 
+    /** Wire label (`/new`, `/diff`): command syntax, locale-neutral by design. */
     val label: String
         get() = when (this) {
             NEW -> "/new"
@@ -17,12 +18,26 @@ enum class FeatureCommandId {
         }
 }
 
+/**
+ * Local availability block. The features layer NEVER emits UI text: the UI
+ * maps these ids to localized resources (P2-1, rodada 2).
+ */
+enum class FeatureCommandBlock {
+    /** Needs an open thread (e.g. fork/compact/diff/review/init). */
+    NEEDS_THREAD,
+
+    /** Needs an idle turn — another turn is streaming. */
+    TURN_BUSY,
+}
+
 data class FeatureCommand(
     val id: FeatureCommandId,
-    val description: String,
     val method: String,
     val enabled: Boolean,
-    val reason: String? = null,
+    /** Raw reason from the app-server capability map — technical detail, shown as-is. */
+    val serverReason: String? = null,
+    /** Local block reason — the UI resolves the localized message. */
+    val blocked: FeatureCommandBlock? = null,
 )
 
 /**
@@ -35,39 +50,34 @@ fun featureCommands(
     thinking: Boolean,
     disabled: Map<String, String>,
 ): List<FeatureCommand> {
-    fun state(method: String, needsThread: Boolean = false, needsIdle: Boolean = false): Pair<Boolean, String?> {
+    data class State(val enabled: Boolean, val serverReason: String?, val blocked: FeatureCommandBlock?)
+
+    fun state(method: String, needsThread: Boolean = false, needsIdle: Boolean = false): State {
         val reason = disabled[method]
         val noThread = needsThread && threadId.isNullOrBlank()
         val busy = needsIdle && thinking
         return when {
-            reason != null -> false to reason
-            noThread -> false to "Abra uma conversa para usar este comando."
-            busy -> false to "Espere o turno atual terminar."
-            else -> true to null
+            reason != null -> State(false, reason, null)
+            noThread -> State(false, null, FeatureCommandBlock.NEEDS_THREAD)
+            busy -> State(false, null, FeatureCommandBlock.TURN_BUSY)
+            else -> State(true, null, null)
         }
     }
 
-    fun cmd(
-        id: FeatureCommandId,
-        description: String,
-        method: String,
-        st: Pair<Boolean, String?>,
-    ) = FeatureCommand(id, description, method, st.first, st.second)
+    fun cmd(id: FeatureCommandId, method: String, st: State) =
+        FeatureCommand(id, method, st.enabled, st.serverReason, st.blocked)
 
     return listOf(
-        cmd(FeatureCommandId.NEW, "Nova conversa", FeatureProtocol.THREAD_START, state(FeatureProtocol.THREAD_START)),
-        cmd(FeatureCommandId.RESUME, "Reabrir conversa", "thread/resume", state("thread/resume")),
-        cmd(FeatureCommandId.FORK, "Bifurcar conversa", FeatureProtocol.THREAD_FORK,
-            state(FeatureProtocol.THREAD_FORK, needsThread = true)),
-        cmd(FeatureCommandId.COMPACT, "Compactar histórico", FeatureProtocol.THREAD_COMPACT_START,
+        cmd(FeatureCommandId.NEW, FeatureProtocol.THREAD_START, state(FeatureProtocol.THREAD_START)),
+        cmd(FeatureCommandId.RESUME, "thread/resume", state("thread/resume")),
+        cmd(FeatureCommandId.FORK, FeatureProtocol.THREAD_FORK, state(FeatureProtocol.THREAD_FORK, needsThread = true)),
+        cmd(FeatureCommandId.COMPACT, FeatureProtocol.THREAD_COMPACT_START,
             state(FeatureProtocol.THREAD_COMPACT_START, needsThread = true)),
-        cmd(FeatureCommandId.DIFF, "Ver diffs da conversa", FeatureProtocol.THREAD_TURNS_LIST,
+        cmd(FeatureCommandId.DIFF, FeatureProtocol.THREAD_TURNS_LIST,
             state(FeatureProtocol.THREAD_TURNS_LIST, needsThread = true)),
-        cmd(FeatureCommandId.REVIEW, "Revisar alterações", FeatureProtocol.REVIEW_START,
+        cmd(FeatureCommandId.REVIEW, FeatureProtocol.REVIEW_START,
             state(FeatureProtocol.REVIEW_START, needsThread = true, needsIdle = true)),
-        cmd(FeatureCommandId.INIT, "Criar AGENTS.md", FeatureProtocol.FS_WRITE_FILE,
-            state(FeatureProtocol.FS_WRITE_FILE, needsThread = true)),
-        cmd(FeatureCommandId.STATUS, "Status da conta e modelo", FeatureProtocol.CONFIG_READ,
-            state(FeatureProtocol.CONFIG_READ)),
+        cmd(FeatureCommandId.INIT, FeatureProtocol.FS_WRITE_FILE, state(FeatureProtocol.FS_WRITE_FILE, needsThread = true)),
+        cmd(FeatureCommandId.STATUS, FeatureProtocol.CONFIG_READ, state(FeatureProtocol.CONFIG_READ)),
     )
 }

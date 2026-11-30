@@ -4,12 +4,14 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,9 +47,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
+import android.content.res.Configuration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.opencodex.R
 import app.opencodex.data.ApprovalChoice
 import app.opencodex.data.ApprovalRequest
 import app.opencodex.data.ChatMessage
@@ -54,18 +65,21 @@ import app.opencodex.data.CommandInfo
 import app.opencodex.data.CommandStatus
 import app.opencodex.data.DiffInfo
 import app.opencodex.data.MessageKind
+import app.opencodex.ui.screens.fakeApprovalRequest
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
+import app.opencodex.ui.theme.OpenCodexTheme
+import app.opencodex.ui.theme.rememberReducedMotion
 
-/** Cor de texto legível sobre um bubble colorido pelo autor. */
-private fun onColorFor(background: Color): Color {
-    val luminance = 0.2126f * background.red + 0.7152f * background.green + 0.0722f * background.blue
-    return if (luminance > 0.52f) Color(0xFF14131A) else Color(0xFFFFFFFF)
-}
-
+/**
+ * Bubble do chat. P3-2 (rodada 2): as cores vêm dos TOKENS
+ * `authorUser/onAuthorUser` e `authorAgent/onAuthorAgent` (pareados por tema,
+ * AA ≥ 4.5:1) — o campo `authorColor` foi removido do modelo e a inferência
+ * `onColorFor` (com os hex 0xFF14131A/White fora do tema) foi removida.
+ */
 @Composable
 fun MessageBubble(message: ChatMessage) {
     when {
@@ -78,8 +92,8 @@ fun MessageBubble(message: ChatMessage) {
 @Composable
 private fun TextMessage(message: ChatMessage) {
     val c = OCColors.current
-    val bubble = if (message.fromUser) Color(message.authorColor) else c.surfaceHigh
-    val textColor = if (message.fromUser) onColorFor(bubble) else c.text
+    val bubble = if (message.fromUser) c.authorUser else c.authorAgent
+    val textColor = if (message.fromUser) c.onAuthorUser else c.onAuthorAgent
 
     Column(
         Modifier
@@ -110,7 +124,16 @@ private fun TextMessage(message: ChatMessage) {
                         color = textColor,
                     )
                 } else {
-                    MarkdownText(message.body, onLink = null)
+                    // P1-1 (BUG #14): durante o streaming, o corpo que chega ao
+                    // MarkdownText (e ao CodeBlock/CodeHighlighter dentro dele)
+                    // é AMOSTRADO — re-parse limitado a ~8×/s em vez de a cada
+                    // delta. Mensagem completa (streaming=false) renderiza o
+                    // corpo EXATO direto; mensagens do usuário não passam por
+                    // markdown e não precisam de throttle.
+                    MarkdownText(
+                        rememberSampledText(message.body, message.streaming, message.id),
+                        onLink = null,
+                    )
                 }
                 if (message.streaming) StreamingCursor()
             }
@@ -125,17 +148,24 @@ private fun TextMessage(message: ChatMessage) {
 }
 
 @Composable
-private fun StreamingCursor() {
-    val transition = rememberInfiniteTransition(label = "cursor")
-    val alpha by transition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(520, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse,
-        ),
-        label = "cursor-alpha",
-    )
+internal fun StreamingCursor() {
+    val c = OCColors.current
+    // Reduce motion: cursor estático (sem pulso infinito) — especificação §2.5.
+    val reducedMotion = rememberReducedMotion()
+    val alpha = if (reducedMotion) {
+        0.85f
+    } else {
+        val transition = rememberInfiniteTransition(label = "cursor")
+        transition.animateFloat(
+            initialValue = 0.15f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(520, easing = FastOutSlowInEasing),
+                RepeatMode.Reverse,
+            ),
+            label = "cursor-alpha",
+        ).value
+    }
     Spacer(
         Modifier
             .padding(top = OCSpace.xs)
@@ -156,11 +186,11 @@ fun CommandCard(command: CommandInfo) {
         CommandStatus.RUNNING -> c.amber
     }
     val statusLabel = when (command.status) {
-        CommandStatus.DONE -> "Concluído"
-        CommandStatus.FAILED -> "Falhou"
-        CommandStatus.RUNNING -> "Executando"
+        CommandStatus.DONE -> stringResource(R.string.oc_command_status_done)
+        CommandStatus.FAILED -> stringResource(R.string.oc_command_status_failed)
+        CommandStatus.RUNNING -> stringResource(R.string.oc_command_status_running)
     }
-    val chevron by androidx.compose.animation.core.animateFloatAsState(
+    val chevron by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "chevron",
@@ -182,12 +212,12 @@ fun CommandCard(command: CommandInfo) {
         ) {
             Icon(
                 Icons.Default.Terminal,
-                contentDescription = "Comando executado",
+                contentDescription = stringResource(R.string.oc_command_cd),
                 tint = c.purple,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(OCSpace.sm))
-            Text("Comando", style = OCType.labelMedium, color = c.textMuted)
+            Text(stringResource(R.string.oc_command_title), style = OCType.labelMedium, color = c.textMuted)
             Spacer(Modifier.width(OCSpace.sm))
             SmallPill(statusLabel, statusColor)
             Spacer(Modifier.weight(1f))
@@ -199,19 +229,25 @@ fun CommandCard(command: CommandInfo) {
             Spacer(Modifier.width(OCSpace.xs))
             Icon(
                 Icons.Default.KeyboardArrowDown,
-                contentDescription = if (expanded) "Recolher saída" else "Expandir saída",
+                contentDescription = if (expanded) {
+                    stringResource(R.string.oc_command_collapse)
+                } else {
+                    stringResource(R.string.oc_command_expand)
+                },
                 tint = c.textFaint,
                 modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
             )
         }
         Spacer(Modifier.height(OCSpace.md))
+        val commandScroll = rememberScrollState()
         Text(
             command.command,
             fontFamily = FontFamily.Monospace,
             style = OCType.mono.copy(color = c.text),
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalFadeEdge(commandScroll, c.surface)
+                .horizontalScroll(commandScroll),
         )
         if (expanded) {
             Spacer(Modifier.height(OCSpace.md))
@@ -219,44 +255,83 @@ fun CommandCard(command: CommandInfo) {
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Saída", style = OCType.labelSmall, color = c.textFaint)
+                Text(stringResource(R.string.oc_command_output), style = OCType.labelSmall, color = c.textFaint)
                 Spacer(Modifier.weight(1f))
                 if (command.output.isNotBlank()) {
-                    CopyButton(command.output, label = "Copiar saída")
+                    CopyButton(command.output, label = stringResource(R.string.oc_command_copy_output))
                 }
             }
             Spacer(Modifier.height(OCSpace.xs))
+            val outputScroll = rememberScrollState()
             Text(
-                command.output.ifBlank { "Sem saída." },
+                command.output.ifBlank { stringResource(R.string.oc_command_no_output) },
                 fontFamily = FontFamily.Monospace,
                 style = OCType.mono.copy(color = c.textMuted),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalFadeEdge(outputScroll, c.surface)
+                    .horizontalScroll(outputScroll),
             )
         }
     }
 }
 
+/** Duração do comando formatada com os recursos do app (unidades por locale). */
+@Composable
 private fun formatDuration(ms: Long): String = when {
-    ms <= 0 -> "—"
-    ms < 1_000 -> "${ms} ms"
-    ms < 60_000 -> String.format(java.util.Locale.getDefault(), "%.1f s", ms / 1_000f)
-    else -> "${ms / 60_000} min ${(ms % 60_000) / 1_000} s"
+    ms <= 0 -> stringResource(R.string.oc_duration_none)
+    ms < 1_000 -> stringResource(R.string.oc_duration_ms, ms)
+    ms < 60_000 -> stringResource(
+        R.string.oc_duration_s,
+        String.format(java.util.Locale.getDefault(), "%.1f", ms / 1_000f),
+    )
+    else -> stringResource(R.string.oc_duration_min_s, ms / 60_000, (ms % 60_000) / 1_000)
 }
+
+/**
+ * Linhas de patch visíveis com o diff colapsado — R3 problema 6: diffs longos
+ * não renderizam tudo de uma vez; o restante vira indicador "+N linhas ocultas"
+ * que EXPANDE e RECOLHE (R5 problema 4 — toggle bidirecional). Diffs curtos
+ * (≤ este valor) ficam intactos.
+ */
+private const val DIFF_COLLAPSED_LINES = 14
 
 /** Diff com modo unificado e lado a lado. */
 @Composable
 fun DiffCard(diff: DiffInfo) {
     val c = OCColors.current
     var sideBySide by remember { mutableStateOf(false) }
+    var expanded by remember(diff.patch) { mutableStateOf(false) }
     val patchLines = remember(diff.patch) { diff.patch.replace("\r\n", "\n").lineSequence().toList() }
+    val visibleLines = if (expanded) patchLines else patchLines.take(DIFF_COLLAPSED_LINES)
+    val hiddenLines = patchLines.size - visibleLines.size
+    // R5 problema 4: o indicador é BIDIRECIONAL (expandir/recolher), então
+    // precisa permanecer visível enquanto houver linhas recolhíveis — não só
+    // enquanto faltam linhas (antes ele sumia ao expandir e não havia volta).
+    val collapsible = patchLines.size > DIFF_COLLAPSED_LINES
+    // Mesmo padrão do [CommandCard]: chevron gira 180° com o estado.
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "diff-chevron",
+    )
+    val unifiedScroll = rememberScrollState()
+    val sideScroll = rememberScrollState()
+    val pathScroll = rememberScrollState()
+    // R3 problema 6: o card anuncia o TOTAL de linhas ao TalkBack — o viewport
+    // pode estar colapsado (o indicador "+N linhas ocultas" complementa).
+    val totalLinesDescription = pluralStringResource(
+        R.plurals.oc_diff_line_count,
+        patchLines.size,
+        patchLines.size,
+    )
 
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
             .background(c.surface, RoundedCornerShape(OCRadius.lg))
+            .semantics { contentDescription = "${diff.path}, $totalLinesDescription" }
             .padding(OCSpace.lg),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -266,7 +341,8 @@ fun DiffCard(diff: DiffInfo) {
                 color = c.text,
                 modifier = Modifier
                     .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalFadeEdge(pathScroll, c.surface)
+                    .horizontalScroll(pathScroll),
             )
             Spacer(Modifier.width(OCSpace.sm))
             Text("+${diff.added}", color = c.green, style = OCType.labelSmall)
@@ -276,27 +352,69 @@ fun DiffCard(diff: DiffInfo) {
         Spacer(Modifier.height(OCSpace.sm))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SmallPill(
-                if (sideBySide) "Lado a lado" else "Unificado",
+                if (sideBySide) {
+                    stringResource(R.string.oc_diff_side_by_side)
+                } else {
+                    stringResource(R.string.oc_diff_unified)
+                },
                 c.indigo,
                 onClick = { sideBySide = !sideBySide },
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${patchLines.size} linhas",
+                pluralStringResource(R.plurals.oc_diff_line_count, patchLines.size, patchLines.size),
                 style = OCType.labelSmall,
                 color = c.textFaint,
             )
         }
         Spacer(Modifier.height(OCSpace.md))
         if (sideBySide) {
-            DiffSideBySide(patchLines, c)
+            DiffSideBySide(visibleLines, c, sideScroll)
         } else {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalFadeEdge(unifiedScroll, c.surface)
+                    .horizontalScroll(unifiedScroll),
             ) {
-                patchLines.forEach { line -> DiffLine(line, c) }
+                visibleLines.forEach { line -> DiffLine(line, c) }
+            }
+        }
+        if (collapsible) {
+            // R5 problema 4 (antes R3 problema 6): affordance EXPLÍCITA das
+            // linhas fora do bloco visível — o scroll horizontal permanece,
+            // mas o corte seco não lê mais como truncamento. O MESMO alvo
+            // alterna expandir/recolher (`expanded = !expanded`): colapsado
+            // diz QUANTAS linhas faltam ("+N linhas ocultas"); expandido vira
+            // "− Recolher" e o chevron gira (alvo ≥ 48 dp, papel Button).
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = OCSpace.xs)
+                    .heightIn(min = OCSize.touch)
+                    .clip(RoundedCornerShape(OCRadius.sm))
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .padding(horizontal = OCSpace.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (expanded) {
+                        stringResource(R.string.oc_diff_collapse)
+                    } else {
+                        pluralStringResource(R.plurals.oc_diff_hidden_lines, hiddenLines, hiddenLines)
+                    },
+                    style = OCType.labelMedium,
+                    color = c.purple,
+                )
+                Spacer(Modifier.width(OCSpace.xs))
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = c.purple,
+                    modifier = Modifier
+                        .size(OCSize.iconInline)
+                        .graphicsLayer { rotationZ = chevron },
+                )
             }
         }
     }
@@ -312,13 +430,13 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
             prefix = ' '; color = c.textFaint; background = Color.Transparent
         }
         line.startsWith("+") -> {
-            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.08f)
+            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.12f)
         }
         line.startsWith("-") -> {
-            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.08f)
+            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.12f)
         }
         line.startsWith("@@") -> {
-            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.08f)
+            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.12f)
         }
         else -> {
             prefix = ' '; color = c.textMuted; background = Color.Transparent
@@ -343,6 +461,7 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
 private fun DiffSideBySide(
     lines: List<String>,
     c: app.opencodex.ui.theme.OCColors,
+    scroll: ScrollState,
 ) {
     val old = mutableListOf<String>()
     val new = mutableListOf<String>()
@@ -358,7 +477,12 @@ private fun DiffSideBySide(
         }
     }
     val maxRows = maxOf(old.size, new.size)
-    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .horizontalFadeEdge(scroll, c.surface)
+            .horizontalScroll(scroll),
+    ) {
         repeat(maxRows) { index ->
             Row {
                 Box(Modifier.width(220.dp)) {
@@ -372,31 +496,58 @@ private fun DiffSideBySide(
     }
 }
 
-/** Bottom sheet de aprovação: superfície clara sobre app escuro, como nas referências. */
+/**
+ * Bottom sheet de aprovação: superfície clara sobre app escuro, como nas
+ * referências. FECHAR NÃO NEGA (BUGS #2/#3/#8): o swipe-to-dismiss/handle
+ * chama [onDismiss] e o comando fica pendente (o host mostra banner de
+ * reabertura). Três ações explícitas ≥ 48 dp com cores/ícones semânticos:
+ * permitir uma vez (`purple`/Check), sempre nesta sessão (`amber`/Schedule)
+ * e negar (`red`/Close). Sem alpha < 0.7 sobre texto; sem emoji como ícone.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) {
+fun ApprovalSheet(
+    request: ApprovalRequest,
+    onChoice: (ApprovalChoice) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val c = OCColors.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptic = rememberOcHaptic()
     val onSheet = c.onSurfaceSheet
+    // Regra do design system: alpha sobre texto nunca abaixo de 0.7.
+    val onSheetMuted = onSheet.copy(alpha = 0.7f)
+    val onAccent = if (c.isDark) c.bg else c.surface
 
     ModalBottomSheet(
-        onDismissRequest = { haptic(); onChoice(ApprovalChoice.DENY) },
+        onDismissRequest = { haptic(); onDismiss() },
         sheetState = state,
         containerColor = c.surfaceSheet,
         contentColor = onSheet,
         shape = RoundedCornerShape(topStart = OCRadius.xl, topEnd = OCRadius.xl),
     ) {
-        Column(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)) {
+        Column(Modifier.padding(horizontal = OCSpace.xl).padding(bottom = OCSpace.xl)) {
             Text(
-                "${request.title} solicita aprovação",
+                stringResource(R.string.oc_approval_requested_by, request.title),
                 style = OCType.labelSmall,
-                color = onSheet.copy(alpha = 0.65f),
+                color = onSheetMuted,
             )
             Spacer(Modifier.height(OCSpace.sm))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚠", style = OCType.titleLarge, color = c.amber)
+                Box(
+                    Modifier
+                        .size(OCSpace.xxxl)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(c.amber.copy(alpha = if (c.isDark) 0.18f else 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Security,
+                        contentDescription = null,
+                        tint = c.amber,
+                        modifier = Modifier.size(OCSize.iconInline),
+                    )
+                }
                 Spacer(Modifier.width(OCSpace.sm))
                 Text(
                     request.title,
@@ -420,44 +571,36 @@ fun ApprovalSheet(request: ApprovalRequest, onChoice: (ApprovalChoice) -> Unit) 
                 Text(
                     request.reason,
                     style = OCType.bodySmall,
-                    color = onSheet.copy(alpha = 0.7f),
+                    color = onSheetMuted,
                     modifier = Modifier.weight(1f),
                 )
                 CopyButton(
                     text = request.command,
-                    label = "Copiar",
+                    label = stringResource(R.string.oc_action_copy),
                     modifier = Modifier.heightIn(min = OCSize.touch),
                 )
             }
             Spacer(Modifier.height(OCSpace.xl))
-            Row(horizontalArrangement = Arrangement.spacedBy(OCSpace.md)) {
-                Box(Modifier.weight(1f)) {
-                    SheetButton(
-                        text = "Permitir uma vez",
-                        icon = Icons.Default.Check,
-                        color = c.surfaceSheetControl,
-                        contentColor = onSheet,
-                    ) { haptic(); onChoice(ApprovalChoice.ONCE) }
-                }
-                Box(Modifier.weight(1f)) {
-                    SheetButton(
-                        text = "Negar",
-                        icon = Icons.Default.Close,
-                        color = c.surfaceSheetControl,
-                        contentColor = onSheet,
-                    ) { haptic(); onChoice(ApprovalChoice.DENY) }
-                }
-            }
-            Spacer(Modifier.height(OCSpace.sm))
-            Box(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(OCSpace.sm)) {
                 SheetButton(
-                    text = "Sempre permitir nesta sessão",
-                    icon = Icons.Default.ContentCopy,
-                    color = c.surfaceSheetControl,
-                    contentColor = onSheet,
+                    text = stringResource(R.string.oc_approval_allow_once),
+                    icon = Icons.Default.Check,
+                    color = c.purple,
+                    contentColor = onAccent,
+                ) { haptic(); onChoice(ApprovalChoice.ONCE) }
+                SheetButton(
+                    text = stringResource(R.string.oc_approval_always),
+                    icon = Icons.Default.Schedule,
+                    color = c.amber,
+                    contentColor = onAccent,
                 ) { haptic(); onChoice(ApprovalChoice.ALWAYS) }
+                SheetButton(
+                    text = stringResource(R.string.oc_approval_deny),
+                    icon = Icons.Default.Close,
+                    color = c.red,
+                    contentColor = onAccent,
+                ) { haptic(); onChoice(ApprovalChoice.DENY) }
             }
-            Spacer(Modifier.height(OCSpace.xl))
         }
     }
 }
@@ -481,8 +624,30 @@ private fun SheetButton(
             contentColor = contentColor,
         ),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(OCSize.iconInline))
         Spacer(Modifier.width(OCSpace.sm))
         Text(text, style = OCType.labelMedium, textAlign = TextAlign.Center)
+    }
+}
+
+// ---------------------------------------------------------------- Previews
+
+private const val CARDS_PREVIEW_LIGHT_BG = 0xFFF7F6FA
+private const val CARDS_PREVIEW_DARK_BG = 0xFF0A0910
+
+
+@Preview(name = "ApprovalSheet · Light", showBackground = true, backgroundColor = CARDS_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+private fun ApprovalSheetLightPreview() {
+    OpenCodexTheme(darkTheme = false) {
+        ApprovalSheet(request = fakeApprovalRequest, onChoice = {}, onDismiss = {})
+    }
+}
+
+@Preview(name = "ApprovalSheet · Dark", showBackground = true, backgroundColor = CARDS_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ApprovalSheetDarkPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        ApprovalSheet(request = fakeApprovalRequest, onChoice = {}, onDismiss = {})
     }
 }

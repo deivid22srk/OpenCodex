@@ -2,6 +2,7 @@ package app.opencodex.runtime
 
 import android.content.Context
 import android.net.Uri
+import app.opencodex.R
 import app.opencodex.data.Prefs
 import app.opencodex.data.ProviderConfig
 import kotlinx.coroutines.Dispatchers
@@ -11,13 +12,10 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.util.zip.GZIPInputStream
 
-enum class SetupPhase(val title: String, val detail: String) {
-    ROOTFS("Baixando ambiente Debian", "rootfs arm64 · retomável"),
-    VERIFY("Verificando integridade", "SHA-256 do arquivo baixado"),
-    EXTRACT("Extraindo ambiente", "permissoes, links e symlinks preservados"),
-    PROOT("Instalando proot", "loader nativo para executar sem root"),
-    CODEX("Instalando Codex", "binário oficial aarch64-musl"),
-    CONFIG("Configurando agente", "rede, sandbox e aprovações"),
+/** Fases do setup: título/detalhe são SEMPRE resolvidos por recursos na UI
+ *  (SetupScreen) — o enum carrega apenas a identidade (P2-1: nenhum PT aqui). */
+enum class SetupPhase {
+    ROOTFS, VERIFY, EXTRACT, PROOT, CODEX, CONFIG,
 }
 
 data class InstallProgress(val phase: SetupPhase, val fraction: Float, val detail: String = "")
@@ -42,7 +40,7 @@ class RootfsInstaller(private val context: Context) {
         cache.mkdirs()
 
         onProgress(InstallProgress(SetupPhase.ROOTFS, 0f))
-        fetch("ambiente Debian", RuntimeConfig.ROOTFS_URL, rootfsArchive) { read, total ->
+        fetch(context.getString(R.string.oc_setup_component_rootfs), RuntimeConfig.ROOTFS_URL, rootfsArchive) { read, total ->
             val f = if (total > 0) read.toFloat() / total else 0f
             onProgress(
                 InstallProgress(
@@ -107,10 +105,15 @@ class RootfsInstaller(private val context: Context) {
         onProgress: suspend (Long, Long) -> Unit,
     ) {
         try {
-            Downloader.download(url, dest, onProgress)
+            Downloader.download(context, url, dest, onProgress)
         } catch (e: Exception) {
             val detail = e.message ?: e::class.simpleName
-            throw IOException("Falha ao baixar $label: $detail. Verifique a conexão e toque em Tentar novamente.", e)
+            // P2-1: título/ação localizados (estratégia b — a classe tem Context);
+            // a mensagem técnica do SO/exceção segue como detalhe (%2$s).
+            throw IOException(
+                context.getString(R.string.oc_setup_error_download, label, detail),
+                e,
+            )
         }
     }
 
@@ -120,21 +123,26 @@ class RootfsInstaller(private val context: Context) {
         val copied = runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 codexArchive.outputStream().use { output -> input.copyTo(output) }
-            } ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado")
+            } ?: throw IllegalStateException(context.getString(R.string.oc_import_read_failed))
         }
         if (copied.isFailure) {
             codexArchive.delete()
-            throw IllegalStateException("Falha ao ler o arquivo: ${copied.exceptionOrNull()?.message}")
+            throw IllegalStateException(
+                context.getString(R.string.oc_import_copy_failed, copied.exceptionOrNull()?.message.orEmpty()),
+            )
         }
         if (codexArchive.length() < MIN_CODEX_SIZE) {
             codexArchive.delete()
-            throw IllegalStateException("Arquivo inválido: muito pequeno para ser o Codex")
+            throw IllegalStateException(context.getString(R.string.oc_import_invalid_size))
         }
         try {
             extractCodexArchive(codexArchive)
         } catch (e: Exception) {
             codexArchive.delete()
-            throw IllegalStateException("Importação falhou: ${e.message}. Selecione o .tar.gz oficial do Codex.", e)
+            throw IllegalStateException(
+                context.getString(R.string.oc_import_extract_failed, e.message.orEmpty()),
+                e,
+            )
         }
         configure()
     }
@@ -143,7 +151,7 @@ class RootfsInstaller(private val context: Context) {
         val magic = ByteArray(2)
         val read = archive.inputStream().use { it.read(magic) }
         if (read != 2 || magic[0] != 0x1f.toByte() || magic[1] != 0x8b.toByte()) {
-            throw IllegalStateException("Arquivo não é um .tar.gz válido")
+            throw IllegalStateException(context.getString(R.string.oc_import_not_gzip))
         }
         codexBinary.parentFile?.mkdirs()
         val staging = File(filesDir, "codex-unpack")
@@ -158,9 +166,9 @@ class RootfsInstaller(private val context: Context) {
                 it.isFile && it.name == "codex-aarch64-unknown-linux-musl" && it.length() > MIN_CODEX_SIZE
             } ?: staging.walkTopDown().firstOrNull {
                 it.isFile && it.name.startsWith("codex") && it.length() > MIN_CODEX_SIZE
-            } ?: throw IllegalStateException("Binário do Codex não encontrado no arquivo selecionado")
+            } ?: throw IllegalStateException(context.getString(R.string.oc_import_no_binary))
             if (!binary.copyTo(codexBinary, overwrite = true).exists()) {
-                throw IllegalStateException("Falha ao instalar o binário do Codex")
+                throw IllegalStateException(context.getString(R.string.oc_import_install_binary_failed))
             }
             codexBinary.setExecutable(true)
         } finally {
@@ -185,8 +193,11 @@ class RootfsInstaller(private val context: Context) {
         if (!actual.equals(expected, ignoreCase = true)) {
             archive.delete()
             throw IllegalStateException(
-                "SHA-256 não confere (esperado ${expected.take(12)}, obtido ${actual.take(12)}). " +
-                    "Arquivo removido; tente novamente.",
+                context.getString(
+                    R.string.oc_setup_error_sha_mismatch,
+                    expected.take(12),
+                    actual.take(12),
+                ),
             )
         }
     }

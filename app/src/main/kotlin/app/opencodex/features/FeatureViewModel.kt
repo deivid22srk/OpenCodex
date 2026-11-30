@@ -3,7 +3,10 @@ package app.opencodex.features
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.opencodex.AppContainer
+import app.opencodex.R
 import app.opencodex.runtime.RuntimeConfig
+import app.opencodex.features.RiskWarningId
+import app.opencodex.ui.uiErrorFor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
@@ -21,8 +24,11 @@ sealed interface FeatureAction {
 
 /** State + actions for the optional Codex parity features. No terminal, no secrets. */
 class FeatureViewModel(private val container: AppContainer) : ViewModel() {
-    private val repo = FeatureRepository(container.codex)
+    private val repo = FeatureRepository(container.codex, container.app)
     private val codex = container.codex
+
+    /** Contexto da app para resolver recursos na ORIGEM (P2-1, estratégia b). */
+    private fun app() = container.app
 
     val disabled: StateFlow<Map<String, String>> = repo.disabled
 
@@ -43,6 +49,24 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _threads = MutableStateFlow<List<ThreadOption>>(emptyList())
     val threads: StateFlow<List<ThreadOption>> = _threads
+
+    /**
+     * P1-3 (rodada 1, problema 3): sinal de FALHA de carga POR ABA — não-nulo =
+     * falha (valor = detalhe técnico, pode ser vazio); null = ok. Cada aba do
+     * painel mostra ErrorState compacto + retry quando o campo correspondente
+     * está setado e os dados estão vazios (nunca substitui vazio real por erro).
+     * Mínimo necessário: o repositório só agrupa tudo em `disabled` (que
+     * também cobre método não-suportado, permanente), sem distinguir falha de
+     * carga por aba.
+     */
+    private val _modelsError = MutableStateFlow<String?>(null)
+    val modelsError: StateFlow<String?> = _modelsError
+    private val _threadsError = MutableStateFlow<String?>(null)
+    val threadsError: StateFlow<String?> = _threadsError
+    private val _filesError = MutableStateFlow<String?>(null)
+    val filesError: StateFlow<String?> = _filesError
+    private val _statusError = MutableStateFlow<String?>(null)
+    val statusError: StateFlow<String?> = _statusError
 
     private val _matches = MutableStateFlow<List<FileMatch>>(emptyList())
     val matches: StateFlow<List<FileMatch>> = _matches
@@ -114,7 +138,12 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         if (codex.connected.value) return true
         val result = codex.connect()
         if (result.isFailure) {
-            _message.value = "Ambiente não iniciado: ${result.exceptionOrNull()?.message}"
+            // P2-1: origem localizada (estratégia b) — o VM tem acesso a
+            // Context via AppContainer.app; a exceção segue como detalhe técnico.
+            _message.value = container.app.getString(
+                R.string.oc_toast_environment_not_started,
+                result.exceptionOrNull()?.message.orEmpty(),
+            )
         }
         return result.isSuccess
     }
@@ -123,9 +152,10 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         repo.call(
             FeatureProtocol.MODEL_LIST,
             FeatureProtocol.modelListParams(),
-            "model/list não disponível nesta versão.",
+            app().getString(R.string.oc_feature_unavailable, FeatureProtocol.MODEL_LIST),
             ::parseModels,
         ).onSuccess { list ->
+            _modelsError.value = null
             _models.value = list
             val current = _model.value
             if (current == null || list.none { it.id == current }) {
@@ -136,14 +166,14 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                     _effort.value?.takeIf { it in m.efforts } ?: m.defaultEffort
                 }
             }
-        }
+        }.onFailure { _modelsError.value = uiErrorFor(app(), it) }
     }
 
     private suspend fun refreshConfig() {
         repo.call(
             FeatureProtocol.CONFIG_READ,
             FeatureProtocol.configReadParams(RuntimeConfig.WORKSPACE),
-            "config/read não disponível nesta versão.",
+            app().getString(R.string.oc_feature_unavailable, FeatureProtocol.CONFIG_READ),
             ::parseConfig,
         ).onSuccess { state ->
             saved = state
@@ -155,7 +185,10 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     suspend fun refreshThreads() {
-        if (!ensureConnected()) return
+        if (!ensureConnected()) {
+            _threadsError.value = container.app.getString(R.string.oc_error_env_not_ready)
+            return
+        }
         repo.call(
             "thread/list",
             buildJsonObject {
@@ -163,33 +196,75 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                 put("sortKey", "updated_at")
                 put("sortDirection", "desc")
             },
-            "thread/list não disponível nesta versão.",
+            app().getString(R.string.oc_feature_unavailable, "thread/list"),
             ::parseThreads,
-        ).onSuccess { _threads.value = it }
+        ).onSuccess {
+            _threadsError.value = null
+            _threads.value = it
+        }.onFailure { _threadsError.value = uiErrorFor(app(), it) }
     }
 
     suspend fun refreshLimits() {
-        if (!ensureConnected()) return
+        if (!ensureConnected()) {
+            _statusError.value = container.app.getString(R.string.oc_error_env_not_ready)
+            return
+        }
         repo.call(
             FeatureProtocol.RATE_LIMITS_READ,
             null,
-            "Requer login ChatGPT — limites não são expostos para chave de API.",
+            app().getString(R.string.oc_feature_limits_requires_login),
             ::parseRateLimits,
-        ).onSuccess { _usage.value = it }
+        ).onSuccess {
+            _statusError.value = null
+            _usage.value = it
+        }.onFailure { _statusError.value = uiErrorFor(app(), it) }
     }
 
     private fun refreshStatus() {
+        val app = app()
         val warning = FeatureProtocol.riskWarning(_approval.value, _sandbox.value)
         _status.value = buildString {
-            append("Modelo: ${_model.value ?: "padrão do servidor"}")
-            append(" · esforço: ${_effort.value ?: "padrão"}\n")
-            append("Aprovação: ${_approval.value} · sandbox: ${_sandbox.value}\n")
+            append(
+                app.getString(
+                    R.string.oc_status_model_line,
+                    _model.value ?: app.getString(R.string.oc_status_model_server_default),
+                    _effort.value ?: app.getString(R.string.oc_status_effort_default),
+                ),
+            )
+            append('\n')
+            append(app.getString(R.string.oc_status_approval_line, _approval.value, _sandbox.value))
+            append('\n')
             usage.value?.let {
-                append("Uso: ${it.usedPercent}% na janela")
-                it.windowMinutes?.let { mins -> append(" de ${mins} min") }
-                append("\n")
-            } ?: append("Uso: indisponível (${repo.reason(FeatureProtocol.RATE_LIMITS_READ) ?: "sem dados"})\n")
-            warning?.let { append("⚠ $it\n") }
+                val line = it.windowMinutes?.let { mins ->
+                    app.getString(R.string.oc_status_usage_window, it.usedPercent, mins.toInt())
+                } ?: app.getString(R.string.oc_status_usage_line, it.usedPercent)
+                append(line)
+                append('\n')
+            } ?: append(
+                app.getString(
+                    R.string.oc_status_usage_unavailable,
+                    repo.reason(FeatureProtocol.RATE_LIMITS_READ) ?: app.getString(R.string.oc_status_no_data),
+                ) + "\n",
+            )
+            // Sem glyph "⚠" (regra do design system: nunca emoji como ícone);
+            // a severidade é comunicada pela caixa âmbar de Warning() no painel.
+            // P2-1: RiskWarningId → recurso localizado; o sandbox segue como
+            // argumento técnico de formato.
+            warning?.let { id ->
+                append(
+                    when (id) {
+                        RiskWarningId.APPROVALS_OFF_FULL_ACCESS ->
+                            app.getString(R.string.oc_risk_approvals_off_full_access)
+
+                        RiskWarningId.APPROVALS_OFF ->
+                            app.getString(R.string.oc_risk_approvals_off)
+
+                        RiskWarningId.SANDBOX_INEFFECTIVE ->
+                            app.getString(R.string.oc_risk_sandbox_ineffective, _sandbox.value.orEmpty())
+                    },
+                )
+                append('\n')
+            }
         }
     }
 
@@ -235,21 +310,21 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         )
         val result = runCatching { FeatureProtocol.configBatchWriteParams(edits) }
             .getOrElse {
-                _message.value = "Configuração inválida: ${it.message}"
+                _message.value = app().getString(R.string.oc_feature_config_invalid, it.message.orEmpty())
                 return@launch
             }
         repo.ack(FeatureProtocol.CONFIG_BATCH_WRITE, result).onSuccess {
             saved = ConfigState(
                 _model.value, _effort.value, _approval.value, _sandbox.value,
             )
-            _message.value = "Preferências salvas no config.toml via config/batchWrite."
+            _message.value = app().getString(R.string.oc_feature_prefs_saved)
         }.onFailure { error ->
             saved = before
             before.model?.let { _model.value = it }
             before.effort?.let { _effort.value = it }
             before.approvalPolicy?.let { _approval.value = it }
             before.sandboxMode?.let { _sandbox.value = it }
-            _message.value = "Não foi possível salvar: ${error.message}"
+            _message.value = app().getString(R.string.oc_feature_save_failed, error.message.orEmpty())
         }
         refreshStatus()
     }
@@ -264,14 +339,14 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                     approvalPolicy = _approval.value,
                     sandbox = _sandbox.value,
                 )
-                repo.call(FeatureProtocol.THREAD_START, params, "thread/start não disponível.", ::parseThreadId)
+                repo.call(FeatureProtocol.THREAD_START, params, app().getString(R.string.oc_feature_unavailable, FeatureProtocol.THREAD_START), ::parseThreadId)
                     .onSuccess { actions.tryEmit(FeatureAction.OpenThread(it)) }
-                    .onFailure { _message.value = "Nova conversa: ${it.message}" }
+                    .onFailure { _message.value = app().getString(R.string.oc_feature_new_failed, it.message.orEmpty()) }
             }
 
             FeatureCommandId.RESUME -> {
                 refreshThreads()
-                _message.value = "Escolha uma conversa na aba Conversas."
+                _message.value = app().getString(R.string.oc_feature_pick_thread)
             }
 
             FeatureCommandId.FORK -> {
@@ -279,10 +354,10 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                 repo.call(
                     FeatureProtocol.THREAD_FORK,
                     FeatureProtocol.threadForkParams(threadId),
-                    "thread/fork não disponível nesta versão.",
+                    app().getString(R.string.oc_feature_unavailable, FeatureProtocol.THREAD_FORK),
                     ::parseThreadId,
                 ).onSuccess { actions.tryEmit(FeatureAction.OpenThread(it)) }
-                    .onFailure { _message.value = "Bifurcar: ${it.message}" }
+                    .onFailure { _message.value = app().getString(R.string.oc_feature_fork_failed, it.message.orEmpty()) }
             }
 
             FeatureCommandId.COMPACT -> {
@@ -290,8 +365,8 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                 repo.ack(
                     FeatureProtocol.THREAD_COMPACT_START,
                     FeatureProtocol.threadIdParams(FeatureProtocol.THREAD_COMPACT_START, threadId),
-                ).onSuccess { _message.value = "Compactação iniciada; acompanhe os itens do turno." }
-                    .onFailure { _message.value = "Compactar: ${it.message}" }
+                ).onSuccess { _message.value = app().getString(R.string.oc_feature_compact_started) }
+                    .onFailure { _message.value = app().getString(R.string.oc_feature_compact_failed, it.message.orEmpty()) }
             }
 
             FeatureCommandId.DIFF -> {
@@ -304,10 +379,10 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                 repo.call(
                     FeatureProtocol.REVIEW_START,
                     FeatureProtocol.reviewParams(threadId),
-                    "review/start não disponível nesta versão.",
+                    app().getString(R.string.oc_feature_unavailable, FeatureProtocol.REVIEW_START),
                     { if (it is kotlinx.serialization.json.JsonObject) it else null },
-                ).onSuccess { _message.value = "Revisão iniciada nesta conversa." }
-                    .onFailure { _message.value = "Revisão: ${it.message}" }
+                ).onSuccess { _message.value = app().getString(R.string.oc_feature_review_started) }
+                    .onFailure { _message.value = app().getString(R.string.oc_feature_review_failed, it.message.orEmpty()) }
             }
 
             FeatureCommandId.INIT -> {
@@ -321,11 +396,11 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                 val params = runCatching {
                     FeatureProtocol.writeAgentsParams(RuntimeConfig.WORKSPACE, content)
                 }.getOrElse {
-                    _message.value = "Caminho inválido: ${it.message}"
+                    _message.value = app().getString(R.string.oc_feature_path_invalid, it.message.orEmpty())
                     return@launch
                 }
                 repo.ack(FeatureProtocol.FS_WRITE_FILE, params)
-                    .onSuccess { _message.value = "AGENTS.md criado no workspace via fs/writeFile." }
+                    .onSuccess { _message.value = app().getString(R.string.oc_feature_agents_created) }
                     .onFailure { _message.value = "AGENTS.md: ${it.message}" }
             }
 
@@ -341,11 +416,16 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         repo.call(
             FeatureProtocol.THREAD_TURNS_LIST,
             FeatureProtocol.threadIdParams(FeatureProtocol.THREAD_TURNS_LIST, threadId),
-            "Histórico ainda não materializado (envie a primeira mensagem).",
+            app().getString(R.string.oc_feature_diffs_not_ready),
             ::parseDiffs,
         ).onSuccess {
             _diffs.value = it
-            _message.value = if (it.isEmpty()) "Nenhum diff registrado nesta conversa." else "${it.size} arquivo(s) alterado(s)."
+            _message.value = if (it.isEmpty()) {
+                app().getString(R.string.oc_feature_diffs_empty)
+            } else {
+                // Contagem por plural do locale (reaproveita oc_changes_file_count).
+                app().resources.getQuantityString(R.plurals.oc_changes_file_count, it.size, it.size)
+            }
         }.onFailure { _message.value = "Diffs: ${it.message}" }
     }
 
@@ -353,17 +433,17 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
     fun steer(threadId: String?, text: String): Boolean {
         val turn = activeTurnId()
         if (threadId.isNullOrBlank() || turn.isNullOrBlank() || text.isBlank()) {
-            _message.value = "Steer requer um turno ativo. Envie a mensagem como nova rodada."
+            _message.value = app().getString(R.string.oc_feature_steer_needs_turn)
             return false
         }
         val params = runCatching { FeatureProtocol.turnSteerParams(threadId, turn, text) }
             .getOrElse {
-                _message.value = "Steer inválido: ${it.message}"
+                _message.value = app().getString(R.string.oc_feature_steer_invalid, it.message.orEmpty())
                 return false
             }
         viewModelScope.launch {
             repo.ack(FeatureProtocol.TURN_STEER, params)
-                .onSuccess { _message.value = "Mensagem injetada no turno ativo." }
+                .onSuccess { _message.value = app().getString(R.string.oc_feature_steer_sent) }
                 .onFailure { _message.value = "Steer: ${it.message}" }
         }
         return true
@@ -372,18 +452,25 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
     fun searchFiles(query: String) {
         if (query.isBlank()) {
             _matches.value = emptyList()
+            _filesError.value = null
             return
         }
         val params = runCatching { FeatureProtocol.fuzzySearchParams(query, RuntimeConfig.WORKSPACE) }
-            .getOrElse { _message.value = "Busca inválida: ${it.message}"; return }
+            .getOrElse {
+                _message.value = app().getString(R.string.oc_feature_search_invalid, it.message.orEmpty())
+                _filesError.value = uiErrorFor(app(), it)
+                return
+            }
         viewModelScope.launch {
             repo.call(
                 FeatureProtocol.FUZZY_FILE_SEARCH,
                 params,
-                "fuzzyFileSearch não disponível nesta versão.",
+                app().getString(R.string.oc_feature_unavailable, FeatureProtocol.FUZZY_FILE_SEARCH),
                 ::parseFuzzy,
-            ).onSuccess { _matches.value = it.take(12) }
-                .onFailure { _message.value = "Busca: ${it.message}" }
+            ).onSuccess {
+                _filesError.value = null
+                _matches.value = it.take(12)
+            }.onFailure { _filesError.value = uiErrorFor(app(), it) }
         }
     }
 
@@ -398,30 +485,31 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
 
     fun clearSearch() {
         _matches.value = emptyList()
+        _filesError.value = null
     }
 
     fun renameThread(id: String, name: String) = viewModelScope.launch {
         val params = runCatching { FeatureProtocol.threadNameParams(id, name) }
-            .getOrElse { _message.value = "Nome inválido: ${it.message}"; return@launch }
+            .getOrElse { _message.value = app().getString(R.string.oc_feature_name_invalid, it.message.orEmpty()); return@launch }
         repo.ack(FeatureProtocol.THREAD_NAME_SET, params)
-            .onSuccess { _message.value = "Conversa renomeada."; refreshThreads() }
-            .onFailure { _message.value = "Renomear: ${it.message}" }
+            .onSuccess { _message.value = app().getString(R.string.oc_feature_renamed); refreshThreads() }
+            .onFailure { _message.value = app().getString(R.string.oc_feature_rename_failed, it.message.orEmpty()) }
     }
 
     fun archiveThread(id: String) = viewModelScope.launch {
         repo.ack(
             FeatureProtocol.THREAD_ARCHIVE,
             FeatureProtocol.threadIdParams(FeatureProtocol.THREAD_ARCHIVE, id),
-        ).onSuccess { _message.value = "Conversa arquivada."; refreshThreads() }
-            .onFailure { _message.value = "Arquivar: ${it.message}" }
+        ).onSuccess { _message.value = app().getString(R.string.oc_feature_archived); refreshThreads() }
+            .onFailure { _message.value = app().getString(R.string.oc_feature_archive_failed, it.message.orEmpty()) }
     }
 
     fun deleteThread(id: String) = viewModelScope.launch {
         repo.ack(
             FeatureProtocol.THREAD_DELETE,
             FeatureProtocol.threadIdParams(FeatureProtocol.THREAD_DELETE, id),
-        ).onSuccess { _message.value = "Conversa apagada."; refreshThreads() }
-            .onFailure { _message.value = "Apagar: ${it.message}" }
+        ).onSuccess { _message.value = app().getString(R.string.oc_feature_deleted); refreshThreads() }
+            .onFailure { _message.value = app().getString(R.string.oc_feature_delete_failed, it.message.orEmpty()) }
     }
 
     fun clearMessage() {

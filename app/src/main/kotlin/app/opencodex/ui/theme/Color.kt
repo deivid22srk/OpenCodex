@@ -22,7 +22,13 @@ object OC {
 
     val Text = Color(0xFFF4F4F5)
     val TextMuted = Color(0xFFA1A1AA)
-    val TextFaint = Color(0xFF6B6A75)
+    // P1-2 (rodada 1, problema 2): AA em texto pequeno exige 4.5:1 — o valor
+    // antigo #6B6A75 dava 3.72:1 sobre bg / 2.92:1 sobre surfaceHigh em textos
+    // de 11–12sp (labelSmall/labelMedium). #9A98A6 medido (WCAG, gamma sRGB):
+    // 7.00:1 sobre bg · 6.73:1 sobre bgSoft · 6.28:1 sobre surface · 5.49:1
+    // sobre surfaceHigh — AA em TODAS as superfícies escuras, mantendo a
+    // hierarquia (ainda mais apagado que textMuted #A1A1AA = 6.06:1 no pior caso).
+    val TextFaint = Color(0xFF9A98A6)
 
     val Pink = Color(0xFFF472B6)
     val Purple = Color(0xFFA78BFA)
@@ -59,6 +65,13 @@ data class OCColors(
     val text: Color,
     val textMuted: Color,
     val textFaint: Color,
+    // P3-2 (rodada 2): cores de AUTOR do chat como tokens (eram hex
+    // 0xFFA78BFA hardcoded no AppViewModel e na cor de bubble do Cards.kt).
+    // Cada par (autor, onAutor) é calibrado por tema para AA ≥ 4.5:1.
+    val authorUser: Color,
+    val onAuthorUser: Color,
+    val authorAgent: Color,
+    val onAuthorAgent: Color,
     val pink: Color,
     val purple: Color,
     val indigo: Color,
@@ -99,6 +112,14 @@ val OCDarkColors = OCColors(
     text = OC.Text,
     textMuted = OC.TextMuted,
     textFaint = OC.TextFaint,
+    // P3-2: bubble do usuário = purple da marca; o texto é ESCURO — o branco
+    // sobre #A78BFA dava 2.72:1 (AA fail herdado do hex hardcoded); escuro
+    // #14131A dá 6.78:1. Bubble do agente = surfaceHigh + texto do tema
+    // (14.13:1).
+    authorUser = OC.Purple,
+    onAuthorUser = Color(0xFF14131A),
+    authorAgent = OC.SurfaceHigh,
+    onAuthorAgent = OC.Text,
     pink = OC.Pink,
     purple = OC.Purple,
     indigo = OC.Indigo,
@@ -111,7 +132,12 @@ val OCDarkColors = OCColors(
     codeKeyword = Color(0xFFC4B5FD),
     codeString = Color(0xFF86EFAC),
     codeNumber = Color(0xFFFCD34D),
-    codeComment = Color(0xFF7C7A87),
+    // P1-2 (rodada 1, problema 2): #7C7A87 ficava abaixo de 4.5:1 sobre
+    // surface (4.23:1) e surfaceHigh (3.69:1). #8E8C9A medido: 6.01:1 sobre
+    // bg · 5.78:1 sobre bgSoft (fundo real dos code blocks) · 5.40:1 sobre
+    // surface · 4.71:1 sobre surfaceHigh — AA em todas as superfícies escuras,
+    // ainda o token mais apagado do realce (comentário). Tema claro intocado.
+    codeComment = Color(0xFF8E8C9A),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,
     sand2 = OC.Sand2,
@@ -136,7 +162,21 @@ val OCLightColors = OCColors(
     strokeStrong = Color(0xFFB8B5C4),
     text = Color(0xFF18171E),
     textMuted = Color(0xFF555263),
-    textFaint = Color(0xFF6F6C7B),
+    // P2-2 (rodada 2): o antigo #6F6C7B dava 4.43:1 sobre bgSoft e 4.23:1 sobre
+    // surfaceSheetControl — abaixo de AA 4.5:1 em texto de 11–12sp. #67637A
+    // medido (WCAG, gamma sRGB): 5.36:1 sobre bg · 5.00:1 sobre bgSoft ·
+    // 5.77:1 sobre surface · 4.91:1 sobre surfaceHigh · 4.76:1 sobre
+    // surfaceSheetControl — AA em TODAS as superfícies claras, ainda claramente
+    // abaixo de textMuted #555263 (6.26–7.57:1) para preservar a hierarquia.
+    textFaint = Color(0xFF67637A),
+    // P3-2: bubble do usuário = purple claro calibrado; #6D4BD8 medido sobre
+    // bg #F7F6FA = 5.35:1 e sobre surface #FFFFFF = 5.76:1 (≥ 4.5:1 ✓), e o
+    // texto BRANCO sobre o bubble dá 5.76:1 (AA ✓). Bubble do agente =
+    // surfaceHigh + texto do tema (15.16:1).
+    authorUser = Color(0xFF6D4BD8),
+    onAuthorUser = Color(0xFFFFFFFF),
+    authorAgent = Color(0xFFEDECF3),
+    onAuthorAgent = Color(0xFF18171E),
     pink = Color(0xFFBE3F83),
     purple = Color(0xFF6D4BD8),
     indigo = Color(0xFF4F46C4),
@@ -149,7 +189,16 @@ val OCLightColors = OCColors(
     codeKeyword = Color(0xFF6D4BD8),
     codeString = Color(0xFF116B43),
     codeNumber = Color(0xFF8A5A00),
-    codeComment = Color(0xFF6F6C7B),
+    // P1-1 (rodada 2, problema 1): o antigo #6F6C7B dava 4.43:1 sobre bgSoft
+    // (#EFEEF4 — fundo REAL dos code blocks, `Markdown.kt` CodeBlock) e 4.36:1
+    // sobre surfaceHigh — AA fail marginal em mono 12sp. #656070 medido (WCAG
+    // 2.x, gamma sRGB): 5.64:1 sobre bg · 5.26:1 sobre bgSoft · 6.07:1 sobre
+    // surface · 5.17:1 sobre surfaceHigh · 5.02:1 sobre surfaceSheetControl —
+    // AA ≥ 4.5:1 em TODAS as superfícies claras. Mesmo matiz cinza-arroxeado
+    // do token escuro (#8E8C9A); continua o item mais apagado do realce:
+    // keyword/string/number são acentos saturados, o comentário segue o mais
+    // recessivo perceptualmente.
+    codeComment = Color(0xFF656070),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,
     sand2 = OC.Sand2,

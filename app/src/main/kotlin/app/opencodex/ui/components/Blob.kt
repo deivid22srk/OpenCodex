@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.opencodex.ui.theme.OC
 import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.rememberReducedMotion
 
 /** The small clay agents used as avatars in every reference screenshot. */
 @Composable
@@ -76,48 +77,55 @@ fun Mascot(
     float: Boolean = true,
 ) {
     val c = OCColors.current
-    val transition = rememberInfiniteTransition(label = "mascot-float")
-    val offset by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = if (float) -7f else 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "float-y",
-    )
-    Canvas(
-        modifier
-            .size(size)
-            .graphicsLayer { translationY = offset },
-    ) {
-        val s = size.toPx()
-        // hands
-        drawCircle(color.copy(alpha = 0.9f), s * 0.085f, Offset(s * 0.05f, s * 0.62f))
-        drawCircle(color.copy(alpha = 0.9f), s * 0.085f, Offset(s * 0.95f, s * 0.62f))
-        // body
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(s * 0.10f, s * 0.14f),
-            size = Size(s * 0.80f, s * 0.74f),
-            cornerRadius = CornerRadius(s * 0.30f, s * 0.30f),
+    // Reduce motion: sem animação infinita — o mascote fica estático.
+    if (rememberReducedMotion() || !float) {
+        Canvas(modifier.size(size)) { drawMascot(color, c) }
+    } else {
+        val transition = rememberInfiniteTransition(label = "mascot-float")
+        val offset by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = -7f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "float-y",
         )
-        // cheeks
-        drawCircle(c.pink, s * 0.07f, Offset(s * 0.27f, s * 0.56f))
-        drawCircle(c.pink, s * 0.07f, Offset(s * 0.73f, s * 0.56f))
-        // eyes
-        drawCircle(c.bg, s * 0.055f, Offset(s * 0.38f, s * 0.43f))
-        drawCircle(c.bg, s * 0.055f, Offset(s * 0.62f, s * 0.43f))
-        // smile
-        drawArc(
-            color = c.bg,
-            startAngle = 15f,
-            sweepAngle = 150f,
-            useCenter = false,
-            topLeft = Offset(s * 0.39f, s * 0.48f),
-            size = Size(s * 0.22f, s * 0.14f),
-        )
+        Canvas(
+            modifier
+                .size(size)
+                .graphicsLayer { translationY = offset },
+        ) { drawMascot(color, c) }
     }
+}
+
+private fun DrawScope.drawMascot(color: Color, theme: app.opencodex.ui.theme.OCColors) {
+    val s = size.minDimension
+    // hands
+    drawCircle(color.copy(alpha = 0.9f), s * 0.085f, Offset(s * 0.05f, s * 0.62f))
+    drawCircle(color.copy(alpha = 0.9f), s * 0.085f, Offset(s * 0.95f, s * 0.62f))
+    // body
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(s * 0.10f, s * 0.14f),
+        size = Size(s * 0.80f, s * 0.74f),
+        cornerRadius = CornerRadius(s * 0.30f, s * 0.30f),
+    )
+    // cheeks
+    drawCircle(theme.pink, s * 0.07f, Offset(s * 0.27f, s * 0.56f))
+    drawCircle(theme.pink, s * 0.07f, Offset(s * 0.73f, s * 0.56f))
+    // eyes
+    drawCircle(theme.bg, s * 0.055f, Offset(s * 0.38f, s * 0.43f))
+    drawCircle(theme.bg, s * 0.055f, Offset(s * 0.62f, s * 0.43f))
+    // smile
+    drawArc(
+        color = theme.bg,
+        startAngle = 15f,
+        sweepAngle = 150f,
+        useCenter = false,
+        topLeft = Offset(s * 0.39f, s * 0.48f),
+        size = Size(s * 0.22f, s * 0.14f),
+    )
 }
 
 /** Low-poly desert floor reproduced from the marketing screenshots. */

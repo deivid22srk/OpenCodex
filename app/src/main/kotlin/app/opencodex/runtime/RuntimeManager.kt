@@ -1,6 +1,7 @@
 package app.opencodex.runtime
 
 import android.content.Context
+import app.opencodex.R
 import app.opencodex.codex.JsonLineParser
 import app.opencodex.data.ProviderConfig
 import kotlinx.coroutines.CoroutineScope
@@ -54,9 +55,15 @@ class RuntimeManager(
         val proot = prootExecutable(context)
         when {
             isRunning -> Result.success(Unit)
-            proot == null -> Result.failure(IllegalStateException("proot ainda não foi instalado"))
+            // P2-1: mensagens de erro do setup localizadas na origem
+            // (estratégia b — a classe tem Context).
+            proot == null -> Result.failure(
+                IllegalStateException(context.getString(R.string.oc_runtime_error_proot_missing)),
+            )
             !installer.codexBinary.exists() ->
-                Result.failure(IllegalStateException("Codex ainda não foi instalado"))
+                Result.failure(
+                    IllegalStateException(context.getString(R.string.oc_runtime_error_codex_missing)),
+                )
 
             else -> runCatching {
                 val builder = ProcessBuilder(buildCommand(proot, installer.rootfs))
@@ -117,9 +124,9 @@ class RuntimeManager(
     suspend fun send(line: String) = withContext(Dispatchers.IO) {
         writeLock.withLock {
             val active = process?.takeIf { it.isAlive }
-                ?: throw IllegalStateException("Runtime do Codex não está ativo")
+                ?: throw IllegalStateException(context.getString(R.string.oc_runtime_error_not_active))
             noteActivity()
-            val out = stdin ?: throw IllegalStateException("Runtime do Codex não está ativo")
+            val out = stdin ?: throw IllegalStateException(context.getString(R.string.oc_runtime_error_not_active))
             try {
                 out.write(line.toByteArray(Charsets.UTF_8))
                 out.write('\n'.code)
@@ -128,7 +135,10 @@ class RuntimeManager(
                 // A dead pipe must be reported to the caller, not silently
                 // ignored as the old `stdin?.let` did.
                 runCatching { active.destroyForcibly() }
-                throw IllegalStateException("Runtime do Codex foi encerrado: ${e.message}", e)
+                throw IllegalStateException(
+                    context.getString(R.string.oc_runtime_error_died, e.message.orEmpty()),
+                    e,
+                )
             }
         }
     }

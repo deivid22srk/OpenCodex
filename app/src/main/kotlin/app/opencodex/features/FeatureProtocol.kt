@@ -56,8 +56,8 @@ object FeatureProtocol {
 
     /** Atomic write: the schema requires `edits`, each with keyPath/value/mergeStrategy. */
     fun configBatchWriteParams(edits: List<Pair<String, JsonElement>>): JsonObject {
-        require(edits.isNotEmpty()) { "config/batchWrite exige ao menos uma edição" }
-        require(edits.all { it.first in WRITABLE_CONFIG_KEYS }) { "Chave de config não permitida" }
+        require(edits.isNotEmpty()) { "config/batchWrite requires at least one edit" }
+        require(edits.all { it.first in WRITABLE_CONFIG_KEYS }) { "config key not allowed" }
         return buildJsonObject {
             put(
                 "edits",
@@ -84,7 +84,7 @@ object FeatureProtocol {
         approvalPolicy: String? = null,
         sandbox: String? = null,
     ): JsonObject {
-        require(cwd.startsWith("/")) { "cwd precisa ser absoluto dentro do rootfs" }
+        require(cwd.startsWith("/")) { "cwd must be absolute inside the rootfs" }
         return buildJsonObject {
             put("cwd", cwd)
             put("serviceName", "opencodex")
@@ -103,7 +103,7 @@ object FeatureProtocol {
         approvalPolicy: String? = null,
     ): JsonObject {
         requireThreadId(threadId)
-        require(text.isNotBlank()) { "text não pode ser vazio" }
+        require(text.isNotBlank()) { "text must not be blank" }
         return buildJsonObject {
             put("threadId", threadId)
             put("input", textInput(text))
@@ -115,8 +115,8 @@ object FeatureProtocol {
 
     fun turnSteerParams(threadId: String, expectedTurnId: String, text: String): JsonObject {
         requireThreadId(threadId)
-        require(expectedTurnId.isNotBlank()) { "expectedTurnId é obrigatório no turn/steer" }
-        require(text.isNotBlank()) { "text não pode ser vazio" }
+        require(expectedTurnId.isNotBlank()) { "expectedTurnId is required in turn/steer" }
+        require(text.isNotBlank()) { "text must not be blank" }
         return buildJsonObject {
             put("threadId", threadId)
             put("expectedTurnId", expectedTurnId)
@@ -127,7 +127,7 @@ object FeatureProtocol {
     fun threadIdParams(method: String, threadId: String): JsonObject {
         require(method in setOf(
             THREAD_ARCHIVE, THREAD_DELETE, THREAD_COMPACT_START, THREAD_TURNS_LIST,
-        )) { "Método $method não usa apenas threadId" }
+        )) { "method $method does not use threadId alone" }
         requireThreadId(threadId)
         return buildJsonObject { put("threadId", threadId) }
     }
@@ -135,7 +135,7 @@ object FeatureProtocol {
     fun threadNameParams(threadId: String, name: String): JsonObject {
         requireThreadId(threadId)
         val clean = name.trim().take(120)
-        require(clean.isNotEmpty()) { "name não pode ser vazio" }
+        require(clean.isNotEmpty()) { "name must not be blank" }
         return buildJsonObject { put("threadId", threadId); put("name", clean) }
     }
 
@@ -156,8 +156,8 @@ object FeatureProtocol {
     }
 
     fun fuzzySearchParams(query: String, root: String): JsonObject {
-        require(query.isNotBlank()) { "query não pode ser vazio" }
-        require(root.startsWith("/")) { "root precisa ser absoluto" }
+        require(query.isNotBlank()) { "query must not be blank" }
+        require(root.startsWith("/")) { "root must be absolute" }
         return buildJsonObject {
             put("query", query.take(120))
             put("roots", buildJsonArray { add(JsonPrimitive(root)) })
@@ -166,24 +166,24 @@ object FeatureProtocol {
 
     /** `/init` functional equivalent: write AGENTS.md via the app-server FS API. */
     fun writeAgentsParams(workspace: String, content: String): JsonObject {
-        require(workspace.startsWith("/")) { "workspace precisa ser absoluto" }
+        require(workspace.startsWith("/")) { "workspace must be absolute" }
         val path = workspace.trimEnd('/') + "/AGENTS.md"
         val encoded = java.util.Base64.getEncoder().encodeToString(content.toByteArray(Charsets.UTF_8))
         return buildJsonObject { put("path", path); put("dataBase64", encoded) }
     }
 
     fun requireApproval(value: String): String {
-        require(value in APPROVAL_POLICIES) { "approval_policy inválido: $value" }
+        require(value in APPROVAL_POLICIES) { "invalid approval_policy: $value" }
         return value
     }
 
     fun requireSandbox(value: String): String {
-        require(value in SANDBOX_MODES) { "sandbox_mode inválido: $value" }
+        require(value in SANDBOX_MODES) { "invalid sandbox_mode: $value" }
         return value
     }
 
     fun requireThreadId(value: String): String {
-        require(value.isNotBlank()) { "threadId obrigatório" }
+        require(value.isNotBlank()) { "threadId is required" }
         return value
     }
 
@@ -191,17 +191,34 @@ object FeatureProtocol {
         add(buildJsonObject { put("type", "text"); put("text", text) })
     }
 
-    /** Honest warning shown for risky combinations. Null means no extra warning. */
-    fun riskWarning(approval: String?, sandbox: String?): String? = when {
+    /**
+     * Honest warning for risky combinations, as a STABLE identifier (P2-1,
+     * rodada 2): the features layer never emits UI text — the UI/VM maps each
+     * id to localized resources (oc_risk_*), keeping the technical detail
+     * (sandbox id, proot/Android) as format arguments.
+     */
+    fun riskWarning(approval: String?, sandbox: String?): RiskWarningId? = when {
         approval == "never" && sandbox == "danger-full-access" ->
-            "Aprovações desligadas E sandbox do Codex indisponível sob proot/Android: o agente poderá executar ações sem confirmação."
+            RiskWarningId.APPROVALS_OFF_FULL_ACCESS
 
         approval == "never" ->
-            "Aprovações desligadas: o agente agirá sem pedir confirmação."
+            RiskWarningId.APPROVALS_OFF
 
         sandbox != null && sandbox != "danger-full-access" ->
-            "Este sandbox não funciona sob proot/Android. A aparência de isolamento é falsa; continue usando aprovações na UI."
+            RiskWarningId.SANDBOX_INEFFECTIVE
 
         else -> null
     }
+}
+
+/** Identifier consumed by the UI to resolve `oc_risk_*` resources. */
+enum class RiskWarningId {
+    /** Approvals off AND Codex sandbox unavailable under proot/Android. */
+    APPROVALS_OFF_FULL_ACCESS,
+
+    /** Approvals off — the agent acts without confirmation. */
+    APPROVALS_OFF,
+
+    /** Selected sandbox has no real isolation under proot/Android. */
+    SANDBOX_INEFFECTIVE,
 }
