@@ -66,7 +66,7 @@ Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto
 | `SkeletonBar` / `SkeletonList` | Já existem — passam a ser usados em loading real (painel, arquivos, conversas) |
 | `EmptyState` | Mantém ilustração blob; ação primária |
 | `ApprovalSheet` | Refeito: ícone semântico, comando em bloco copiável, 3 ações explícitas, **fechar ≠ negar** (fica pendente + banner de reabertura) |
-| `FeaturePanelSheet` | Painel vira `ModalBottomSheet` M3 (drag handle, `TabRow` ≥48dp, conteúdo lazy por aba com estados) |
+| `FeaturePanelSheet` | Painel vira `ModalBottomSheet` M3 (drag handle, `TabRow` ≥48dp, conteúdo lazy por aba com estados). **O painel renderiza SEMPRE a paleta clara** (`OCLightColors` injetado — padrão "sheet sobre qualquer tema", como o ApprovalSheet); por isso os PNGs `panel_*_dark` mostram superfície clara — intencional, não bug |
 | `ComposerBar` | Input do chat: card `surfaceHigh`, placeholder, send 48dp (Ícone `Send`/`Stop` por estado), `imePadding` |
 | `ThemeIcon` | Ícone do app em componentes (blob vetorial) |
 | Switch temático | `Switch` M3 diretamente com cores do tema (sem wrapper próprio — `OcSwitch` foi descartado por não adicionar valor sobre o M3; usado no Provider/Settings) |

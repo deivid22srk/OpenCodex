@@ -307,44 +307,37 @@ class SemanticsA11yTest {
         )
         val minPx = minTouchTargetPx()
         val violations = windows.flatMap { window ->
+            // R6: bounds de containers com scroll da MESMA janela — um nó
+            // cortado pela borda VISÍVEL de um rolável é artefato de scroll
+            // (o TalkBack rola antes de focar; o componente integra ≥48×48 dp
+            // quando rolado para dentro da tela), não um alvo pequeno real.
             val viewport = window.root.boundsInRoot
-            // Bounds de containers com scroll (ScrollBy) da MESMA janela: um nó
-            // recortado pela borda dentro de um container rolável é artefato de
-            // scroll, não um alvo pequeno real.
             val scrollableBounds = window.nodes
                 .filter { it.config.getOrNull(SemanticsActions.ScrollBy)?.action != null }
-                .map { it.boundsInRoot }
+                .map { it.touchBoundsInRoot }
             clickableNodes(window.nodes).filter { node ->
-                val bounds = node.boundsInRoot
-                // Nós com área 0 não são interativos na tela (não são "tocáveis"
-                // fisicamente) — fora da regra de alvo de toque.
+                // R6 (Crítico R5 problema 3): TOUCH bounds — a área de toque
+                // real (inclui a expansão mínima de 48 dp do M3 e o heightIn
+                // dos tokens), não o bounds visual.
+                val bounds = node.touchBoundsInRoot
                 val zeroArea = bounds.width <= 0f || bounds.height <= 0f
-                // R5: nó RECORTADO pela borda do viewport DENTRO de um container
-                // de scroll não é um alvo NA TELA — o componente em si é ≥ 48×48
-                // quando totalmente visível (achado real: o último chip da row
-                // de comandos do chat aparece com uma fatia de ~4 px na borda
-                // direita; o mesmo chip integra 56×48 dp quando rolado para
-                // dentro da tela). O TalkBack rola o container antes de
-                // anunciar o nó. O recorte precisa de TODOS os três sinais:
-                // encostado na borda + dimensão < 48 dp + dentro de scroll —
-                // um alvo estreito fora de scroll continua violando.
-                val atEdge = bounds.left <= viewport.left + 0.5f ||
+                val smallDim = bounds.width < minPx || bounds.height < minPx
+                val touchesViewportEdge = bounds.left <= viewport.left + 0.5f ||
                     bounds.right >= viewport.right - 0.5f ||
                     bounds.top <= viewport.top + 0.5f ||
                     bounds.bottom >= viewport.bottom - 0.5f
-                val smallDim = bounds.width < minPx || bounds.height < minPx
+                // Contenção pelo centro VISUAL: o touch bounds de um chip
+                // cortado pode se estender além do viewport, mas o nó vive
+                // dentro do container rolável (o centro visual é a âncora).
                 val insideScrollable = scrollableBounds.any { s ->
-                    s.contains(bounds.center)
+                    s.contains(node.boundsInRoot.center)
                 }
-                val clippedByViewport = atEdge && smallDim && insideScrollable
-                // R5 problema 3: regra Material DURA — 48 dp em AMBAS as
-                // dimensões (era &&: um alvo 200×30 dp passava; agora viola
-                // por ||).
-                !zeroArea && !clippedByViewport && smallDim
+                val clippedByScroll = smallDim && insideScrollable && touchesViewportEdge
+                !zeroArea && smallDim && !clippedByScroll
             }
         }
         violations.forEach { node ->
-            val bounds = node.boundsInRoot
+            val bounds = node.touchBoundsInRoot
             println(
                 "A11Y-TARGET [$surface] OnClick ${bounds.width.toInt()}x" +
                     "${bounds.height.toInt()}px (min ${minPx.toInt()}px) id=${node.id}",
@@ -395,7 +388,26 @@ class SemanticsA11yTest {
         assertAccessibleNames("Chat (seção visual)", windows)
     }
 
+    // --------------------------- Setup (R6 problema 1: alvos + nomes)
+
+    @Test
+    fun setupA11y() {
+        val windows = renderAndCollect(setupContent())
+        assertTouchTargets("Setup", windows)
+        assertAccessibleNames("Setup", windows)
+    }
+
     // --------------------------- testes das superfícies novas (R5 problema 5)
+
+    private fun setupContent() = @Composable {
+        SetupScreen(
+            progress = fakeSetupProgress,
+            error = "falha de rede simulada (estado com ações)",
+            busy = false,
+            onRetry = {},
+            onImportCodex = {},
+        )
+    }
 
     /** 1 setContent por @Test: alvos E nomes sobre a MESMA árvore renderizada. */
     @Test
@@ -461,6 +473,8 @@ class SemanticsA11yTest {
                 val config = node.config
                 val hasOwn = config.getOrNull(SemanticsProperties.Text)
                     ?.any { it.text.isNotBlank() } == true ||
+                    config.getOrNull(SemanticsProperties.EditableText)
+                        ?.isNotBlank() == true ||
                     config.getOrNull(SemanticsProperties.ContentDescription)
                         ?.any { it.isNotBlank() } == true ||
                     config.getOrNull(SemanticsActions.OnClick)?.label?.isNotBlank() == true
@@ -473,6 +487,8 @@ class SemanticsA11yTest {
                 val namedDescendant = unmerged.any { other ->
                     val named = other.config.getOrNull(SemanticsProperties.Text)
                         ?.any { it.text.isNotBlank() } == true ||
+                        other.config.getOrNull(SemanticsProperties.EditableText)
+                            ?.isNotBlank() == true ||
                         other.config.getOrNull(SemanticsProperties.ContentDescription)
                             ?.any { it.isNotBlank() } == true
                     if (!named) return@any false

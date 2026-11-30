@@ -84,12 +84,14 @@ fun ComposerBar(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = OCSize.touch)
-                    // R5 (regra de nomes, SemanticsA11yTest): campo de texto
+                    // R5/R6 (regra de nomes, SemanticsA11yTest): campo de texto
                     // sem label é "mudo" para o TalkBack (o placeholder é
-                    // apenas visual). O propósito do campo entra como
-                    // `contentDescription` — mesmo texto do placeholder.
+                    // apenas visual). O propósito entra como
+                    // `contentDescription` — apenas quando vazio: com texto
+                    // digitado o TalkBack lê o próprio conteúdo (R6, Crítico:
+                    // CD fixo em TextField é anti-pattern).
                     .then(
-                        if (placeholder.isNotBlank()) {
+                        if (value.isEmpty() && placeholder.isNotBlank()) {
                             Modifier.semantics { contentDescription = placeholder }
                         } else {
                             Modifier
