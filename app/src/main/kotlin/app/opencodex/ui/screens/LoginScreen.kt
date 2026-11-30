@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -61,9 +62,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.opencodex.R
 import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.codex.DeviceLogin
+import app.opencodex.ui.components.BrandMark
 import app.opencodex.ui.components.BrandHeader
 import app.opencodex.ui.components.CopyButton
-import app.opencodex.ui.components.Mascot
 import app.opencodex.ui.components.OfflineBanner
 import app.opencodex.ui.components.OcStatusTone
 import app.opencodex.ui.components.OcTextField
@@ -147,12 +148,12 @@ fun LoginScreen(
         Spacer(Modifier.height(OCSpace.xxl))
         OfflineBanner(visible = !isOnline)
         if (!isOnline) Spacer(Modifier.height(OCSpace.md))
-        Mascot(c.amber, size = 76.dp, float = false)
-        Spacer(Modifier.height(OCSpace.md))
+        BrandMark(size = 60.dp)
+        Spacer(Modifier.height(OCSpace.lg))
         BrandHeader(
             first = stringResource(R.string.oc_login_headline_1),
             accent = stringResource(R.string.oc_login_headline_2),
-            accentColor = c.purple,
+            accentColor = c.accent,
             subtitle = stringResource(R.string.oc_login_subtitle),
         )
         Spacer(Modifier.height(OCSpace.xxxl))
@@ -175,7 +176,7 @@ fun LoginScreen(
                     stringResource(R.string.oc_login_continue_chatgpt)
                 },
                 modifier = Modifier.fillMaxWidth(),
-                color = c.purple,
+                color = c.accent,
                 enabled = !busy,
                 onClick = {
                     chatgptStarted = true
@@ -198,7 +199,7 @@ fun LoginScreen(
                         .fillMaxWidth()
                         .height(OCSpace.xs)
                         .clip(RoundedCornerShape(OCRadius.sm)),
-                    color = c.purple,
+                    color = c.accent,
                     trackColor = c.surfaceHigh,
                 )
             }
@@ -243,7 +244,7 @@ fun LoginScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     color = c.green,
-                    contentColor = if (c.isDark) c.bg else c.surface,
+                    contentColor = c.onAccent,
                     enabled = key.isNotBlank() && !keyError && !busy,
                     onClick = { onApiKey(key) },
                 )
@@ -309,7 +310,8 @@ private fun DeviceLoginCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(c.surface, RoundedCornerShape(OCRadius.lg))
+            .background(c.surfaceElevated, RoundedCornerShape(OCRadius.lg))
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.lg))
             .padding(OCSpace.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -335,7 +337,7 @@ private fun DeviceLoginCard(
             Spacer(Modifier.height(OCSpace.sm))
             Text(
                 code,
-                style = OCType.displayMedium.copy(color = c.purple),
+                style = OCType.displayMedium.copy(color = c.accent),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(OCSpace.sm))
@@ -362,7 +364,7 @@ private fun DeviceLoginCard(
         PrimaryButton(
             text = stringResource(R.string.oc_login_open_browser),
             modifier = Modifier.fillMaxWidth(),
-            color = c.purple,
+            color = c.accent,
             leadingIcon = {
                 Icon(
                     Icons.Default.OpenInBrowser,

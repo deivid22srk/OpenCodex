@@ -1,5 +1,6 @@
 package app.opencodex.ui.components
 
+import android.content.res.Configuration
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ScrollState
@@ -24,20 +26,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,17 +51,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.pluralStringResource
-import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.data.ApprovalChoice
@@ -67,18 +76,22 @@ import app.opencodex.data.DiffInfo
 import app.opencodex.data.MessageKind
 import app.opencodex.ui.screens.fakeApprovalRequest
 import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCMotion
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.delay
 
 /**
- * Bubble do chat. P3-2 (rodada 2): as cores vêm dos TOKENS
- * `authorUser/onAuthorUser` e `authorAgent/onAuthorAgent` (pareados por tema,
- * AA ≥ 4.5:1) — o campo `authorColor` foi removido do modelo e a inferência
- * `onColorFor` (com os hex 0xFF14131A/White fora do tema) foi removida.
+ * Bolha do chat.
+ *
+ * - **Usuário**: bolha alinhada à direita, cantos 24/24/24/6 (cauda no envio),
+ *   fundo `authorUser` com hairline de acento, largura máxima 88%.
+ * - **Agente**: prosa full-width sem bolha (padrão de leitura), com o nome
+ *   acima em overline discreto e a hora abaixo.
  */
 @Composable
 fun MessageBubble(message: ChatMessage) {
@@ -99,22 +112,35 @@ private fun TextMessage(message: ChatMessage) {
         Modifier
             .messageEnter(message.id)
             .fillMaxWidth()
-            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
+            .padding(horizontal = OCSpace.lg, vertical = if (message.fromUser) OCSpace.sm else OCSpace.xs),
         horizontalAlignment = if (message.fromUser) Alignment.End else Alignment.Start,
     ) {
         if (!message.fromUser) {
-            Text(
-                message.author,
-                style = OCType.labelSmall,
-                color = c.textMuted,
-                modifier = Modifier.padding(start = OCSpace.xs, bottom = OCSpace.xs),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BrandMark(size = 18.dp)
+                Spacer(Modifier.width(OCSpace.sm))
+                Text(
+                    message.author,
+                    style = OCType.overline,
+                    color = c.textFaint,
+                )
+            }
+            Spacer(Modifier.height(OCSpace.xs))
         }
         Box(
-            Modifier
-                .fillMaxWidth(OCSize.bubbleMaxFraction)
-                .background(bubble, RoundedCornerShape(OCRadius.lg))
-                .padding(horizontal = OCSpace.lg, vertical = OCSpace.md),
+            Modifier.then(
+                if (message.fromUser) {
+                    Modifier
+                        .fillMaxWidth(OCSize.bubbleMaxFraction)
+                        .clip(OCRadius.userBubble())
+                        .background(bubble)
+                        .border(OCSize.divider, c.userBubbleBorder, OCRadius.userBubble())
+                        .padding(horizontal = OCSpace.lg, vertical = OCSpace.md)
+                } else {
+                    // Prosa do agente: full-width, sem bolha, largura de leitura.
+                    Modifier.fillMaxWidth().padding(vertical = OCSpace.xxs)
+                },
+            ),
         ) {
             Column {
                 if (message.fromUser) {
@@ -124,12 +150,6 @@ private fun TextMessage(message: ChatMessage) {
                         color = textColor,
                     )
                 } else {
-                    // P1-1 (BUG #14): durante o streaming, o corpo que chega ao
-                    // MarkdownText (e ao CodeBlock/CodeHighlighter dentro dele)
-                    // é AMOSTRADO — re-parse limitado a ~8×/s em vez de a cada
-                    // delta. Mensagem completa (streaming=false) renderiza o
-                    // corpo EXATO direto; mensagens do usuário não passam por
-                    // markdown e não precisam de throttle.
                     MarkdownText(
                         rememberSampledText(message.body, message.streaming, message.id),
                         onLink = null,
@@ -138,19 +158,30 @@ private fun TextMessage(message: ChatMessage) {
                 if (message.streaming) StreamingCursor()
             }
         }
-        Text(
-            message.time,
-            style = OCType.labelSmall,
-            color = c.textFaint,
-            modifier = Modifier.padding(top = OCSpace.xs, end = OCSpace.xs),
-        )
+        Row(
+            Modifier.padding(top = OCSpace.xs, start = if (message.fromUser) 0.dp else OCSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            message.turnSummary?.let { summary ->
+                Text(
+                    summary,
+                    style = OCType.caption,
+                    color = c.textFaint,
+                )
+                Text(" · ", style = OCType.caption, color = c.textFaint)
+            }
+            Text(
+                message.time,
+                style = OCType.caption,
+                color = c.textFaint,
+            )
+        }
     }
 }
 
 @Composable
 internal fun StreamingCursor() {
     val c = OCColors.current
-    // Reduce motion: cursor estático (sem pulso infinito) — especificação §2.5.
     val reducedMotion = rememberReducedMotion()
     val alpha = if (reducedMotion) {
         0.85f
@@ -169,63 +200,101 @@ internal fun StreamingCursor() {
     Spacer(
         Modifier
             .padding(top = OCSpace.xs)
-            .size(width = 2.dp, height = 14.dp)
-            .background(OCColors.current.purple)
-            .graphicsLayer { this.alpha = alpha },
+            .size(width = 8.dp, height = 16.dp)
+            .background(c.accent.copy(alpha = alpha), RoundedCornerShape(2.dp)),
     )
 }
 
-/** Cartão de comando com estado, duração e saída expansível. */
+/**
+ * Célula de execução de comando, no espírito do terminal:
+ *
+ * ```
+ * ● Executando  git status            (durante)
+ *   └ <últimas linhas de saída>
+ * ● Executou  git status · 0,2 s      (ok, verde)
+ * ✗ Saiu (1)  ./gradlew test          (falha, vermelho)
+ * ```
+ *
+ * Cabeçalho com dot de status, verbo + comando em mono e chevron; a saída é
+ * um poço (`surfaceSunken`) com gutter, preview de 6 linhas e copiar ao
+ * expandir.
+ */
 @Composable
 fun CommandCard(command: CommandInfo) {
     val c = OCColors.current
     var expanded by remember { mutableStateOf(false) }
-    val statusColor = when (command.status) {
+    var copied by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val haptic = rememberOcHaptic()
+    val running = command.status == CommandStatus.RUNNING
+    val failed = command.status == CommandStatus.FAILED
+    val accent = when (command.status) {
         CommandStatus.DONE -> c.green
         CommandStatus.FAILED -> c.red
-        CommandStatus.RUNNING -> c.amber
+        CommandStatus.RUNNING -> c.accent
     }
-    val statusLabel = when (command.status) {
-        CommandStatus.DONE -> stringResource(R.string.oc_command_status_done)
-        CommandStatus.FAILED -> stringResource(R.string.oc_command_status_failed)
-        CommandStatus.RUNNING -> stringResource(R.string.oc_command_status_running)
+    val headline = when (command.status) {
+        CommandStatus.DONE -> stringResource(R.string.oc_command_ran)
+        CommandStatus.FAILED -> stringResource(
+            R.string.oc_command_exited,
+            command.exitCode?.toString() ?: stringResource(R.string.oc_command_status_failed),
+        )
+        CommandStatus.RUNNING -> stringResource(R.string.oc_command_running)
     }
+    val lines = remember(command.output) {
+        command.output.replace("\r\n", "\n").split('\n').filter { it.isNotEmpty() }
+    }
+    val collapsedPreview = if (expanded) emptyList() else lines.takeLast(PREVIEW_LINES)
+    val hiddenCount = if (expanded) 0 else (lines.size - collapsedPreview.size).coerceAtLeast(0)
     val chevron by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "chevron",
+        label = "cmd-chevron",
     )
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1_600)
+            copied = false
+        }
+    }
 
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
-            .background(c.surface, RoundedCornerShape(OCRadius.lg))
-            .clip(RoundedCornerShape(OCRadius.lg))
-            .clickable(onClick = { expanded = !expanded })
-            .animateContentSize()
-            .padding(OCSpace.lg),
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
+            .animateContentSize(),
     ) {
+        // Cabeçalho clicável (expandir/recolher).
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .heightIn(min = OCSize.touch)
+                .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Default.Terminal,
-                contentDescription = stringResource(R.string.oc_command_cd),
-                tint = c.purple,
-                modifier = Modifier.size(18.dp),
-            )
+            StatusDot(accent = accent, running = running)
             Spacer(Modifier.width(OCSpace.sm))
-            Text(stringResource(R.string.oc_command_title), style = OCType.labelMedium, color = c.textMuted)
+            Text(headline, style = OCType.labelMedium, color = accent)
             Spacer(Modifier.width(OCSpace.sm))
-            SmallPill(statusLabel, statusColor)
-            Spacer(Modifier.weight(1f))
+            val cmdScroll = rememberScrollState()
             Text(
-                formatDuration(command.durationMs),
-                style = OCType.labelSmall,
-                color = c.textMuted,
+                command.command,
+                style = OCType.monoSmall.copy(color = c.text),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .horizontalFadeEdge(cmdScroll, c.surfaceElevated)
+                    .horizontalScroll(cmdScroll),
             )
+            if (!running && command.durationMs > 0) {
+                Spacer(Modifier.width(OCSpace.sm))
+                Text("· ${formatDuration(command.durationMs)}", style = OCType.caption, color = c.textFaint)
+            }
             Spacer(Modifier.width(OCSpace.xs))
             Icon(
                 Icons.Default.KeyboardArrowDown,
@@ -235,44 +304,151 @@ fun CommandCard(command: CommandInfo) {
                     stringResource(R.string.oc_command_expand)
                 },
                 tint = c.textFaint,
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
+                modifier = Modifier.size(OCSize.iconInline).graphicsLayer { rotationZ = chevron },
             )
         }
-        Spacer(Modifier.height(OCSpace.md))
-        val commandScroll = rememberScrollState()
-        Text(
-            command.command,
-            fontFamily = FontFamily.Monospace,
-            style = OCType.mono.copy(color = c.text),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalFadeEdge(commandScroll, c.surface)
-                .horizontalScroll(commandScroll),
-        )
-        if (expanded) {
-            Spacer(Modifier.height(OCSpace.md))
+
+        if (collapsedPreview.isNotEmpty()) {
+            OutputSink(
+                lines = collapsedPreview,
+                firstPrefix = "└ ",
+                muted = !running,
+                hiddenCount = hiddenCount,
+                header = null,
+            )
+        } else if (expanded) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = OCSpace.md, end = OCSpace.xs, bottom = OCSpace.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.oc_command_output), style = OCType.labelSmall, color = c.textFaint)
+                Text(
+                    stringResource(R.string.oc_command_output_lines, lines.size),
+                    style = OCType.caption,
+                    color = c.textFaint,
+                )
                 Spacer(Modifier.weight(1f))
                 if (command.output.isNotBlank()) {
-                    CopyButton(command.output, label = stringResource(R.string.oc_command_copy_output))
+                    IconButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(command.output))
+                            haptic()
+                            copied = true
+                        },
+                        modifier = Modifier.size(OCSize.iconButton),
+                    ) {
+                        Icon(
+                            if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                            contentDescription = stringResource(R.string.oc_command_copy_output),
+                            tint = if (copied) c.green else c.textMuted,
+                            modifier = Modifier.size(OCSize.iconInline),
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(OCSpace.xs))
-            val outputScroll = rememberScrollState()
-            Text(
-                command.output.ifBlank { stringResource(R.string.oc_command_no_output) },
-                fontFamily = FontFamily.Monospace,
-                style = OCType.mono.copy(color = c.textMuted),
-                modifier = Modifier
+            val outScroll = rememberScrollState()
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .horizontalFadeEdge(outputScroll, c.surface)
-                    .horizontalScroll(outputScroll),
+                    .padding(start = OCSpace.md, end = OCSpace.md, bottom = OCSpace.sm)
+                    .clip(RoundedCornerShape(OCRadius.sm))
+                    .background(c.surfaceSunken)
+                    .horizontalScroll(outScroll)
+                    .padding(OCSpace.sm),
+            ) {
+                lines.forEach { line -> OutputLine(line = line, prefix = "", muted = false) }
+            }
+        }
+    }
+}
+
+private const val PREVIEW_LINES = 6
+
+@Composable
+private fun StatusDot(accent: Color, running: Boolean) {
+    val reducedMotion = rememberReducedMotion()
+    val alpha = if (running && !reducedMotion) {
+        val t = rememberInfiniteTransition(label = "cmd-dot")
+        t.animateFloat(
+            initialValue = 0.3f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
+            label = "cmd-dot-a",
+        ).value
+    } else {
+        1f
+    }
+    Box(Modifier.size(8.dp), contentAlignment = Alignment.Center) {
+        if (running) {
+            Box(
+                Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = alpha * 0.25f)),
             )
         }
+        Box(
+            Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = alpha)),
+        )
+    }
+}
+
+/** Poço de saída (surfaceSunken) com glow superior e linhas em mono. */
+@Composable
+private fun OutputSink(
+    lines: List<String>,
+    firstPrefix: String,
+    muted: Boolean,
+    hiddenCount: Int,
+    header: String?,
+) {
+    val c = OCColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = OCSpace.md, end = OCSpace.md, bottom = OCSpace.sm)
+            .clip(RoundedCornerShape(OCRadius.sm))
+            .background(c.surfaceSunken)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.sm))
+            .padding(vertical = OCSpace.xs, horizontal = OCSpace.sm),
+    ) {
+        header?.let {
+            Text(it, style = OCType.caption, color = c.textFaint)
+        }
+        lines.forEachIndexed { index, line ->
+            OutputLine(
+                line = line,
+                prefix = if (index == 0) firstPrefix else "  ",
+                muted = muted,
+            )
+        }
+        if (hiddenCount > 0) {
+            Text(
+                stringResource(R.string.oc_command_omit, hiddenCount),
+                style = OCType.caption,
+                color = c.textFaint,
+                modifier = Modifier.padding(start = OCSpace.lg, top = OCSpace.xxs),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OutputLine(line: String, prefix: String, muted: Boolean) {
+    val c = OCColors.current
+    Row {
+        Text(prefix, style = OCType.monoSmall, color = c.textFaint)
+        Text(
+            line,
+            fontFamily = FontFamily.Monospace,
+            style = OCType.monoSmall.copy(color = if (muted) c.textMuted else c.text),
+            maxLines = if (prefix.isEmpty()) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -289,14 +465,12 @@ private fun formatDuration(ms: Long): String = when {
 }
 
 /**
- * Linhas de patch visíveis com o diff colapsado — R3 problema 6: diffs longos
- * não renderizam tudo de uma vez; o restante vira indicador "+N linhas ocultas"
- * que EXPANDE e RECOLHE (R5 problema 4 — toggle bidirecional). Diffs curtos
- * (≤ este valor) ficam intactos.
+ * Linhas de patch visíveis com o diff colapsado. Diffs longos não renderizam
+ * tudo de uma vez; o restante vira "+N linhas ocultas" que EXPANDE e RECOLHE.
  */
 private const val DIFF_COLLAPSED_LINES = 14
 
-/** Diff com modo unificado e lado a lado. */
+/** Diff com modo unificado e lado a lado, cabeçalho de arquivo e contadores. */
 @Composable
 fun DiffCard(diff: DiffInfo) {
     val c = OCColors.current
@@ -305,11 +479,7 @@ fun DiffCard(diff: DiffInfo) {
     val patchLines = remember(diff.patch) { diff.patch.replace("\r\n", "\n").lineSequence().toList() }
     val visibleLines = if (expanded) patchLines else patchLines.take(DIFF_COLLAPSED_LINES)
     val hiddenLines = patchLines.size - visibleLines.size
-    // R5 problema 4: o indicador é BIDIRECIONAL (expandir/recolher), então
-    // precisa permanecer visível enquanto houver linhas recolhíveis — não só
-    // enquanto faltam linhas (antes ele sumia ao expandir e não havia volta).
     val collapsible = patchLines.size > DIFF_COLLAPSED_LINES
-    // Mesmo padrão do [CommandCard]: chevron gira 180° com o estado.
     val chevron by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(200, easing = FastOutSlowInEasing),
@@ -318,83 +488,100 @@ fun DiffCard(diff: DiffInfo) {
     val unifiedScroll = rememberScrollState()
     val sideScroll = rememberScrollState()
     val pathScroll = rememberScrollState()
-    // R3 problema 6: o card anuncia o TOTAL de linhas ao TalkBack — o viewport
-    // pode estar colapsado (o indicador "+N linhas ocultas" complementa).
     val totalLinesDescription = pluralStringResource(
         R.plurals.oc_diff_line_count,
         patchLines.size,
         patchLines.size,
     )
+    val fileName = diff.path.substringAfterLast('/')
+    val dirName = diff.path.substringBeforeLast('/', missingDelimiterValue = "")
 
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
-            .background(c.surface, RoundedCornerShape(OCRadius.lg))
-            .semantics { contentDescription = "${diff.path}, $totalLinesDescription" }
-            .padding(OCSpace.lg),
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm)
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
+            .semantics { contentDescription = "${diff.path}, $totalLinesDescription" },
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                diff.path,
-                style = OCType.labelMedium,
-                color = c.text,
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalFadeEdge(pathScroll, c.surface)
-                    .horizontalScroll(pathScroll),
+        // Cabeçalho do arquivo.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(c.surfaceHigh.copy(alpha = if (c.isDark) 1f else 0.6f))
+                .padding(start = OCSpace.md, end = OCSpace.xs, top = OCSpace.sm, bottom = OCSpace.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Default.Terminal,
+                contentDescription = null,
+                tint = c.textFaint,
+                modifier = Modifier.size(OCSize.iconInline),
             )
             Spacer(Modifier.width(OCSpace.sm))
-            Text("+${diff.added}", color = c.green, style = OCType.labelSmall)
-            Spacer(Modifier.width(OCSpace.xs))
-            Text("−${diff.removed}", color = c.red, style = OCType.labelSmall)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .horizontalFadeEdge(pathScroll, c.surfaceHigh)
+                    .horizontalScroll(pathScroll),
+            ) {
+                Text(fileName, style = OCType.labelMedium, color = c.text, maxLines = 1)
+                if (dirName.isNotEmpty()) {
+                    Text(
+                        dirName,
+                        style = OCType.caption,
+                        color = c.textFaint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.width(OCSpace.sm))
+            DiffStat(added = diff.added, removed = diff.removed)
         }
-        Spacer(Modifier.height(OCSpace.sm))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Barra de controles: modo + contagem.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = OCSpace.md, vertical = OCSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SmallPill(
                 if (sideBySide) {
                     stringResource(R.string.oc_diff_side_by_side)
                 } else {
                     stringResource(R.string.oc_diff_unified)
                 },
-                c.indigo,
+                c.accent,
                 onClick = { sideBySide = !sideBySide },
             )
             Spacer(Modifier.weight(1f))
             Text(
                 pluralStringResource(R.plurals.oc_diff_line_count, patchLines.size, patchLines.size),
-                style = OCType.labelSmall,
+                style = OCType.caption,
                 color = c.textFaint,
             )
         }
-        Spacer(Modifier.height(OCSpace.md))
         if (sideBySide) {
             DiffSideBySide(visibleLines, c, sideScroll)
         } else {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalFadeEdge(unifiedScroll, c.surface)
+                    .horizontalFadeEdge(unifiedScroll, c.surfaceElevated)
                     .horizontalScroll(unifiedScroll),
             ) {
                 visibleLines.forEach { line -> DiffLine(line, c) }
             }
         }
         if (collapsible) {
-            // R5 problema 4 (antes R3 problema 6): affordance EXPLÍCITA das
-            // linhas fora do bloco visível — o scroll horizontal permanece,
-            // mas o corte seco não lê mais como truncamento. O MESMO alvo
-            // alterna expandir/recolher (`expanded = !expanded`): colapsado
-            // diz QUANTAS linhas faltam ("+N linhas ocultas"); expandido vira
-            // "− Recolher" e o chevron gira (alvo ≥ 48 dp, papel Button).
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = OCSpace.xs)
                     .heightIn(min = OCSize.touch)
-                    .clip(RoundedCornerShape(OCRadius.sm))
                     .clickable(role = Role.Button) { expanded = !expanded }
-                    .padding(horizontal = OCSpace.xs),
+                    .padding(horizontal = OCSpace.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -404,13 +591,13 @@ fun DiffCard(diff: DiffInfo) {
                         pluralStringResource(R.plurals.oc_diff_hidden_lines, hiddenLines, hiddenLines)
                     },
                     style = OCType.labelMedium,
-                    color = c.purple,
+                    color = c.accent,
                 )
                 Spacer(Modifier.width(OCSpace.xs))
                 Icon(
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = c.purple,
+                    tint = c.accent,
                     modifier = Modifier
                         .size(OCSize.iconInline)
                         .graphicsLayer { rotationZ = chevron },
@@ -420,8 +607,34 @@ fun DiffCard(diff: DiffInfo) {
     }
 }
 
+/** Estatística +N/−M em dois tons, com barras de proporção. */
 @Composable
-private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
+private fun DiffStat(added: Int, removed: Int) {
+    val c = OCColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("+$added", color = c.diffAddFg, style = OCType.labelMedium)
+        Spacer(Modifier.width(OCSpace.sm))
+        Text("−$removed", color = c.diffDelFg, style = OCType.labelMedium)
+        Spacer(Modifier.width(OCSpace.sm))
+        MiniBars(added, removed)
+    }
+}
+
+@Composable
+private fun MiniBars(added: Int, removed: Int) {
+    val c = OCColors.current
+    val total = (added + removed).coerceAtLeast(1)
+    Row(Modifier.height(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        val addW = (added.toFloat() / total * 28f).dp
+        val delW = (removed.toFloat() / total * 28f).dp
+        Box(Modifier.width(addW.coerceAtLeast(2.dp)).height(4.dp).background(c.diffAddFg, RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(2.dp))
+        Box(Modifier.width(delW.coerceAtLeast(2.dp)).height(4.dp).background(c.diffDelFg, RoundedCornerShape(2.dp)))
+    }
+}
+
+@Composable
+private fun DiffLine(line: String, c: OCColors) {
     val prefix: Char
     val color: Color
     val background: Color
@@ -430,13 +643,13 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
             prefix = ' '; color = c.textFaint; background = Color.Transparent
         }
         line.startsWith("+") -> {
-            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.12f)
+            prefix = '+'; color = c.diffAddFg; background = c.diffAddBg
         }
         line.startsWith("-") -> {
-            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.12f)
+            prefix = '-'; color = c.diffDelFg; background = c.diffDelBg
         }
         line.startsWith("@@") -> {
-            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.12f)
+            prefix = '@'; color = c.accent; background = c.accentSoft
         }
         else -> {
             prefix = ' '; color = c.textMuted; background = Color.Transparent
@@ -444,11 +657,12 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
     }
     Row(
         Modifier
+            .fillMaxWidth()
             .background(background)
-            .padding(vertical = 1.dp, horizontal = OCSpace.xs),
+            .padding(vertical = 1.dp, horizontal = OCSpace.sm),
     ) {
-        Text(prefix.toString(), style = OCType.mono, color = color)
-        Spacer(Modifier.width(OCSpace.sm))
+        Text(prefix.toString(), style = OCType.mono.copy(color = color), modifier = Modifier.width(8.dp))
+        Spacer(Modifier.width(OCSpace.xs))
         Text(
             line.removePrefix(prefix.toString()),
             fontFamily = FontFamily.Monospace,
@@ -460,7 +674,7 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
 @Composable
 private fun DiffSideBySide(
     lines: List<String>,
-    c: app.opencodex.ui.theme.OCColors,
+    c: OCColors,
     scroll: ScrollState,
 ) {
     val old = mutableListOf<String>()
@@ -480,7 +694,7 @@ private fun DiffSideBySide(
     Column(
         Modifier
             .fillMaxWidth()
-            .horizontalFadeEdge(scroll, c.surface)
+            .horizontalFadeEdge(scroll, c.surfaceElevated)
             .horizontalScroll(scroll),
     ) {
         repeat(maxRows) { index ->
@@ -497,12 +711,9 @@ private fun DiffSideBySide(
 }
 
 /**
- * Bottom sheet de aprovação: superfície clara sobre app escuro, como nas
- * referências. FECHAR NÃO NEGA (BUGS #2/#3/#8): o swipe-to-dismiss/handle
- * chama [onDismiss] e o comando fica pendente (o host mostra banner de
- * reabertura). Três ações explícitas ≥ 48 dp com cores/ícones semânticos:
- * permitir uma vez (`purple`/Check), sempre nesta sessão (`amber`/Schedule)
- * e negar (`red`/Close). Sem alpha < 0.7 sobre texto; sem emoji como ícone.
+ * Bottom sheet de aprovação. FECHAR NÃO NEGA: o swipe-to-dismiss/handle chama
+ * [onDismiss] e o comando fica pendente. Três ações explícitas ≥ 48 dp com
+ * cores/ícones semânticos.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -514,22 +725,20 @@ fun ApprovalSheet(
     val c = OCColors.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptic = rememberOcHaptic()
-    val onSheet = c.onSurfaceSheet
-    // Regra do design system: alpha sobre texto nunca abaixo de 0.7.
-    val onSheetMuted = onSheet.copy(alpha = 0.7f)
-    val onAccent = if (c.isDark) c.bg else c.surface
+    val onSheet = c.text
+    val onSheetMuted = c.textMuted
 
     ModalBottomSheet(
         onDismissRequest = { haptic(); onDismiss() },
         sheetState = state,
-        containerColor = c.surfaceSheet,
+        containerColor = c.surface,
         contentColor = onSheet,
-        shape = RoundedCornerShape(topStart = OCRadius.xl, topEnd = OCRadius.xl),
+        shape = RoundedCornerShape(topStart = OCRadius.overlay, topEnd = OCRadius.overlay),
     ) {
         Column(Modifier.padding(horizontal = OCSpace.xl).padding(bottom = OCSpace.xl)) {
             Text(
                 stringResource(R.string.oc_approval_requested_by, request.title),
-                style = OCType.labelSmall,
+                style = OCType.overline,
                 color = onSheetMuted,
             )
             Spacer(Modifier.height(OCSpace.sm))
@@ -537,8 +746,8 @@ fun ApprovalSheet(
                 Box(
                     Modifier
                         .size(OCSpace.xxxl)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(c.amber.copy(alpha = if (c.isDark) 0.18f else 0.14f)),
+                        .clip(CircleShape)
+                        .background(c.warningTint),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -548,7 +757,7 @@ fun ApprovalSheet(
                         modifier = Modifier.size(OCSize.iconInline),
                     )
                 }
-                Spacer(Modifier.width(OCSpace.sm))
+                Spacer(Modifier.width(OCSpace.md))
                 Text(
                     request.title,
                     style = OCType.titleLarge,
@@ -561,7 +770,9 @@ fun ApprovalSheet(
                 request.command,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(c.surfaceSheetControl, RoundedCornerShape(OCRadius.md))
+                    .clip(RoundedCornerShape(OCRadius.md))
+                    .background(c.surfaceSunken)
+                    .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
                     .padding(OCSpace.lg),
                 fontFamily = FontFamily.Monospace,
                 style = OCType.bodyMedium.copy(color = onSheet),
@@ -585,20 +796,20 @@ fun ApprovalSheet(
                 SheetButton(
                     text = stringResource(R.string.oc_approval_allow_once),
                     icon = Icons.Default.Check,
-                    color = c.purple,
-                    contentColor = onAccent,
+                    color = c.accent,
+                    contentColor = c.onAccent,
                 ) { haptic(); onChoice(ApprovalChoice.ONCE) }
                 SheetButton(
                     text = stringResource(R.string.oc_approval_always),
                     icon = Icons.Default.Schedule,
                     color = c.amber,
-                    contentColor = onAccent,
+                    contentColor = c.onAccent,
                 ) { haptic(); onChoice(ApprovalChoice.ALWAYS) }
                 SheetButton(
                     text = stringResource(R.string.oc_approval_deny),
                     icon = Icons.Default.Close,
-                    color = c.red,
-                    contentColor = onAccent,
+                    color = c.surfaceHigh,
+                    contentColor = c.red,
                 ) { haptic(); onChoice(ApprovalChoice.DENY) }
             }
         }
@@ -626,15 +837,14 @@ private fun SheetButton(
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(OCSize.iconInline))
         Spacer(Modifier.width(OCSpace.sm))
-        Text(text, style = OCType.labelMedium, textAlign = TextAlign.Center)
+        Text(text, style = OCType.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
 // ---------------------------------------------------------------- Previews
 
-private const val CARDS_PREVIEW_LIGHT_BG = 0xFFF7F6FA
-private const val CARDS_PREVIEW_DARK_BG = 0xFF0A0910
-
+private const val CARDS_PREVIEW_LIGHT_BG = 0xFFF4F6F9
+private const val CARDS_PREVIEW_DARK_BG = 0xFF0B0D11
 
 @Preview(name = "ApprovalSheet · Light", showBackground = true, backgroundColor = CARDS_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable

@@ -3,11 +3,13 @@ package app.opencodex.ui.screens
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
@@ -61,6 +64,7 @@ import app.opencodex.features.featureCommands
 import app.opencodex.features.filterSlashCommands
 import app.opencodex.features.resolveSlashSubmission
 import app.opencodex.ui.components.ComposerBar
+import app.opencodex.ui.components.BrandMark
 import app.opencodex.ui.components.MessageBubble
 import app.opencodex.ui.components.OfflineBanner
 import app.opencodex.ui.components.OcChip
@@ -68,8 +72,8 @@ import app.opencodex.ui.components.OcStatusTone
 import app.opencodex.ui.components.OcTopBar
 import app.opencodex.ui.components.EmptyState
 import app.opencodex.ui.components.SlashCommandPopup
+import app.opencodex.ui.components.LiveActivityIndicator
 import app.opencodex.ui.components.StatusPill
-import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.components.ThinkingDots
 import app.opencodex.ui.components.horizontalFadeEdge
 import app.opencodex.ui.components.rememberIsOnline
@@ -95,6 +99,7 @@ fun FeatureChatScreen(
     title: String,
     messages: List<ChatMessage>,
     thinking: Boolean,
+    activity: app.opencodex.data.TurnActivity? = null,
     feature: FeatureViewModel,
     onBack: () -> Unit,
     onSend: (String) -> Unit,
@@ -244,7 +249,8 @@ fun FeatureChatScreen(
             title = title,
             subtitle = stringResource(R.string.oc_chat_subtitle, threadId.take(8)),
             onBack = onBack,
-            leading = { ThemeIcon(size = 28.dp) },
+            leading = { BrandMark(size = 30.dp) },
+            showDivider = true,
             actions = {
                 IconButton(onClick = onOpenPanel, modifier = Modifier.size(OCSize.touch)) {
                     Icon(
@@ -274,6 +280,8 @@ fun FeatureChatScreen(
                     messages = messages,
                     thinking = thinking,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    activity = activity,
+                    onStop = onStop,
                 )
 
                 val modelLabel = model ?: stringResource(R.string.oc_chat_model_default)
@@ -281,6 +289,8 @@ fun FeatureChatScreen(
                 val modelPill = if (effortValue != null) {
                     stringResource(R.string.oc_chat_model_effort, modelLabel, effortValue)
                 } else modelLabel
+
+                ChatHintRow()
                 StatusPillsRow(
                     modelPill = modelPill,
                     approvalPill = if (approval == "never") {
@@ -289,11 +299,6 @@ fun FeatureChatScreen(
                         stringResource(R.string.oc_chat_approval_ask)
                     },
                     sandboxUntrusted = sandbox != null && sandbox != "danger-full-access",
-                )
-
-                CommandChipsRow(
-                    commands = commands,
-                    onCommand = { id -> onCommand(id, feature, threadId, onOpenPanel) },
                 )
 
                 OfflineBanner(visible = !isOnline, modifier = Modifier.padding(horizontal = OCSpace.lg))
@@ -328,10 +333,6 @@ fun FeatureChatScreen(
                     onSend = { text ->
                         val steered = if (thinking) feature.steer(threadId, text) else false
                         if (!steered) {
-                            // Achado A3 (R1): submeter com o popup aberto EXECUTA
-                            // o comando (paridade com o TUI) — nunca manda o
-                            // literal "/cmd" ao modelo. Rota de toque/IME e de
-                            // teclado convergem em pickSlash.
                             val submitted = resolveSlashSubmission(text, popupCommands, slashActive)
                             if (submitted != null) {
                                 pickSlash(submitted)
@@ -342,6 +343,11 @@ fun FeatureChatScreen(
                         input = ""
                     },
                     onStop = onStop,
+                )
+
+                CommandChipsRow(
+                    commands = commands,
+                    onCommand = { id -> onCommand(id, feature, threadId, onOpenPanel) },
                 )
                 Spacer(Modifier.height(OCSpace.sm))
             }
@@ -355,33 +361,31 @@ internal fun ChatMessageList(
     messages: List<ChatMessage>,
     thinking: Boolean,
     modifier: Modifier = Modifier,
+    activity: app.opencodex.data.TurnActivity? = null,
+    onStop: (() -> Unit)? = null,
 ) {
     val c = OCColors.current
-    LazyColumn(modifier) {
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(vertical = OCSpace.sm),
+    ) {
         if (messages.isEmpty() && !thinking) {
             item(key = "chat-empty") {
                 EmptyState(
                     title = stringResource(R.string.oc_chat_empty_title),
                     message = stringResource(R.string.oc_chat_empty_message),
-                    accent = c.purple,
+                    accent = c.accent,
                 )
             }
         }
         items(messages, key = { it.id }) { message -> MessageBubble(message) }
         if (thinking) {
             item(key = "chat-thinking") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ThinkingDots()
-                    Spacer(Modifier.width(OCSpace.sm))
-                    Text(
-                        stringResource(R.string.oc_chat_thinking),
-                        style = OCType.labelSmall,
-                        color = c.textFaint,
-                    )
-                }
+                val current = activity ?: app.opencodex.data.TurnActivity(
+                    label = stringResource(R.string.oc_chat_thinking),
+                    startedAtMs = System.currentTimeMillis(),
+                )
+                LiveActivityIndicator(activity = current, onStop = onStop)
             }
         }
     }
@@ -601,5 +605,44 @@ private fun FeatureChatDarkPreview() {
                 isBusy = true,
             )
         }
+    }
+}
+
+
+/**
+ * Dica de composer: chips de atalho (`/` comandos, `@` arquivos) numa linha
+ * discreta acima dos pills de status — mantém o campo limpo e ensina os
+ * atalhos sem um placeholder poluído.
+ */
+@Composable
+internal fun ChatHintRow() {
+    val c = OCColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = OCSpace.lg + OCSpace.xs, end = OCSpace.lg, bottom = OCSpace.xs),
+        horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HintKey("/", stringResource(R.string.oc_chat_hint_commands), c)
+        HintKey("@", stringResource(R.string.oc_chat_hint_files), c)
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun HintKey(key: String, label: String, c: OCColors) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(OCRadius.xs))
+                .background(c.surfaceHigh)
+                .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.xs))
+                .padding(horizontal = 5.dp, vertical = 1.dp),
+        ) {
+            Text(key, style = OCType.monoSmall, color = c.textMuted)
+        }
+        Spacer(Modifier.width(OCSpace.xs))
+        Text(label, style = OCType.caption, color = c.textFaint, maxLines = 1)
     }
 }

@@ -45,6 +45,10 @@ import app.opencodex.features.FeatureViewModel
 import app.opencodex.features.FeatureViewModelFactory
 import app.opencodex.ui.AppViewModel
 import app.opencodex.ui.AppViewModelFactory
+import app.opencodex.customize.CustomizeViewModel
+import app.opencodex.customize.CustomizeViewModelFactory
+import app.opencodex.virtualenv.ui.VirtualEnvViewModel
+import app.opencodex.virtualenv.ui.VirtualEnvViewModelFactory
 import app.opencodex.ui.Screen
 import app.opencodex.ui.components.ApprovalSheet
 import app.opencodex.ui.components.FeaturePanelSheet
@@ -62,6 +66,10 @@ import app.opencodex.ui.screens.LoginScreen
 import app.opencodex.ui.screens.ProviderScreen
 import app.opencodex.ui.screens.SetupScreen
 import app.opencodex.ui.screens.SettingsScreen
+import app.opencodex.ui.screens.CustomizeScreen
+import app.opencodex.ui.screens.GitHubScreen
+import app.opencodex.ui.screens.IntegrationsScreen
+import app.opencodex.ui.screens.VirtualEnvScreen
 import app.opencodex.ui.screens.WelcomeScreen
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCMotion
@@ -99,6 +107,10 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val installError by vm.installError.collectAsStateWithLifecycle()
     val approval by vm.approval.collectAsStateWithLifecycle()
     val thinking by vm.thinking.collectAsStateWithLifecycle()
+    val activity by vm.activity.collectAsStateWithLifecycle()
+    val githubAccount by vm.githubAccount.collectAsStateWithLifecycle()
+    val githubBusy by vm.githubBusy.collectAsStateWithLifecycle()
+    val githubFlow by vm.githubDeviceFlow.collectAsStateWithLifecycle()
     val toast by vm.toast.collectAsStateWithLifecycle()
     val logs by vm.logs.collectAsStateWithLifecycle()
     val deviceLogin by vm.deviceLogin.collectAsStateWithLifecycle()
@@ -111,6 +123,10 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
 
     val featureVm: FeatureViewModel = viewModel(factory = FeatureViewModelFactory(AppContainer.instance))
     val featureMessage by featureVm.message.collectAsStateWithLifecycle()
+
+    // Ambiente virtual (sandbox): VM criado no escopo da Activity; consumido pela tela.
+    val virtualEnvVm: VirtualEnvViewModel = viewModel(factory = VirtualEnvViewModelFactory(AppContainer.instance))
+    val customizeVm: CustomizeViewModel = viewModel(factory = CustomizeViewModelFactory(AppContainer.instance))
 
     var featurePanel by rememberSaveable { mutableStateOf(false) }
     var panelTab by rememberSaveable { mutableStateOf(PanelTab.MODELS) }
@@ -206,6 +222,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     onNewThread = { vm.newThread() },
                     onOpenSettings = { vm.navigate(Screen.Settings) },
                     onOpenChanges = { vm.navigate(Screen.Changes) },
+                    onOpenIntegrations = { vm.navigate(Screen.Integrations) },
                     onOpenPanel = { featurePanel = true },
                 )
 
@@ -214,6 +231,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     title = vm.threadTitle(s.threadId),
                     messages = messages,
                     thinking = thinking,
+                    activity = activity,
                     feature = featureVm,
                     onBack = { vm.navigate(Screen.Home) },
                     onSend = { vm.send(it) },
@@ -223,6 +241,31 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     onDraftRestored = { vm.clearDraftRestore() },
                 )
 
+                Screen.GitHub -> GitHubScreen(
+                    account = githubAccount,
+                    busy = githubBusy,
+                    flow = githubFlow,
+                    onLoginToken = { vm.githubLogin(it) },
+                    onLoginDevice = { vm.githubLoginWithDeviceFlow() },
+                    onCancelDevice = { vm.cancelGitHubDeviceFlow() },
+                    onLogout = { vm.githubLogout() },
+                    onBack = { vm.navigate(Screen.Home) },
+                )
+                Screen.Customize -> CustomizeScreen(
+                    vm = customizeVm,
+                    onBack = { vm.navigate(Screen.Home) },
+                )
+                Screen.Integrations -> IntegrationsScreen(
+                    githubAccount = githubAccount,
+                    onOpenGitHub = { vm.navigate(Screen.GitHub) },
+                    onOpenCustomize = { vm.navigate(Screen.Customize) },
+                    onOpenSandbox = { vm.navigate(Screen.VirtualEnv) },
+                    onBack = { vm.navigate(Screen.Home) },
+                )
+                Screen.VirtualEnv -> VirtualEnvScreen(
+                    vm = virtualEnvVm,
+                    onBack = { vm.navigate(Screen.Home) },
+                )
                 Screen.Changes -> ChangesScreen(diffs = diffs, onBack = { vm.navigate(Screen.Home) })
                 Screen.Files -> FilesScreen(
                     files = files,
@@ -237,6 +280,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     logs = logs,
                     onOpenProviders = { vm.navigate(Screen.Providers) },
                     onImportCodex = { vm.importCodex(it) },
+                    onRepairEnvironment = { vm.repairEnvironment() },
                     onLogout = { vm.logout() },
                     onBack = { vm.navigate(Screen.Home) },
                     onOpenPanel = { featurePanel = true },

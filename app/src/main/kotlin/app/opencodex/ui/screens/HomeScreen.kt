@@ -2,8 +2,16 @@ package app.opencodex.ui.screens
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,9 +29,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Search
@@ -44,46 +56,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.opencodex.R
 import app.opencodex.codex.ThreadSummary
-import app.opencodex.ui.theme.OpenCodexTheme
-import app.opencodex.ui.components.BlobAvatar
+import app.opencodex.ui.components.BrandMark
 import app.opencodex.ui.components.EmptyState
 import app.opencodex.ui.components.ErrorState
 import app.opencodex.ui.components.OcTextField
 import app.opencodex.ui.components.SkeletonBar
 import app.opencodex.ui.components.SyncErrorBanner
-import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.OCWindow
+import app.opencodex.ui.theme.OpenCodexTheme
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Lista de conversas: header com [ThemeIcon] + título + contagem, ações de
- * busca/alterações/recursos/configurações, FAB estendido "Nova conversa"
- * alinhado ao rodapé e skeleton nas 3 primeiras linhas durante a 1ª carga.
+ * Lista de conversas.
  *
- * P1-3 (rodada 1, problema 3): falha de rede/sync na carga NÃO vira
- * EmptyState — [threadsError] não-nulo (com lista vazia) mostra [ErrorState]
- * com "Tentar novamente" ([onRetryThreads] → `AppViewModel.refreshThreads`),
- * distinguindo "vazio real" de "falha de carga". P2-3 (rodada 3): falha com
- * lista JÁ carregada mostra [SyncErrorBanner] discreto no topo — dados stale
- * permanecem visíveis. Parâmetros opcionais (default) para não quebrar
- * hosts/previews existentes.
+ * Header compacto com a marca, título "Conversas" e contagem; ações em ícones
+ * (painel, busca, alterações, sandbox, configurações) e busca expansível com
+ * foco automático. Corpo em cards (no tablet) ou linhas planas (no telefone),
+ * com avatar, título, preview, hora e seta de navegação. Estados: skeleton na
+ * 1ª carga, erro com retry ([ErrorState]) e banner de sync sobre dados stale.
  */
 @Composable
 fun HomeScreen(
@@ -92,6 +97,8 @@ fun HomeScreen(
     onNewThread: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenChanges: () -> Unit,
+    onOpenSandbox: () -> Unit = {},
+    onOpenIntegrations: () -> Unit = onOpenSandbox,
     onOpenPanel: () -> Unit = {},
     threadsError: String? = null,
     onRetryThreads: (() -> Unit)? = null,
@@ -107,8 +114,6 @@ fun HomeScreen(
         }
     }
 
-    // Skeleton apenas na primeira carga da lista (sem sinal no VM — estado
-    // simples: some quando chegam dados ou após um timeout honesto).
     var threadsLoadedOnce by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(threads) { if (threads.isNotEmpty()) threadsLoadedOnce = true }
     LaunchedEffect(Unit) {
@@ -122,7 +127,6 @@ fun HomeScreen(
         query = ""
     }
 
-    // Abrir a busca já posiciona o teclado no campo (UX de busca padrão).
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(searching) {
         if (searching) searchFocusRequester.requestFocus()
@@ -136,99 +140,52 @@ fun HomeScreen(
             .navigationBarsPadding(),
     ) {
         val wide = maxWidth >= 600.dp
-        // P3-3: lista centralizada com largura máxima (720 dp) — reutiliza o
-        // BoxWithConstraints já existente; o FAB fica alinhado à janela.
-        androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 Modifier.widthIn(max = OCWindow.contentMax).fillMaxSize(),
                 contentPadding = PaddingValues(bottom = OCSpace.section + OCSize.button + OCSpace.xxxl),
             ) {
                 item(key = "home-header") {
-                    // R3 problema 5: SEM heightIn fixa — a linha cresce com o
-                    // wrap do subtítulo em fontScale alto (maxLines = 2 no
-                    // subtítulo abaixo) e o padding vertical (xl) mantém o
-                    // respiro header → 1ª row no ritmo da lista.
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.xl),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ThemeIcon(size = 34.dp)
-                        Spacer(Modifier.width(OCSpace.md))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.oc_home_threads),
-                                style = OCType.titleLarge,
-                                color = c.text,
-                            )
-                            Text(
-                                // Contagem no subtítulo via plurais: mais informativa
-                                // que uma pílula de número solto e lida corretamente
-                                // pelo TalkBack ("3 conversas do Codex").
-                                pluralStringResource(
-                                    R.plurals.oc_home_subtitle_count,
-                                    visible.size,
-                                    visible.size,
-                                ),
-                                // R3 problema 5: em fontScale 1.3 o wrap é ACEITO —
-                                // mas deliberado: 2 linhas com interlinha próprio
-                                // (16 sp), nunca espremido nem cortado.
-                                style = OCType.labelSmall.copy(lineHeight = 16.sp),
-                                color = c.textMuted,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        IconButton(onClick = onOpenPanel, modifier = Modifier.size(OCSize.touch)) {
-                            Icon(
-                                Icons.Default.Extension,
-                                contentDescription = stringResource(R.string.oc_panel_title),
-                                tint = c.textMuted,
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                searching = !searching
-                                if (!searching) query = ""
-                            },
-                            modifier = Modifier.size(OCSize.touch),
-                        ) {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = if (searching) {
-                                    stringResource(R.string.oc_home_search_close)
-                                } else {
-                                    stringResource(R.string.oc_home_search)
-                                },
-                                tint = c.textMuted,
-                            )
-                        }
-                        IconButton(onClick = onOpenChanges, modifier = Modifier.size(OCSize.touch)) {
-                            Icon(
-                                Icons.Default.Description,
-                                contentDescription = stringResource(R.string.oc_home_open_changes),
-                                tint = c.textMuted,
-                            )
-                        }
-                        IconButton(onClick = onOpenSettings, modifier = Modifier.size(OCSize.touch)) {
-                            Icon(
-                                Icons.Default.Settings,
-                                contentDescription = stringResource(R.string.oc_home_open_settings),
-                                tint = c.textMuted,
-                            )
-                        }
-                    }
+                    HomeHeader(
+                        count = visible.size,
+                        searching = searching,
+                        onToggleSearch = {
+                            searching = !searching
+                            if (!searching) query = ""
+                        },
+                        onOpenPanel = onOpenPanel,
+                        onOpenChanges = onOpenChanges,
+                        onOpenSandbox = onOpenSandbox,
+                        onOpenIntegrations = onOpenIntegrations,
+                        onOpenSettings = onOpenSettings,
+                    )
                 }
 
-                if (searching) {
-                    item(key = "home-search") {
+                item(key = "home-search") {
+                    AnimatedVisibility(
+                        visible = searching,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
                         OcTextField(
                             value = query,
                             onValueChange = { query = it },
-                            label = stringResource(R.string.oc_home_search),
+                            placeholder = stringResource(R.string.oc_home_search),
                             singleLine = true,
+                            trailing = {
+                                if (query.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { query = "" },
+                                        modifier = Modifier.size(OCSize.iconButton),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.oc_home_search_close),
+                                            tint = c.textMuted,
+                                        )
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(searchFocusRequester)
@@ -238,11 +195,8 @@ fun HomeScreen(
                 }
 
                 if (loadingThreads) {
-                    items(3, key = { "home-skeleton-$it" }) { ThreadRowSkeleton() }
+                    items(4, key = { "home-skeleton-$it" }) { ThreadRowSkeleton() }
                 } else if (threadsError != null && threads.isEmpty()) {
-                    // P1-3: erro SÓ quando a carga de fato falhou (sinal do VM) e
-                    // não há dados — o EmptyState real (sem conversas) permanece
-                    // intacto nos demais casos.
                     item(key = "home-error") {
                         ErrorState(
                             title = stringResource(R.string.oc_state_error_threads_title),
@@ -269,31 +223,39 @@ fun HomeScreen(
                             } else {
                                 stringResource(R.string.oc_home_search_empty_message)
                             },
-                            accent = c.purple,
+                            accent = c.accent,
                             actionLabel = if (query.isBlank()) stringResource(R.string.oc_home_new_conversation) else null,
                             onAction = onNewThread,
                         )
                     }
                 } else {
-                    // P2-3 (rodada 3): refresh falhou com lista EXISTENTE —
-                    // banner discreto de sync no topo (erro + retry); o
-                    // ErrorState em tela cheia segue reservado à lista vazia.
                     if (threadsError != null) {
                         item(key = "home-sync-banner") {
                             SyncErrorBanner(
                                 message = threadsError,
                                 onRetry = onRetryThreads,
-                                modifier = Modifier
-                                    .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
+                                modifier = Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
                             )
                         }
                     }
+                    item(key = "home-list-label") {
+                        Text(
+                            if (query.isBlank()) {
+                                stringResource(R.string.oc_home_recent)
+                            } else {
+                                stringResource(R.string.oc_home_search_results)
+                            },
+                            style = OCType.overline,
+                            color = c.textFaint,
+                            modifier = Modifier.padding(
+                                start = OCSpace.xl,
+                                end = OCSpace.xl,
+                                top = OCSpace.sm,
+                                bottom = OCSpace.xs,
+                            ),
+                        )
+                    }
                     items(visible, key = { it.id }) { thread ->
-                        // R3 problema 1: UM só raio de largura em `wide` — os
-                        // cards compartilham a MESMA coluna de 720 dp
-                        // (`OCWindow.contentMax`, já aplicado ao LazyColumn
-                        // acima) do header e do banner de sync; sem o cap de
-                        // 520 dp que desalinhava as colunas no tablet.
                         ThreadRow(thread, card = wide) { onOpenThread(thread.id) }
                     }
                 }
@@ -307,13 +269,146 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(OCSpace.xl),
-            containerColor = c.purple,
-            contentColor = if (c.isDark) c.bg else c.surface,
+            containerColor = c.accent,
+            contentColor = c.onAccent,
+            shape = RoundedCornerShape(OCRadius.pill),
         )
     }
 }
 
-/** Skeleton na forma de uma ThreadRow (3 linhas durante a primeira carga). */
+/**
+ * Cabeçalho da Home: marca + título/contagem e a régua de ações. Uma linha de
+ * ações "de produto" (busca, painel) e um botão de overflow "mais" não
+ * existem no app — mantemos os destinos reais, agrupados à direita.
+ */
+@Composable
+private fun HomeHeader(
+    count: Int,
+    searching: Boolean,
+    onToggleSearch: () -> Unit,
+    onOpenPanel: () -> Unit,
+    onOpenChanges: () -> Unit,
+    onOpenSandbox: () -> Unit,
+    onOpenIntegrations: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val c = OCColors.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = OCSpace.xl, end = OCSpace.sm, top = OCSpace.lg, bottom = OCSpace.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BrandMark(size = 40.dp)
+            Spacer(Modifier.width(OCSpace.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.oc_home_threads),
+                    style = OCType.headlineMedium,
+                    color = c.text,
+                )
+                Text(
+                    pluralStringResource(R.plurals.oc_home_subtitle_count, count, count),
+                    style = OCType.labelSmall,
+                    color = c.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        // Régua de ações com "pílulas" de ícone+texto só nos ícones-chave.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
+            horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            QuickAction(
+                icon = Icons.Default.Search,
+                label = if (searching) stringResource(R.string.oc_home_search_close) else stringResource(R.string.oc_home_search),
+                active = searching,
+                onClick = onToggleSearch,
+            )
+            QuickAction(
+                icon = Icons.Default.Description,
+                label = stringResource(R.string.oc_home_open_changes),
+                onClick = onOpenChanges,
+            )
+            QuickAction(
+                icon = Icons.Default.Extension,
+                label = stringResource(R.string.oc_panel_title),
+                onClick = onOpenPanel,
+            )
+            Spacer(Modifier.weight(1f))
+            RoundIconAction(
+                icon = Icons.Default.Extension,
+                contentDescription = stringResource(R.string.oc_home_integrations),
+                onClick = onOpenIntegrations,
+            )
+            RoundIconAction(
+                icon = Icons.Default.Settings,
+                contentDescription = stringResource(R.string.oc_home_open_settings),
+                onClick = onOpenSettings,
+            )
+        }
+    }
+}
+
+/** Ação rápida: ícone + rótulo em pílula (≥ 48 dp de toque). */
+@Composable
+private fun QuickAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val c = OCColors.current
+    Row(
+        Modifier
+            .heightIn(min = OCSize.touch)
+            .clip(RoundedCornerShape(OCRadius.pill))
+            .background(if (active) c.accentTint else c.surfaceElevated)
+            .border(
+                OCSize.divider,
+                if (active) c.accent.copy(alpha = 0.4f) else c.borderSubtle,
+                RoundedCornerShape(OCRadius.pill),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = OCSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (active) c.accent else c.textMuted,
+            modifier = Modifier.size(OCSize.iconInline),
+        )
+        Text(
+            label,
+            style = OCType.labelMedium,
+            color = if (active) c.accent else c.text,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Ícone redondo sem rótulo (alvo 48 dp). */
+@Composable
+private fun RoundIconAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val c = OCColors.current
+    IconButton(onClick = onClick, modifier = Modifier.size(OCSize.touch)) {
+        Icon(icon, contentDescription = contentDescription, tint = c.textMuted)
+    }
+}
+
+/** Skeleton na forma de uma ThreadRow (durante a primeira carga). */
 @Composable
 private fun ThreadRowSkeleton() {
     val c = OCColors.current
@@ -324,15 +419,15 @@ private fun ThreadRowSkeleton() {
             .heightIn(min = OCSize.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.foundation.layout.Box(
+        Box(
             Modifier
-                .size(OCSize.chipMinHeight)
-                .background(c.surfaceHigh, RoundedCornerShape(OCRadius.lg)),
+                .size(44.dp)
+                .background(c.surfaceHigh, RoundedCornerShape(OCRadius.md)),
         )
         Spacer(Modifier.width(OCSpace.md))
         Column(Modifier.weight(1f)) {
             SkeletonBar(width = 160.dp)
-            Spacer(Modifier.height(OCSpace.xs))
+            Spacer(Modifier.height(OCSpace.sm))
             SkeletonBar(width = 260.dp, height = 10.dp)
         }
     }
@@ -351,59 +446,75 @@ private fun ThreadRow(
             SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()).format(Date(thread.updatedAt * 1000))
         }.getOrDefault("")
     } else ""
+    val title = thread.name?.takeIf { it.isNotBlank() }
+        ?: thread.preview?.trim()?.takeIf { it.isNotBlank() }?.take(48)
+        ?: stringResource(R.string.oc_thread_fallback_title, thread.id.take(8))
+
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = OCSize.row)
-            // `clip` ANTES de background/clickable: o ripple respeita o raio do
-            // card em vez de desenhar cantos retos sobre a superfície arredondada.
-            .clip(RoundedCornerShape(if (card) OCRadius.lg else 0.dp))
-            .background(if (card) c.surface else Color.Transparent)
+            .padding(
+                horizontal = if (card) OCSpace.xl else OCSpace.md,
+                vertical = if (card) OCSpace.xs else 0.dp,
+            )
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(if (card) c.surfaceElevated else androidx.compose.ui.graphics.Color.Transparent)
+            .then(
+                if (card) Modifier.border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
+                else Modifier,
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = OCSpace.xl, vertical = OCSpace.md)
-            // R5 (observação 6): SEM padding horizontal extra no modo card —
-            // o avatar fica no MESMO raio `xl` do ícone do header e do banner
-            // de sync (antes somava `xs` = offset de 4 dp no tablet); o
-            // respiro vertical do card permanece.
-            .then(if (card) Modifier.padding(vertical = OCSpace.xs) else Modifier),
-        verticalAlignment = Alignment.Top,
+            .padding(horizontal = OCSpace.md, vertical = OCSpace.md),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BlobAvatar(c.purple, size = 40.dp)
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(OCRadius.md))
+                .background(c.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            BrandMark(size = 26.dp)
+        }
         Spacer(Modifier.width(OCSpace.md))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    // P2-4 (rodada 3): título derivado de CONTEÚDO — nome,
-                    // depois preview trimmed (preview só de espaços NÃO vira
-                    // título); "Conversa <id8>" é o último recurso.
-                    thread.name?.takeIf { it.isNotBlank() }
-                        ?: thread.preview?.trim()?.takeIf { it.isNotBlank() }?.take(48)
-                        ?: stringResource(R.string.oc_thread_fallback_title, thread.id.take(8)),
+                    title,
                     style = OCType.titleSmall,
                     color = c.text,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.width(OCSpace.xs))
-                Text(time, style = OCType.labelSmall, color = c.textFaint)
+                Spacer(Modifier.width(OCSpace.sm))
+                Text(time, style = OCType.caption, color = c.textFaint)
             }
-            Spacer(Modifier.height(OCSpace.xs))
-            Text(
-                thread.preview.orEmpty(),
-                style = OCType.bodySmall,
-                color = c.textMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (!thread.preview.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    thread.preview,
+                    style = OCType.bodySmall,
+                    color = c.textMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+        Spacer(Modifier.width(OCSpace.xs))
+        Icon(
+            Icons.Default.ArrowForward,
+            contentDescription = null,
+            tint = c.textFaint,
+            modifier = Modifier.size(OCSize.iconInline),
+        )
     }
 }
 
 // ---------------------------------------------------------------- Previews
 
-private const val HOME_PREVIEW_LIGHT_BG = 0xFFF7F6FA
-private const val HOME_PREVIEW_DARK_BG = 0xFF0A0910
+private const val HOME_PREVIEW_LIGHT_BG = 0xFFF4F6F9
+private const val HOME_PREVIEW_DARK_BG = 0xFF0B0D11
 
 @Preview(name = "Home · Light", showBackground = true, backgroundColor = HOME_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
@@ -439,7 +550,6 @@ private fun HomeScreenDarkPreview() {
 @Composable
 private fun HomeScreenDarkErrorPreview() {
     OpenCodexTheme(darkTheme = true) {
-        // P1-3: estado de erro com retry — nunca EmptyState quando a carga falhou.
         HomeScreen(
             threads = emptyList(),
             threadsError = "connection reset by peer",
@@ -457,8 +567,6 @@ private fun HomeScreenDarkErrorPreview() {
 @Composable
 private fun HomeScreenDarkSyncBannerPreview() {
     OpenCodexTheme(darkTheme = true) {
-        // P2-3 (rodada 3): refresh falhou com lista EXISTENTE — banner discreto
-        // no topo, dados stale visíveis (erro já localizado via uiErrorFor).
         HomeScreen(
             threads = fakeThreads,
             threadsError = fakeThreadsSyncError,

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
@@ -56,7 +57,7 @@ enum class PanelTab(@StringRes val titleRes: Int) {
 
 /**
  * SHELL do painel de recursos: [ModalBottomSheet] M3 (`skipPartiallyExpanded
- * = false`, drag handle padrão, superfície `surfaceSheet`) com `TabRow`
+ * = false`, drag handle padrão, superfície `surface` do tema) com `TabRow`
  * scrollável de 5 abas (altura ≥ 48 dp, indicador `purple`) e slot
  * `content(tab)` para o conteúdo de cada aba. O estado da aba é do dono
  * (host) via [selectedTab]/[onTabSelected], salvo com `rememberSaveable`.
@@ -81,12 +82,12 @@ fun FeaturePanelSheet(
 ) {
     val c = OCColors.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    val onSheetMuted = c.onSurfaceSheet.copy(alpha = 0.7f)
+    val onSheetMuted = c.textMuted
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        containerColor = c.surfaceSheet,
-        contentColor = c.onSurfaceSheet,
+        containerColor = c.surface,
+        contentColor = c.text,
         shape = OCRadius.sheet,
         // Insets controlados manualmente (ver doc do componente): a barra de
         // navegação entra via navigationBarsPadding(); o IME via imePadding().
@@ -100,13 +101,13 @@ fun FeaturePanelSheet(
                 .padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ThemeIcon(size = OCSize.icon)
-            Spacer(Modifier.width(OCSpace.sm))
+            BrandMark(size = 34.dp)
+            Spacer(Modifier.width(OCSpace.md))
             Column {
                 Text(
                     stringResource(R.string.oc_panel_title),
                     style = OCType.titleMedium,
-                    color = c.onSurfaceSheet,
+                    color = c.text,
                 )
                 Text(
                     stringResource(R.string.oc_panel_subtitle),
@@ -119,13 +120,13 @@ fun FeaturePanelSheet(
             selectedTabIndex = selectedTab.ordinal,
             modifier = Modifier.fillMaxWidth().heightIn(min = OCSize.touch),
             containerColor = Color.Transparent,
-            contentColor = c.onSurfaceSheet,
+            contentColor = c.text,
             edgePadding = OCSpace.xl,
             indicator = { tabPositions ->
                 if (selectedTab.ordinal < tabPositions.size) {
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab.ordinal]),
-                        color = c.purple,
+                        color = c.accent,
                     )
                 }
             },
@@ -166,7 +167,7 @@ fun FeaturePanelSheet(
                     .heightIn(min = OCSize.touch)
                     .imePadding()
                     .clip(RoundedCornerShape(OCRadius.md))
-                    .background(c.surfaceSheetControl)
+                    .background(c.accentTint)
                     .clickable(onClick = onDismissMessage)
                     .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -174,7 +175,7 @@ fun FeaturePanelSheet(
                 Text(
                     currentMessage,
                     style = OCType.labelSmall,
-                    color = c.onSurfaceSheet,
+                    color = c.text,
                     textAlign = TextAlign.Start,
                 )
             }

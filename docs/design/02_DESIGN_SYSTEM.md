@@ -1,7 +1,12 @@
 # 02_DESIGN_SYSTEM.md — Direção de design e Design System (Fase 2)
 
 > Fonte de verdade para todas as rodadas. Decisões fundamentadas em `01_RESEARCH.md` e no estado auditado em `00_AUDIT.md`.
-> Direção: **"Dark-first, light-perfect"** — a identidade (mascote blob, areia low-poly, acentos roxo/rosa/âmbar) é preservada, mas **ambos os temas ficam impecáveis** e todo o app converge para componentes M3 acessíveis.
+> Direção (v3, rodada 5): **"Modern-first, light-perfect"** — identidade própria do
+> OpenCodex: canvas azul-frio, marca `>_` em squircle com gradiente, acento azul
+> (+ violeta decorativo), tipografia com tracking negativo e movimento com
+> propósito. O Codex Desktop é inspiração, não teto (ver `UI_POLICY.md` e
+> `VISUAL_REWORK.md`). Ambos os temas são AA e o app converge para componentes
+> próprios acessíveis.
 
 ## 1. Princípios
 
@@ -15,60 +20,72 @@
 
 ### 2.1 Cor — semântica completa (clara e escura), mapeada 1:1 para o `ColorScheme` M3
 
+> **Rodada 5 (retrabalho visual):** a paleta evoluiu do cinza-quente "ChatGPT-ish"
+> para um canvas **azul-frio** com hierarquia por superfície + hairline no escuro
+> e cards brancos sobre canvas cinza no claro. Acento vivo azul + secundário
+> violeta (só em gradientes decorativos). A tabela abaixo reflete
+> `ui/theme/Color.kt` (1:1, verificado por `scripts/check_tokens_doc.py`).
+
 | Token semântico | Uso | Escuro | Claro | Contraste mínimo |
 |---|---|---|---|---|
-| `bg` / `onBackground` | fundo do app / texto primário | `#0A0910` / `#F4F4F5` | `#F7F6FA` / `#18171E` | 4.5:1 |
-| `surface` / `onSurface` | cards, barras | `#18171E` / text | `#FFFFFF` / text | 4.5:1 |
-| `surfaceHigh` | superfícies elevadas, campos | `#24232C` | `#EDECF3` | 4.5:1 |
-| `surfaceSheet` / `onSurfaceSheet` | sheets/overlays | `#F6F6F8` / `#111114` | `#FFFFFF` / `#18171E` | 4.5:1 |
-| `stroke` / `strokeStrong` | bordas decorativas / borda forte e limites que identificam componente (WCAG 1.4.11) | `#302F39` / `#45434F` | `#D9D7E2` / `#B8B5C4` | `stroke` = suplemento decorativo (contraste por fill do componente); `strokeStrong` ≥3:1 |
-| `textMuted` / `textFaint` | secundário / metadados | `#A1A1AA` / `#9A98A6` (rodada 2: era `#6B6A75`, 3.72:1) | `#555263` / `#67637A` (rodada 2: era `#6F6C7B`, 4.43:1 sobre `bgSoft`) | 4.5:1 (verificado: escuro 5.49–7.00:1; claro 4.76–5.77:1) |
-| `purple` (primary) | ações primárias, foco | `#A78BFA` | `#6D4BD8` | 4.5:1 sobre `surface` |
-| `pink` (secondary) | marca, usuário | `#F472B6` | `#BE3F83` | — |
-| `amber` (warning/tertiary) | avisos, "sem aprovação" | `#FBBF24` | `#8A5A00` | 4.5:1 |
-| `red` (error) | erro, "negar", sandbox | `#FB7185` | `#C02C48` | 4.5:1 |
-| `green` (success) | sucesso, diff add | `#34D399` | `#117A55` | 4.5:1 |
-| `codeKeyword/String/Number/Comment` | realce | keyword/string/number como hoje · `codeComment` escuro `#8E8C9A` (rodada 2) | `codeComment` claro `#656070` (rodada 3: era `#6F6C7B`, 4.43:1 sobre `bgSoft`) | 4.5:1 sobre o fundo real do CodeBlock (`bgSoft`) |
-| `authorUser` / `authorAgent` (+`on*`) | autor das mensagens/borrões de identidade | `authorUser` `#A78BFA` · `authorAgent` `#24232C` · `onAuthorUser` `#14131A` · `onAuthorAgent` `#F4F4F5` | `authorUser` `#6D4BD8` · `authorAgent` `#EDECF3` · `onAuthorUser` `#FFFFFF` · `onAuthorAgent` `#18171E` | par texto/fundo ≥4.5:1 (rodada 3; verificado por `scripts/check_tokens_doc.py`) |
-| `sand0..4` | `DesertBackdrop` (idêntico nos dois temas, por design) | — | — | decorativo (WCAG 1.4.3 exceção) |
+| `bg` / `onBackground` | fundo do app / texto primário | `#0B0D11` / `#F3F6FA` | `#F4F6F9` / `#0D1117` | 4.5:1 |
+| `bgSoft` / `surface` | poço afundado / cards e barras | `#0F1218` / `#141821` | `#EDF0F5` / `#FFFFFF` | 4.5:1 |
+| `surfaceElevated` | cards sobre o canvas | `#181D27` | `#FFFFFF` | 4.5:1 |
+| `surfaceHigh` | controles, chips, cabeçalho de código | `#1E2431` | `#EFF2F7` | 4.5:1 |
+| `surfaceSunken` | editor/terminal (poço) | `#0C0F14` | `#F7F9FC` | — |
+| `borderSubtle` / `borderStrong` | hairline de card / limites de componente (WCAG 1.4.11) | `#0FFFFFFF` / `#38FFFFFF` | `#E7EAF0` / `#CDD3DD` | `borderStrong` ≥ 3:1 |
+| `textMuted` / `textFaint` | secundário / metadados | `#AAB3C0` / `#808A99` | `#4E5766` / `#6B7482` | 4.5:1 |
+| `accent` (primary) | ações primárias, foco, links | `#6BA8FF` | `#2160C4` | 4.5:1 sobre `surface` |
+| `accentAlt` (tertiary) | gradiente de marca (decorativo) | `#9E86FF` | `#7A5AF8` | decorativo |
+| `pink` | marca/ilustração | `#F07AB1` | `#B0447E` | — |
+| `amber` (warning) | avisos, "sem aprovação" | `#F5C451` | `#8A5A00` | 4.5:1 |
+| `red` (error) | erro, negar, sandbox | `#FF6B6B` | `#C0362C` | 4.5:1 |
+| `green` (success) | sucesso, diff add | `#5ED281` | `#1F7A45` | 4.5:1 |
+| `codeKeyword/String/Number/Comment` | realce | keyword `#8FB8FF` · string `#8FE3A6` · number `#E0A6FF` · comment `#7C8698` | keyword `#1F4E94` · string `#1F7A45` · number `#8A5A00` · comment `#6B7482` | 4.5:1 sobre `codeBg` |
+| `authorUser` / `authorAgent` (+`on*`) | bolha do usuário / prosa do agente | `authorUser` `#1E2431` · `authorAgent` `#0B0D11` · `onAuthorUser` `#F3F6FA` · `onAuthorAgent` `#F3F6FA` | `authorUser` `#EAF1FD` · `authorAgent` `#FFFFFF` · `onAuthorUser` `#0D1117` · `onAuthorAgent` `#0D1117` | par texto/fundo ≥4.5:1 |
+| `sand0..4` | `DesertBackdrop` (ilustração do Welcome) | — | — | decorativo (WCAG 1.4.3 exceção) |
 
-Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto/ícone (nunca só cor); `onPrimary` no escuro = `bg`, no claro = branco.
+Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto/ícone (nunca só cor); tintas semânticas (`accentTint`/`successTint`/`warningTint`/`dangerTint`) são pré-misturadas por tema e usadas como fundo de pílulas/faixas.
 
 ### 2.2 Espaçamento (grid 4/8pt) — `OCSpace` (existente)
 `xxs 2 · xs 4 · sm 8 · md 12 · lg 16 · xl 20 · xxl 24 · xxxl 32 · section 40 · hero 72`. Margens de tela: `xl (20)`; padding interno de card: `lg (16)`; gap de listas: `sm/md`.
 
-### 2.3 Raios — `OCRadius` (existente): `sm 8 · md 12 · lg 16 · xl 24 · overlay 32 · pill 50`; sheet `topStart/topEnd 24`.
+### 2.3 Raios — `OCRadius`: `xs 4 · sm 8 · md 12 · lg 16 · xl 24 · overlay 28 · pill 50`; sheet `topStart/topEnd 28`; `userBubble()` = 24/24/24/4 (cauda no envio).
 
-### 2.4 Alvos e controles — `OCSize` (existente): `touch 48 · iconButton 48 · button 52 · input 52 · row 56`. **Novo**: `chipMinHeight 48` (com visual de pill de altura menor, área de toque expandida), `sendButton 48`.
+### 2.4 Alvos e controles — `OCSize`: `touch 48 · iconButton 48 · button 50 · input 52 · row 56`. **Chip**: `chipMinHeight 48` (área de toque) com visual de `chipHeight 32`; `sendButton 48`; `proseMax 640` (largura de leitura).
 
-### 2.5 Motion — novo `OCMotion`
-- Durações: `short 150ms` (pressed, chips, snackbar), `medium 250ms` (transições de tela, expandir/collapse), `long 350ms` (entrada de sheets).
-- Curvas: `emphasized = Cubic(0.2, 0, 0, 1)` para movimento espacial; `standard = FastOutSlowInEasing` para fade/alpha.
-- Transição de telas no host: `AnimatedContent` fade + slide vertical 8dp, `medium`.
-- Entrada de mensagem: slide-up 8dp + fade, `medium` (mantém `messageEnter`).
-- **Reduce motion**: `rememberReducedMotion()` (lê `Settings.Global.ANIMATOR_DURATION_SCALE == 0f`) desliga animações infinitas (mascote, dots, cursor, pulse, skeleton) e troca transições por fade instantâneo.
+### 2.5 Motion — `OCMotion`
+- Durações: `short 150ms` (pressed, chips, snackbar, hover), `medium 240ms` (transições), `long 360ms` (sheets).
+- Curvas: `emphasized = Cubic(0.2, 0, 0, 1)` (espacial); `standard = FastOutSlowInEasing` (fade/alpha); `exit = LinearOutSlowInEasing`.
+- Microinterações: botões encolhem 2% no press; cards/contêineres animam a cor do fundo no press/focus; o composer ganha halo de acento ao focar; o ícone de envio "assenta" quando habilitado.
+- **Reduce motion**: `rememberReducedMotion()` (lê `Settings.Global.ANIMATOR_DURATION_SCALE == 0f`) desliga animações infinitas (dots, cursor, shimmer, skeleton, mascote, feedback de escala) e troca transições por trocas instantâneas.
 
-### 2.6 Tipografia — fonte única: **Roboto (sistema)**; escala centralizada em `OCType` exposta via `Typography` M3 (única via de acesso); `mono` para código. Escala (existente, mantida): display 40/34, headline 28/22, title 18/15/13, body 15/14/12, label 14/12/11, mono 12.
+### 2.6 Tipografia — fonte única: **Roboto (sistema)**; escala centralizada em `OCType` exposta via `Typography` M3; `mono` para código. Escala: display 38/30 (tracking negativo), headline 26/21, title 19/16/15, body 16/14/13, label 14/12/12, `overline` 11 (caixa alta, tracking 1.0), `caption` 11, mono 13/12/14. Corpo de leitura do chat: 16/26.
 
 ## 3. Biblioteca de componentes (`ui/components/`) — nenhum estilo solto
 
 | Componente | Especificação |
 |---|---|
 | Estrutura de tela | Telas usam `Box` raiz + insets explícitos (`statusBarsPadding`/`navigationBarsPadding`/`imePadding`) com tokens — um wrapper `AppScaffold` foi avaliado e NÃO implementado nesta fase (backlog: migração para `Scaffold` M3 por tela; decidido na rodada 1 para não duplicar estrutura já estável) |
-| `OcTopBar` | `TopAppBar` M3 (.Experimental): back 48dp, título/subtítulo, ações; substitui `AgentTopBar` |
-| `PrimaryButton` / `SecondaryButton` / `TextButton48` | Mantém tokens; `TextButton48` para ações terciárias ≥48dp |
+| `OcTopBar` | Barra própria (não M3 `TopAppBar`): `statusBarsPadding`, back 48 dp, slot `leading` (marca), título/subtítulo, ações e `showDivider` opcional. Altura por `heightIn` (fontScale seguro) |
+| `PrimaryButton` / `SecondaryButton` | `PrimaryButton` com raio md, altura 50 dp e feedback de escala no press; `SecondaryButton` = superfície elevada + hairline |
+| `BrandMark` / `ThemeIcon` | Marca própria: squircle com gradiente acento→violeta e glifo `>_` (Canvas vetorial). `ThemeIcon` é a marca em 24 dp com semântica |
+| `OcCard` / `AmbientBackdrop` / `GradientBorderBox` | Primitivas novas: card com hairline + sombra suave só no claro; halos radiais do hero; caixa com borda em gradiente |
 | `OcTextField` | Campo único do app: tokens de cor, `imeAction` configurável, trailing slot (toggle de senha, limpar), suporte a erro com `supportingText` |
-| `OcChip` | Chip acessível (altura visual 32dp, área ≥48dp via `heightIn`+`minimumInteractiveComponentSize`), estados enabled/disabled com cor + opacidade fixa ≥0.38 e tooltip textual |
-| `StatusPill` | Pill de status (modelo/aprovação/sandbox) não-clicável com ícone semântico |
+| `OcChip` | Chip acessível (altura visual 32dp, área ≥48dp), estados com cor + borda animada |
+| `StatusPill` | Pill de status não-clicável com ícone semântico e fundo tintado |
 | `OcSnackbar` | SnackbarHost do Scaffold; `liveRegion = LiveRegionMode.Polite`; maxLines 3; ação opcional |
-| `ConfirmDialog` | `AlertDialog` M3 para destrutivas (logout, apagar conversa); texto claro, ação destrutiva em `red` |
-| `ErrorState` / `OfflineBanner` | Estado de erro com título/detalhe/ação "Tentar novamente"; banner offline discreto quando sem rede |
-| `SkeletonBar` / `SkeletonList` | Já existem — passam a ser usados em loading real (painel, arquivos, conversas) |
-| `EmptyState` | Mantém ilustração blob; ação primária |
-| `ApprovalSheet` | Refeito: ícone semântico, comando em bloco copiável, 3 ações explícitas, **fechar ≠ negar** (fica pendente + banner de reabertura) |
-| `FeaturePanelSheet` | Painel vira `ModalBottomSheet` M3 (drag handle, `TabRow` ≥48dp, conteúdo lazy por aba com estados). **O painel renderiza SEMPRE a paleta clara** (`OCLightColors` injetado — padrão "sheet sobre qualquer tema", como o ApprovalSheet); por isso os PNGs `panel_*_dark` mostram superfície clara — intencional, não bug |
-| `ComposerBar` | Input do chat: card `surfaceHigh`, placeholder, send 48dp (Ícone `Send`/`Stop` por estado), `imePadding` |
-| `ThemeIcon` | Ícone do app em componentes (blob vetorial) |
+| `ConfirmDialog` | `AlertDialog` M3 para destrutivas; ícone em círculo tintado; ação destrutiva em `red` |
+| `ErrorState` / `ErrorStateCompact` / `OfflineBanner` / `SyncErrorBanner` | Erro com ícone em círculo, título, detalhe e "Tentar novamente"; banners tintados |
+| `SkeletonBar` / `SkeletonList` | Loading com shimmer (respeita reduce-motion) |
+| `EmptyState` | Marca em squircle com anéis suaves + ação primária |
+| `CodeBlock` | Bloco de código com barra de título (linguagem, nº de linhas, copiar), realce próprio e scroll duplo |
+| `CommandCard` | Célula de comando com dot de status, verbo/comando, saída em poço `surfaceSunken`, expandir/recolher e copiar |
+| `DiffCard` | Cabeçalho de arquivo (nome + diretório + +N/−M + mini-barras), modo unificado/lado a lado, diff colapsável |
+| `ApprovalSheet` | Ícone semântico, comando em bloco copiável, 3 ações explícitas, **fechar ≠ negar** (fica pendente + banner de reabertura) |
+| `FeaturePanelSheet` | `ModalBottomSheet` M3 (drag handle, `TabRow` ≥48dp, conteúdo lazy por aba). O painel usa a paleta do tema corrente; nos previews/testes é injetada a paleta clara |
+| `ComposerBar` | Input do chat: card elevado que ganha halo ao focar, placeholder, send 48dp (seta/parar) com escala no press |
+| `LiveActivityIndicator` | Faixa tintada com dot pulsante + shimmer do rótulo + tempo + "Interromper" |
 | Switch temático | `Switch` M3 diretamente com cores do tema (sem wrapper próprio — `OcSwitch` foi descartado por não adicionar valor sobre o M3; usado no Provider/Settings) |
 
 Ícones: **um único conjunto** — `material-icons-extended` já presente; nunca emoji como ícone ("⚠" removido).

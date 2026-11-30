@@ -33,17 +33,18 @@ private fun containerTint(accent: Color, base: Color, alpha: Float): Color =
  * - containers de acento: acento tintado sobre superfície, texto do tema em cima;
  * - superfícies escalonadas (M3 v1.2+): ordenadas do mais escuro ao mais claro
  *   (escuro) ou do mais claro ao mais escuro (claro);
- * - `inverse*` usam o par sheet do tema oposto (claro no escuro e vice-versa);
- * - `inversePrimary` usa o acento do tema oposto.
+ * - `inverse*` usam a superfície do tema oposto (claro no escuro e vice-versa);
+ * - `inversePrimary` usa o acento do tema oposto;
+ * - `primary`/`secondary`/`surfaceTint` = acento azul do Codex (`accent`).
  */
 private fun schemeFor(c: OCColors): ColorScheme {
-    val onAccent = if (c.isDark) c.bg else ColorOnAccent
+    val onAccent = c.onAccent
     val onAccentContainer = c.text
     val containerBase = if (c.isDark) c.surface else c.surfaceHigh
     val containerAlpha = if (c.isDark) 0.18f else 0.14f
 
-    val secondaryContainer = containerTint(c.pink, containerBase, containerAlpha)
-    val tertiaryContainer = containerTint(c.amber, containerBase, containerAlpha)
+    val secondaryContainer = containerTint(c.accent, containerBase, containerAlpha)
+    val tertiaryContainer = containerTint(c.accentAlt, containerBase, containerAlpha)
     val errorContainer = containerTint(c.red, containerBase, containerAlpha)
 
     val surfaceLowest = if (c.isDark) c.bg else c.surface
@@ -51,23 +52,24 @@ private fun schemeFor(c: OCColors): ColorScheme {
     val surfaceContainerMid = if (c.isDark) c.surface else c.bgSoft
     val surfaceDim = if (c.isDark) c.bg else c.bgSoft
 
-    val inverseSurface = if (c.isDark) c.surfaceSheet else c.text
-    val inverseOnSurface = if (c.isDark) c.onSurfaceSheet else c.bg
-    val inversePrimary = if (c.isDark) OCLightColors.purple else OCDarkColors.purple
+    // Inverse = superfície do tema oposto (contraste correto nos dois sentidos).
+    val inverseSurface = if (c.isDark) OCLightColors.surface else OCDarkColors.surface
+    val inverseOnSurface = if (c.isDark) OCLightColors.text else OCDarkColors.text
+    val inversePrimary = if (c.isDark) OCLightColors.accent else OCDarkColors.accent
 
     return if (c.isDark) {
         darkColorScheme(
-            primary = c.purple,
+            primary = c.accent,
             onPrimary = onAccent,
             primaryContainer = c.surfaceHigh,
             onPrimaryContainer = onAccentContainer,
             inversePrimary = inversePrimary,
-            secondary = c.pink,
+            secondary = c.accent,
             onSecondary = onAccent,
             secondaryContainer = secondaryContainer,
             onSecondaryContainer = onAccentContainer,
-            tertiary = c.amber,
-            onTertiary = onAccent,
+            tertiary = c.accentAlt,
+            onTertiary = if (c.isDark) c.onAccent else ColorOnAccent,
             tertiaryContainer = tertiaryContainer,
             onTertiaryContainer = onAccentContainer,
             background = c.bg,
@@ -76,7 +78,7 @@ private fun schemeFor(c: OCColors): ColorScheme {
             onSurface = c.text,
             surfaceVariant = c.surfaceHigh,
             onSurfaceVariant = c.textMuted,
-            surfaceTint = c.purple,
+            surfaceTint = c.accent,
             inverseSurface = inverseSurface,
             inverseOnSurface = inverseOnSurface,
             error = c.red,
@@ -96,17 +98,17 @@ private fun schemeFor(c: OCColors): ColorScheme {
         )
     } else {
         lightColorScheme(
-            primary = c.purple,
+            primary = c.accent,
             onPrimary = onAccent,
             primaryContainer = c.surfaceHigh,
             onPrimaryContainer = onAccentContainer,
             inversePrimary = inversePrimary,
-            secondary = c.pink,
+            secondary = c.accent,
             onSecondary = onAccent,
             secondaryContainer = secondaryContainer,
             onSecondaryContainer = onAccentContainer,
-            tertiary = c.amber,
-            onTertiary = onAccent,
+            tertiary = c.accentAlt,
+            onTertiary = if (c.isDark) c.onAccent else ColorOnAccent,
             tertiaryContainer = tertiaryContainer,
             onTertiaryContainer = onAccentContainer,
             background = c.bg,
@@ -115,7 +117,7 @@ private fun schemeFor(c: OCColors): ColorScheme {
             onSurface = c.text,
             surfaceVariant = c.surfaceHigh,
             onSurfaceVariant = c.textMuted,
-            surfaceTint = c.purple,
+            surfaceTint = c.accent,
             inverseSurface = inverseSurface,
             inverseOnSurface = inverseOnSurface,
             error = c.red,
@@ -161,10 +163,10 @@ fun OpenCodexTheme(
         val context = LocalContext.current
         val dynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dynamic.copy(
-            primary = c.purple,
-            onPrimary = if (c.isDark) c.bg else ColorOnAccent,
-            secondary = c.pink,
-            onSecondary = if (c.isDark) c.bg else ColorOnAccent,
+            primary = c.accent,
+            onPrimary = c.onAccent,
+            secondary = c.accent,
+            onSecondary = c.onAccent,
             tertiary = c.amber,
             background = c.bg,
             onBackground = c.text,

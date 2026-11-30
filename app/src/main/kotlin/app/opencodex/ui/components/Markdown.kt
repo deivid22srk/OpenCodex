@@ -1,7 +1,9 @@
 package app.opencodex.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.verticalScroll
@@ -234,23 +237,35 @@ fun MarkdownText(
     Column(modifier) {
         blocks.forEachIndexed { index, block ->
             when (block) {
-                is MdBlock.Heading -> Text(
-                    inlineMarkdown(block.text, c),
-                    style = when (block.level) {
-                        1 -> OCType.headlineMedium
-                        2 -> OCType.titleLarge
-                        else -> OCType.titleMedium
-                    },
-                    color = if (block.level == 1) c.purple else c.text,
-                    modifier = Modifier.padding(top = OCSpace.md, bottom = OCSpace.xs),
-                )
+                is MdBlock.Heading -> {
+                    if (index != 0) Spacer(Modifier.height(OCSpace.sm))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (block.level <= 2) {
+                            Box(
+                                Modifier
+                                    .size(width = 3.dp, height = 16.dp)
+                                    .background(c.accent, RoundedCornerShape(2.dp)),
+                            )
+                            Spacer(Modifier.width(OCSpace.sm))
+                        }
+                        Text(
+                            inlineMarkdown(block.text, c),
+                            style = when (block.level) {
+                                1 -> OCType.headlineMedium
+                                2 -> OCType.titleLarge
+                                else -> OCType.titleMedium
+                            },
+                            color = c.text,
+                        )
+                    }
+                }
 
                 is MdBlock.Paragraph -> MarkdownParagraph(block.text, c, onLink)
 
                 is MdBlock.Bullets -> {
                     Spacer(Modifier.height(OCSpace.xs))
                     block.items.forEach { item ->
-                        MarkdownParagraph(item, c, onLink, Modifier.padding(start = OCSpace.sm))
+                        MarkdownBullet(item, c, onLink)
                     }
                     Spacer(Modifier.height(OCSpace.xs))
                 }
@@ -258,16 +273,11 @@ fun MarkdownText(
                 is MdBlock.Quote -> Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = OCSpace.xs),
+                        .padding(vertical = OCSpace.xs)
+                        .clip(RoundedCornerShape(OCRadius.sm))
+                        .background(c.surfaceHigh.copy(alpha = if (c.isDark) 0.5f else 0.6f))
+                        .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
                 ) {
-                    Box(
-                        Modifier
-                            .width(3.dp)
-                            .heightIn(min = 16.dp)
-                            .clip(OCRadius.small)
-                            .background(c.purple.copy(alpha = 0.7f)),
-                    )
-                    Spacer(Modifier.width(OCSpace.md))
                     MarkdownParagraph(block.text, c, onLink)
                 }
 
@@ -280,11 +290,51 @@ fun MarkdownText(
                         .fillMaxWidth()
                         .padding(vertical = OCSpace.sm)
                         .heightIn(min = 1.dp)
-                        .background(c.stroke),
+                        .background(c.borderSubtle),
                 )
             }
             if (index != blocks.lastIndex) Spacer(Modifier.height(OCSpace.xs))
         }
+    }
+}
+
+/**
+ * Item de lista: marcador colorido (bullet/numeral) + parágrafo alinhado, para
+ * que a continuação de uma linha longa "pende" sob o texto, não sob o bullet.
+ */
+@Composable
+private fun MarkdownBullet(
+    item: String,
+    c: app.opencodex.ui.theme.OCColors,
+    onLink: ((String) -> Unit)?,
+) {
+    val indent = item.takeWhile { it == ' ' }.length / 2
+    val trimmed = item.trimStart()
+    val marker: String
+    val text: String
+    val ordered = trimmed.firstOrNull()?.isDigit() == true
+    if (ordered) {
+        val space = trimmed.indexOf(' ')
+        marker = trimmed.take(space.coerceAtLeast(1))
+        text = trimmed.drop(space.coerceAtLeast(1)).trimStart()
+    } else {
+        marker = "•"
+        text = trimmed.removePrefix("•").trimStart()
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = (indent * 16).dp, top = 1.dp, bottom = 1.dp),
+    ) {
+        Box(Modifier.widthIn(min = 20.dp), contentAlignment = Alignment.TopStart) {
+            if (ordered) {
+                Text(marker, style = OCType.bodyLarge, color = c.textMuted)
+            } else {
+                Text("•", style = OCType.bodyLarge, color = c.accent)
+            }
+        }
+        Spacer(Modifier.width(OCSpace.xs))
+        MarkdownParagraph(text, c, onLink, Modifier.weight(1f))
     }
 }
 
@@ -403,7 +453,7 @@ fun inlineMarkdown(text: String, c: app.opencodex.ui.theme.OCColors): AnnotatedS
     appendPlain(plainStart, text.length)
 }
 
-/** Bloco de código com realce, rolagem horizontal e botão de copiar. */
+/** Bloco de código com barra de título (linguagem + linhas), realce e copiar. */
 @Composable
 fun CodeBlock(
     code: String,
@@ -415,6 +465,8 @@ fun CodeBlock(
     val haptic = rememberOcHaptic()
     var copied by remember { mutableStateOf(false) }
     val highlighted = remember(code, language, c) { CodeHighlighter.highlight(code, language, c) }
+    val lineCount = remember(code) { code.count { it == '\n' } + 1 }
+    val codeShape = RoundedCornerShape(OCRadius.md)
 
     LaunchedEffect(copied) {
         if (copied) {
@@ -427,42 +479,55 @@ fun CodeBlock(
         modifier
             .fillMaxWidth()
             .padding(vertical = OCSpace.xs)
-            .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.bgSoft)
-            .padding(OCSpace.md),
+            .clip(codeShape)
+            .background(c.codeBg)
+            .border(OCSize.divider, c.borderSubtle, codeShape),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Barra de título: 3 "luzes" + linguagem + linhas + copiar.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(c.codeHeader)
+                .padding(start = OCSpace.md, end = OCSpace.xs, top = OCSpace.xs, bottom = OCSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(c.red, c.amber, c.green).forEach { dot ->
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(dot.copy(alpha = 0.65f)))
+                }
+            }
+            Spacer(Modifier.width(OCSpace.md))
             Text(
                 language?.uppercase() ?: stringResource(R.string.oc_code_label),
-                style = OCType.labelSmall,
+                style = OCType.overline,
                 color = c.textFaint,
-                modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.weight(1f))
+            Text("$lineCount", style = OCType.caption, color = c.textFaint)
             IconButton(
                 onClick = {
                     clipboard.setText(AnnotatedString(code))
                     haptic()
                     copied = true
                 },
-                // R5 (regra dura de alvos, SemanticsA11yTest): o OnClick do
-                // IconButton M3 é o layer de 40 dp — com apenas `heightIn` o
-                // alvo anunciado ficava 40×48 dp. `size(OCSize.iconButton)`
-                // (padrão do trailing do OcTextField) garante 48×48 dp.
                 modifier = Modifier.size(OCSize.iconButton),
             ) {
                 Icon(
                     if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
                     contentDescription = stringResource(if (copied) R.string.oc_copied else R.string.oc_action_copy),
                     tint = if (copied) c.green else c.textMuted,
+                    modifier = Modifier.size(OCSize.iconInline),
                 )
             }
         }
+        Box(Modifier.fillMaxWidth().height(OCSize.divider).background(c.borderSubtle))
         Box(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = 280.dp)
+                .heightIn(max = 320.dp)
                 .horizontalScroll(rememberScrollState())
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(OCSpace.md),
         ) {
             Text(
                 highlighted,
@@ -482,11 +547,11 @@ private fun MarkdownTable(block: MdBlock.Table) {
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .clip(RoundedCornerShape(OCRadius.sm))
-            .background(c.surface)
-            .padding(vertical = OCSpace.xs),
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.sm)),
     ) {
         repeat(columns) { col ->
-            Column(Modifier.widthIn(min = 120.dp).weight(1f)) {
+            Column(Modifier.widthIn(min = 130.dp)) {
                 val header = block.headers.getOrNull(col).orEmpty()
                 Text(
                     inlineMarkdown(header, c),
@@ -495,17 +560,21 @@ private fun MarkdownTable(block: MdBlock.Table) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(c.surfaceHigh)
-                        .padding(OCSpace.sm),
+                        .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
                 )
                 block.rows.forEach { row ->
                     val cell = row.getOrNull(col).orEmpty()
+                    Box(Modifier.height(OCSize.divider).fillMaxWidth().background(c.borderSubtle))
                     Text(
                         inlineMarkdown(cell, c),
                         style = OCType.labelSmall,
                         color = c.textMuted,
-                        modifier = Modifier.fillMaxWidth().padding(OCSpace.sm),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
                     )
                 }
+            }
+            if (col < columns - 1) {
+                Box(Modifier.width(OCSize.divider).height(IntrinsicSize.Min).background(c.borderSubtle))
             }
         }
     }

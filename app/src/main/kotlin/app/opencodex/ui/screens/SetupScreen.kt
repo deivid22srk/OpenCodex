@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.SetupPhase
-import app.opencodex.ui.components.BlobAvatar
+import app.opencodex.ui.components.BrandMark
 import app.opencodex.ui.components.ErrorState
 import app.opencodex.ui.components.OfflineBanner
 import app.opencodex.ui.components.PrimaryButton
@@ -137,7 +138,7 @@ fun SetupScreen(
     ) {
         Spacer(Modifier.height(OCSpace.xxxl))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BlobAvatar(c.purple, size = OCSize.chipMinHeight)
+            BrandMark(size = 44.dp)
             Spacer(Modifier.width(OCSpace.md))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -162,7 +163,7 @@ fun SetupScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${(overall * 100).toInt()}%",
-                style = OCType.titleLarge,
+                style = OCType.headlineMedium,
                 color = c.text,
             )
             Spacer(Modifier.weight(1f))
@@ -174,8 +175,8 @@ fun SetupScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(OCSize.progress)
-                .clip(RoundedCornerShape(OCRadius.sm)),
-            color = c.purple,
+                .clip(RoundedCornerShape(OCRadius.pill)),
+            color = c.accent,
             trackColor = c.surfaceHigh,
         )
         Spacer(Modifier.height(OCSpace.sm))
@@ -199,62 +200,15 @@ fun SetupScreen(
                 done -> stringResource(R.string.oc_setup_step_done)
                 else -> stringResource(R.string.oc_setup_step_state, index + 1, phases.size)
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = OCSize.touch)
-                    .semantics { stateDescription = stepState }
-                    .padding(vertical = OCSpace.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(OCSize.chipHeight)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                failed -> c.red
-                                done -> c.green
-                                active -> c.purple
-                                else -> c.surfaceHigh
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (done) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = stringResource(R.string.oc_setup_step_done),
-                            tint = if (c.isDark) c.bg else c.surface,
-                            modifier = Modifier.size(OCSize.iconInline),
-                        )
-                    } else {
-                        Text(
-                            "${index + 1}",
-                            style = OCType.labelSmall,
-                            color = if (active || failed) {
-                                if (c.isDark) c.bg else c.surface
-                            } else c.textFaint,
-                        )
-                    }
-                }
-                Spacer(Modifier.width(OCSpace.md))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        setupPhaseTitle(phase),
-                        style = OCType.titleSmall,
-                        color = if (done || active) c.text else c.textFaint,
-                    )
-                    Text(setupPhaseDetail(phase), style = OCType.labelSmall, color = c.textFaint)
-                }
-                if (active && !failed) {
-                    Text(
-                        "${(fraction * 100).toInt()}%",
-                        style = OCType.labelSmall,
-                        color = c.purple,
-                    )
-                }
-            }
+            SetupStepRow(
+                index = index,
+                phase = phase,
+                done = done,
+                active = active,
+                failed = failed,
+                stepState = stepState,
+                fraction = fraction,
+            )
         }
 
         Spacer(Modifier.weight(1f))
@@ -283,6 +237,87 @@ fun SetupScreen(
             )
         }
         Spacer(Modifier.height(OCSpace.xl))
+    }
+}
+
+/** Um passo do wizard, com trilho vertical conectando os passos. */
+@Composable
+private fun SetupStepRow(
+    index: Int,
+    phase: SetupPhase,
+    done: Boolean,
+    active: Boolean,
+    failed: Boolean,
+    stepState: String,
+    fraction: Float,
+) {
+    val c = OCColors.current
+    val dotBg = when {
+        failed -> c.dangerTint
+        done -> c.green
+        active -> c.accentTint
+        else -> c.surfaceHigh
+    }
+    val dotBorder = when {
+        failed -> c.red
+        active -> c.accent
+        else -> null
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = OCSize.touch)
+            .semantics { stateDescription = stepState }
+            .padding(vertical = OCSpace.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier
+                    .size(OCSize.chipHeight)
+                    .clip(CircleShape)
+                    .background(dotBg)
+                    .then(
+                        if (dotBorder != null) Modifier.border(2.dp, dotBorder, CircleShape) else Modifier,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (done) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = stringResource(R.string.oc_setup_step_done),
+                        tint = c.onAccent,
+                        modifier = Modifier.size(OCSize.iconInline),
+                    )
+                } else {
+                    Text(
+                        "${index + 1}",
+                        style = OCType.labelSmall,
+                        color = when {
+                            failed -> c.red
+                            active -> c.accent
+                            else -> c.textFaint
+                        },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(OCSpace.md))
+        Column(Modifier.weight(1f)) {
+            Text(
+                setupPhaseTitle(phase),
+                style = OCType.titleSmall,
+                color = if (done || active) c.text else c.textFaint,
+            )
+            Text(setupPhaseDetail(phase), style = OCType.labelSmall, color = c.textFaint)
+        }
+        if (active && !failed) {
+            Text(
+                "${(fraction * 100).toInt()}%",
+                style = OCType.labelMedium,
+                color = c.accent,
+            )
+        }
     }
 }
 

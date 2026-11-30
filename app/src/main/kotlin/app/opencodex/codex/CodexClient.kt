@@ -47,6 +47,18 @@ class CodexClient(private val runtime: RuntimeManager) {
 
     val connected = MutableStateFlow(false)
     val events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 2048)
+
+    /**
+     * Raw notification method names (e.g. `"skills/changed"`), for optional
+     * surfaces that must react to server-initiated invalidations without
+     * adding a [UiEvent] variant (the UI `when` blocks stay exhaustive).
+     */
+    val notifications = MutableSharedFlow<String>(extraBufferCapacity = 256)
+
+    /** True when this connection negotiated `capabilities.experimentalApi`. */
+    var experimentalApiEnabled: Boolean = false
+        private set
+
     var threadId: String? = null
         private set
     var turnId: String? = null
@@ -69,6 +81,7 @@ class CodexClient(private val runtime: RuntimeManager) {
     /** Drops connection state so the client can reconnect after a config change. */
     fun reset() {
         connected.value = false
+        experimentalApiEnabled = false
         threadId = null
         turnId = null
         pending.values.forEach { runCatching { it.cancel() } }
@@ -83,6 +96,9 @@ class CodexClient(private val runtime: RuntimeManager) {
         reset()
         val started = runtime.start()
         if (started.isFailure) return started
+        // `plugin/search` is an experimental method; opt in up front so the
+        // Customize surface never fails with "requires experimentalApi
+        // capability". Older servers ignore the unknown capability object.
         val init = call(
             "initialize",
             buildJsonObject {
@@ -94,6 +110,10 @@ class CodexClient(private val runtime: RuntimeManager) {
                         put("version", "0.1.0")
                     },
                 )
+                put(
+                    "capabilities",
+                    buildJsonObject { put("experimentalApi", true) },
+                )
             },
         )
         if (init.isFailure) {
@@ -101,6 +121,7 @@ class CodexClient(private val runtime: RuntimeManager) {
             return Result.failure(init.exceptionOrNull() ?: IllegalStateException("initialize falhou"))
         }
         notify("initialized", buildJsonObject {})
+        experimentalApiEnabled = true
         connected.value = true
         return Result.success(Unit)
     }
@@ -336,6 +357,135 @@ class CodexClient(private val runtime: RuntimeManager) {
         }
     }
 
+    // ---------- Customize (skills / plugins / hooks) ----------
+
+    /**
+     * `skills/list` — returns the raw response; parsing lives in
+     * `app.opencodex.customize.CustomizeParsers` (JVM-testable, no Android).
+     */
+    suspend fun listSkills(cwds: List<String> = emptyList(), forceReload: Boolean = false):
+        Result<JsonElement> =
+        request(CustomizeProtocol.SKILLS_LIST, CustomizeProtocol.skillsListParams(cwds, forceReload))
+
+    /** `skills/config/write` — enables/disables one skill by path or by name. */
+    suspend fun writeSkillConfig(enabled: Boolean, path: String? = null, name: String? = null):
+        Result<JsonElement> = runCatching {
+        CustomizeProtocol.skillConfigWriteParams(enabled, path, name)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.SKILLS_CONFIG_WRITE, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `skills/extraRoots/set` — registers additional local skill roots. */
+    suspend fun setSkillExtraRoots(roots: List<String>): Result<JsonElement> = runCatching {
+        CustomizeProtocol.skillsExtraRootsParams(roots)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.SKILLS_EXTRA_ROOTS_SET, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `hooks/list`. */
+    suspend fun listHooks(cwds: List<String> = emptyList(), threadId: String? = null):
+        Result<JsonElement> = runCatching {
+        CustomizeProtocol.hooksListParams(cwds, threadId)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.HOOKS_LIST, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `plugin/list` (local marketplaces + implicit remote catalog). */
+    suspend fun listPlugins(
+        cwds: List<String> = emptyList(),
+        marketplaceKinds: List<String>? = null,
+        forceRefetch: Boolean = false,
+    ): Result<JsonElement> = runCatching {
+        CustomizeProtocol.pluginListParams(cwds, marketplaceKinds, forceRefetch)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.PLUGIN_LIST, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `plugin/installed` — only installed (and explicitly suggested) plugins. */
+    suspend fun installedPlugins(cwds: List<String> = emptyList()): Result<JsonElement> =
+        request(CustomizeProtocol.PLUGIN_INSTALLED, CustomizeProtocol.pluginInstalledParams(cwds))
+
+    /** `plugin/search` (experimental). Paginate with the returned `nextCursor`. */
+    suspend fun searchPlugins(
+        term: String,
+        scope: String? = null,
+        cwds: List<String> = emptyList(),
+        cursor: String? = null,
+        limit: Int? = null,
+    ): Result<JsonElement> = runCatching {
+        CustomizeProtocol.pluginSearchParams(term, scope, cwds, cursor, limit)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.PLUGIN_SEARCH, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `plugin/read`. */
+    suspend fun readPlugin(
+        pluginName: String,
+        marketplacePath: String? = null,
+        marketplaceName: String? = null,
+    ): Result<JsonElement> = runCatching {
+        CustomizeProtocol.readParamsFor(pluginName, marketplacePath, marketplaceName)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.PLUGIN_READ, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /**
+     * `plugin/install`. The app-server performs the actual install (MCP servers,
+     * hooks and skills included) and returns `{authPolicy, appsNeedingAuth}`.
+     */
+    suspend fun installPlugin(
+        pluginName: String,
+        marketplacePath: String? = null,
+        marketplaceName: String? = null,
+        installAttemptId: String? = null,
+    ): Result<JsonElement> = runCatching {
+        CustomizeProtocol.installParamsFor(
+            pluginName, marketplacePath, marketplaceName, installAttemptId,
+        )
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.PLUGIN_INSTALL, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `plugin/uninstall` (local `name@marketplace` id or remote plugin id). */
+    suspend fun uninstallPlugin(pluginId: String): Result<JsonElement> = runCatching {
+        CustomizeProtocol.pluginUninstallParams(pluginId)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.PLUGIN_UNINSTALL, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `plugin/skill/read` — contents of a skill shipped by a remote plugin. */
+    suspend fun readRemotePluginSkill(
+        remoteMarketplaceName: String,
+        remotePluginId: String,
+        skillName: String,
+    ): Result<JsonElement> = runCatching {
+        CustomizeProtocol.remoteSkillReadParams(remoteMarketplaceName, remotePluginId, skillName)
+    }.fold(
+        onSuccess = { request(CustomizeProtocol.PLUGIN_SKILL_READ, it) },
+        onFailure = { Result.failure(it) },
+    )
+
+    /** `fs/readFile` → base64 payload; used to preview local `SKILL.md` files. */
+    suspend fun readFileBase64(path: String): Result<String> = runCatching {
+        CustomizeProtocol.readFileParams(path)
+    }.fold(
+        onSuccess = { params ->
+            request(CustomizeProtocol.FS_READ_FILE, params).mapCatching { element ->
+                val obj = element as? JsonObject ?: throw IllegalStateException("fs/readFile: resposta inválida")
+                obj.string("dataBase64") ?: throw IllegalStateException("fs/readFile: dataBase64 ausente")
+            }
+        },
+        onFailure = { Result.failure(it) },
+    )
+
     // ---------- Transport ----------
 
     /** Public JSON-RPC escape hatch for optional features (see features/). */
@@ -458,6 +608,10 @@ class CodexClient(private val runtime: RuntimeManager) {
         contains("requestApproval") || this == "applyPatchApproval" || this == "execCommandApproval"
 
     private suspend fun handleNotification(method: String, params: JsonElement?) {
+        // Raw method channel for optional surfaces (Customize listens for
+        // `skills/changed`). Emission never throws, so it cannot break the
+        // turn pipeline.
+        notifications.tryEmit(method)
         val obj = params as? JsonObject ?: return
         when (method) {
             "thread/started" -> runCatching {

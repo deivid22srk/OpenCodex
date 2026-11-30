@@ -4,6 +4,8 @@ import android.content.Context
 import app.opencodex.R
 import app.opencodex.codex.JsonLineParser
 import app.opencodex.data.ProviderConfig
+import app.opencodex.github.GitHubAuthFiles
+import app.opencodex.github.GitHubRuntimeEnv
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +27,7 @@ import java.io.OutputStream
 class RuntimeManager(
     private val context: Context,
     private val providerKey: () -> String? = { null },
+    private val githubToken: () -> String? = { null },
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
@@ -66,6 +69,21 @@ class RuntimeManager(
                 )
 
             else -> runCatching {
+                // Self-heal: installs created before this fix lack the code-mode
+                // host, so shell commands (apt/git) would fail until a reinstall.
+                // Ensure the companion binary is present next to `codex`.
+                val host = File(installer.codexBinary.parentFile, CODE_MODE_HOST_NAME)
+                if (!host.isFile) {
+                    installer.codeModeHostOnStartup().onFailure { error ->
+                        logs.tryEmit("code-mode host auto-install failed: ${error.message}")
+                    }
+                }
+                // GitHub self-heal: ensure the helper scripts exist for installs
+                // created before GitHub login. They contain no secret.
+                if (!githubToken().isNullOrBlank()) {
+                    runCatching { GitHubAuthFiles.install(installer.rootfs) }
+                        .onFailure { logs.tryEmit("github helper auto-install failed: ${it.message}") }
+                }
                 val builder = ProcessBuilder(buildCommand(proot, installer.rootfs))
                 builder.directory(context.filesDir)
                 builder.environment().apply {
@@ -164,22 +182,6 @@ class RuntimeManager(
         // dos comandos vem do login shell (/etc/profile), mas o env do
         // app-server em si não deve depender disso. DEBIAN_FRONTEND impede
         // debconf/conffile de travar `apt-get` esperando TTY.
-        val env = mutableListOf(
-            "HOME=/root",
-            "LANG=C.UTF-8",
-            "LC_ALL=C.UTF-8",
-            "TERM=dumb",
-            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-            "CODEX_HOME=/root/.codex",
-            "USER=root",
-            "LOGNAME=root",
-            "SHELL=/bin/bash",
-            "TMPDIR=/tmp",
-            "DEBIAN_FRONTEND=noninteractive",
-        )
-        // The custom provider key is passed only through the child's
-        // environment (never written to config.toml or logs).
-        providerKey()?.takeIf { it.isNotBlank() }?.let { env += "${ProviderConfig.ENV_KEY}=$it" }
         return listOf(
             proot.path,
             "--kill-on-exit",
@@ -191,7 +193,41 @@ class RuntimeManager(
             "-b", "/sys",
             "-w", RuntimeConfig.WORKSPACE,
             "/usr/bin/env", "-i",
-        ) + env + listOf("/usr/local/bin/codex", "app-server", "--listen", "stdio://")
+        ) + envEntries() + listOf("/usr/local/bin/codex", "app-server", "--listen", "stdio://")
+    }
+
+    /** Single source of truth for the child environment (`KEY=VALUE` entries). */
+    private fun envEntries(): List<String> = buildList {
+        add("HOME=/root")
+        add("LANG=C.UTF-8")
+        add("LC_ALL=C.UTF-8")
+        add("TERM=dumb")
+        add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+        add("CODEX_HOME=/root/.codex")
+        add("USER=root")
+        add("LOGNAME=root")
+        add("SHELL=/bin/bash")
+        add("TMPDIR=/tmp")
+        add("DEBIAN_FRONTEND=noninteractive")
+        // The custom provider key is passed only through the child's
+        // environment (never written to config.toml or logs).
+        providerKey()?.takeIf { it.isNotBlank() }?.let { add("${ProviderConfig.ENV_KEY}=$it") }
+        // GitHub token likewise: env only. The helper scripts/config written by
+        // GitHubAuth reference $GITHUB_TOKEN, so nothing secret hits the disk.
+        addAll(GitHubRuntimeEnv.env(githubToken()))
+    }
+
+    /**
+     * Returns the exact child environment (without the proot argv) so tests can
+     * assert the token never leaks into a file/log and that GitHub vars are set.
+     */
+    fun childEnvironment(): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        envEntries().forEach { entry ->
+            val index = entry.indexOf('=')
+            if (index > 0) out[entry.substring(0, index)] = entry.substring(index + 1)
+        }
+        return out
     }
 
     companion object {

@@ -1,0 +1,12 @@
+{
+  "name": "smoke-launch-and-observe",
+  "description": "Launch a package, confirm the window is up, capture a screenshot, dump the UI and classify any failure.",
+  "steps": [
+    { "tool": "vm_launch", "args": { "pkg": "com.example.game" }, "waitAfterMs": 1500 },
+    { "tool": "vm_activities", "args": { "pkg": "com.example.game" } },
+    { "tool": "vm_screenshot", "args": { "maxWidth": 720 } },
+    { "tool": "vm_ui_dump", "args": { "maxDepth": 12, "maxNodes": 400 } },
+    { "tool": "vm_diagnose", "args": { "pkg": "com.example.game", "includeScreenshotCheck": true }, "continueOnError": true },
+    { "tool": "vm_logcat", "args": { "pkg": "com.example.game", "minLevel": "warn" }, "continueOnError": true }
+  ]
+}

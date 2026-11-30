@@ -53,6 +53,39 @@ class Prefs(context: Context) {
         get() = p.getBoolean(KEY_PROVIDER_OAI_AUTH, false)
         set(value) = p.edit().putBoolean(KEY_PROVIDER_OAI_AUTH, value).apply()
 
+    // ------------------------------------------------------------- GitHub
+
+    /** GitHub login shown in the UI (account name only — never the token). */
+    var githubLogin: String
+        get() = p.getString(KEY_GH_LOGIN, "") ?: ""
+        set(value) = p.edit().putString(KEY_GH_LOGIN, value).apply()
+
+    /** Comma-separated OAuth scopes granted to the current token. */
+    var githubScopes: String
+        get() = p.getString(KEY_GH_SCOPES, "") ?: ""
+        set(value) = p.edit().putString(KEY_GH_SCOPES, value).apply()
+
+    /**
+     * Public OAuth App client id for the device flow (NOT a secret). Blank
+     * means the device flow is unavailable and the user must use a PAT.
+     */
+    var githubClientId: String
+        get() = p.getString(KEY_GH_CLIENT_ID, "") ?: ""
+        set(value) = p.edit().putString(KEY_GH_CLIENT_ID, value.trim()).apply()
+
+    /**
+     * Optional token endpoint (proxy) that injects `client_secret` server-side.
+     * Blank = official `https://github.com/login/oauth/access_token`.
+     */
+    var githubTokenEndpoint: String
+        get() = p.getString(KEY_GH_TOKEN_ENDPOINT, "") ?: ""
+        set(value) = p.edit().putString(KEY_GH_TOKEN_ENDPOINT, value.trim()).apply()
+
+    fun clearGitHub() = p.edit()
+        .remove(KEY_GH_LOGIN)
+        .remove(KEY_GH_SCOPES)
+        .apply()
+
     fun clearProvider() = p.edit()
         .remove(KEY_PROVIDER_ID)
         .remove(KEY_PROVIDER_NAME)
@@ -74,5 +107,9 @@ class Prefs(context: Context) {
         private const val KEY_PROVIDER_URL = "provider_url"
         private const val KEY_PROVIDER_MODEL = "provider_model"
         private const val KEY_PROVIDER_OAI_AUTH = "provider_openai_auth"
+        private const val KEY_GH_LOGIN = "github_login"
+        private const val KEY_GH_SCOPES = "github_scopes"
+        private const val KEY_GH_CLIENT_ID = "github_client_id"
+        private const val KEY_GH_TOKEN_ENDPOINT = "github_token_endpoint"
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileProvider for the virtual environment. Used to hand staged artifacts
+  (screenshots, snapshot manifests, copied APKs) to other apps / the system
+  installer via content:// URIs without exposing filesDir directly.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="sandbox" path="sandbox/" />
+    <cache-path name="sandbox_cache" path="sandbox-cache/" />
+</paths>

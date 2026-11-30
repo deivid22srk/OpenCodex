@@ -2,6 +2,7 @@ package app.opencodex.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -33,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
@@ -52,6 +55,7 @@ import app.opencodex.ui.components.OcTopBar
 import app.opencodex.ui.components.PrimaryButton
 import app.opencodex.ui.components.StatusPill
 import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
@@ -230,12 +234,16 @@ fun ProviderScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(OCRadius.md))
+                    .background(c.surfaceElevated)
+                    .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
                     .heightIn(min = OCSize.touch)
                     .toggleable(
                         value = openAiAuth,
                         role = Role.Switch,
                         onValueChange = { openAiAuth = it },
-                    ),
+                    )
+                    .padding(horizontal = OCSpace.md, vertical = OCSpace.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Switch(checked = openAiAuth, onCheckedChange = null)
@@ -243,7 +251,8 @@ fun ProviderScreen(
                 Text(
                     stringResource(R.string.oc_provider_openai_auth),
                     style = OCType.bodySmall,
-                    color = c.textMuted,
+                    color = c.text,
+                    modifier = Modifier.weight(1f),
                 )
             }
             if (httpWarning) {
@@ -263,7 +272,7 @@ fun ProviderScreen(
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
             color = c.green,
-            contentColor = if (c.isDark) c.bg else c.surface,
+            contentColor = c.onAccent,
             enabled = !busy && valid,
             onClick = attemptSave,
         )

@@ -2,6 +2,8 @@ package app.opencodex.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,30 +15,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.opencodex.R
-import app.opencodex.ui.components.BrandHeader
-import app.opencodex.ui.components.DesertBackdrop
-import app.opencodex.ui.components.Mascot
+import app.opencodex.ui.components.AmbientBackdrop
+import app.opencodex.ui.components.BrandMark
 import app.opencodex.ui.components.PrimaryButton
-import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSpace
@@ -46,13 +52,11 @@ import app.opencodex.ui.theme.OCWindow
 import app.opencodex.ui.theme.OpenCodexTheme
 
 /**
- * Hero de boas-vindas: manchete de duas linhas + subtítulo, CTA primário
- * full-width (≥ 52 dp) e rodapé com microcopy da permissão de notificação.
- * Layout wide (≥ 840 dp) mantém duas colunas com o preview do phone.
+ * Hero de boas-vindas: marca em destaque, manchete de duas linhas (segunda com
+ * gradiente), três provas de valor e CTA full-width. Wide (≥ 840 dp) vira duas
+ * colunas: mensagem + prévia de conversa viva.
  *
- * FontScale seguro: o [PhonePreview] tem `heightIn(min/max)` (nunca altura
- * fixa) e o conteúdo dele rola internamente quando o texto cresce; as colunas
- * também rolam para o CTA nunca ficar fora da tela.
+ * FontScale seguro: tudo rola; alturas usam `heightIn` (nunca fixas).
  */
 @Composable
 fun WelcomeScreen(onGetStarted: () -> Unit) {
@@ -64,34 +68,33 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
+        AmbientBackdrop(Modifier.fillMaxSize())
         val wide = maxWidth >= OCWindow.expandedMin
-        val short = maxHeight < 520.dp
-        // Teto do mock do phone: fração da janela — o card nunca estoura o
-        // layout e, se o fontScale o expandir além do teto, ele rola por dentro.
-        val phoneMax: Dp = if (wide) maxHeight * 0.72f else maxHeight * 0.52f
+        val short = maxHeight < 560.dp
+        val phoneMax: Dp = if (wide) maxHeight * 0.74f else maxHeight * 0.50f
+
         if (wide) {
-            Row(Modifier.fillMaxSize().padding(horizontal = OCSpace.xxxl, vertical = OCSpace.xl)) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = OCSpace.xxl, vertical = OCSpace.xl),
+                horizontalArrangement = Arrangement.spacedBy(OCSpace.xxxl),
+            ) {
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Spacer(Modifier.height(OCSpace.section))
-                    ThemeIcon(size = 56.dp)
-                    Spacer(Modifier.height(OCSpace.xl))
-                    BrandHeader(
-                        first = stringResource(R.string.oc_welcome_headline_1),
-                        accent = stringResource(R.string.oc_welcome_headline_2),
-                        accentColor = c.purple,
-                        subtitle = stringResource(R.string.oc_welcome_subtitle),
-                    )
-                    Spacer(Modifier.height(OCSpace.xxxl))
+                    BrandMark(size = 64.dp)
+                    Spacer(Modifier.height(OCSpace.xxl))
+                    HeroCopy(align = TextAlign.Start)
+                    Spacer(Modifier.height(OCSpace.xxl))
+                    ValueProps(align = Alignment.Start)
+                    Spacer(Modifier.height(OCSpace.xxl))
                     PrimaryButton(
                         text = stringResource(R.string.oc_welcome_get_started),
-                        // `widthIn` (não `width`): cresce com fontScale sem clipar.
-                        modifier = Modifier.widthIn(min = 260.dp),
-                        color = c.purple,
+                        modifier = Modifier.widthIn(min = 280.dp),
+                        color = c.accent,
                         onClick = onGetStarted,
                     )
                     Spacer(Modifier.height(OCSpace.md))
@@ -100,20 +103,9 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                         style = OCType.labelSmall,
                         color = c.textFaint,
                     )
-                    Spacer(Modifier.height(OCSpace.section))
                 }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    DesertBackdrop(Modifier.align(Alignment.BottomCenter))
-                    Mascot(
-                        color = c.pink,
-                        // Reduce-motion é tratado dentro do [Mascot] (sem flutuar).
-                        modifier = Modifier.align(Alignment.TopCenter).offset(y = -OCSpace.sm),
-                        size = 92.dp,
-                    )
-                    PhonePreview(
-                        modifier = Modifier.align(Alignment.Center).offset(y = OCSpace.xxxl),
-                        maxPhoneHeight = phoneMax,
-                    )
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    PhonePreview(maxPhoneHeight = phoneMax)
                 }
             }
         } else {
@@ -124,35 +116,19 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                     .padding(horizontal = OCSpace.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(Modifier.height(if (short) OCSpace.xl else OCSpace.hero))
-                ThemeIcon(size = if (short) 44.dp else 56.dp)
+                Spacer(Modifier.height(if (short) OCSpace.xxl else OCSpace.hero))
+                BrandMark(size = if (short) 48.dp else 60.dp)
                 Spacer(Modifier.height(OCSpace.lg))
-                BrandHeader(
-                    first = stringResource(R.string.oc_welcome_headline_1),
-                    accent = stringResource(R.string.oc_welcome_headline_2),
-                    accentColor = c.purple,
-                    subtitle = stringResource(R.string.oc_welcome_subtitle),
-                )
-                Spacer(Modifier.height(if (short) OCSpace.md else OCSpace.xl))
-
-                Box(Modifier.fillMaxWidth()) {
-                    DesertBackdrop(Modifier.align(Alignment.BottomCenter))
-                    Mascot(
-                        color = c.pink,
-                        modifier = Modifier.align(Alignment.TopCenter).offset(y = -OCSpace.sm),
-                        size = if (short) 70.dp else 92.dp,
-                    )
-                    PhonePreview(
-                        modifier = Modifier.align(Alignment.Center).offset(y = OCSpace.xxxl),
-                        maxPhoneHeight = phoneMax,
-                    )
-                }
-
-                Spacer(Modifier.height(if (short) OCSpace.md else OCSpace.xl))
+                HeroCopy(align = TextAlign.Center)
+                Spacer(Modifier.height(if (short) OCSpace.lg else OCSpace.xl))
+                ValueProps(align = Alignment.CenterHorizontally)
+                Spacer(Modifier.height(if (short) OCSpace.lg else OCSpace.xxl))
+                PhonePreview(maxPhoneHeight = phoneMax)
+                Spacer(Modifier.height(if (short) OCSpace.lg else OCSpace.xxl))
                 PrimaryButton(
                     text = stringResource(R.string.oc_welcome_get_started),
                     modifier = Modifier.fillMaxWidth(),
-                    color = c.purple,
+                    color = c.accent,
                     onClick = onGetStarted,
                 )
                 Spacer(Modifier.height(OCSpace.md))
@@ -168,77 +144,160 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
     }
 }
 
+@Composable
+private fun HeroCopy(align: TextAlign) {
+    val c = OCColors.current
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        Text(
+            stringResource(R.string.oc_welcome_headline_1),
+            style = OCType.displayMedium,
+            color = c.text,
+            textAlign = align,
+        )
+        Text(
+            stringResource(R.string.oc_welcome_headline_2),
+            style = OCType.displayMedium.copy(
+                brush = Brush.linearGradient(listOf(c.accent, c.accentAlt)),
+            ),
+            textAlign = align,
+        )
+        Spacer(Modifier.height(OCSpace.md))
+        Text(
+            stringResource(R.string.oc_welcome_subtitle),
+            style = OCType.bodyLarge,
+            color = c.textMuted,
+            textAlign = align,
+        )
+    }
+}
+
+/** Três provas de valor em linha (wrap), com check em círculo de acento. */
+@Composable
+private fun ValueProps(align: Alignment.Horizontal) {
+    val c = OCColors.current
+    val items = listOf(
+        stringResource(R.string.oc_welcome_value_local),
+        stringResource(R.string.oc_welcome_value_real),
+        stringResource(R.string.oc_welcome_value_secure),
+    )
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = align,
+        verticalArrangement = Arrangement.spacedBy(OCSpace.sm),
+    ) {
+        items.forEach { label ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(20.dp).clip(CircleShape).background(c.accentTint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = null,
+                        tint = c.accent,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                Spacer(Modifier.width(OCSpace.sm))
+                Text(label, style = OCType.bodyMedium, color = c.textMuted)
+            }
+        }
+    }
+}
+
 /** Mock de conversa dentro do phone do hero (decorativo). */
 @Composable
-private fun PhonePreview(
-    modifier: Modifier = Modifier,
-    maxPhoneHeight: Dp = 420.dp,
-) {
+private fun PhonePreview(maxPhoneHeight: Dp = 420.dp) {
     val c = OCColors.current
-    // Texto sobre o bubble do usuário: fundo `indigo` (claro/escuro) usa o
-    // par do tema — sem `Color.White` solto.
-    val onIndigo = if (c.isDark) c.bg else c.surface
-    // `max` nunca menor que o `min` (janelas muito baixas).
-    val cappedMax = maxOf(maxPhoneHeight, 340.dp)
+    val onAccent = c.onAccent
+    val cappedMax = maxOf(maxPhoneHeight, 330.dp)
     Column(
-        modifier
-            .width(232.dp)
+        Modifier
+            .width(264.dp)
             .heightIn(min = 330.dp, max = cappedMax)
             .clip(RoundedCornerShape(OCRadius.xl))
-            .background(c.bgSoft)
-            // Conteúdo cresce com fontScale sem clipar: rola dentro do frame.
+            .background(c.surface)
+            .border(1.dp, c.borderSubtle, RoundedCornerShape(OCRadius.xl))
             .verticalScroll(rememberScrollState())
             .padding(OCSpace.lg),
     ) {
-        Text(stringResource(R.string.oc_welcome_preview_time), style = OCType.labelSmall, color = c.textMuted)
-        Spacer(Modifier.height(OCSpace.md))
-        Box(
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .background(c.surfaceHigh, RoundedCornerShape(OCRadius.lg))
-                .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
-        ) {
-            Text(stringResource(R.string.oc_welcome_preview_room), style = OCType.labelSmall, color = c.text)
+        // Barra do "app" dentro do mock.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(size = 20.dp)
+            Spacer(Modifier.width(OCSpace.sm))
+            Text(stringResource(R.string.oc_welcome_preview_room), style = OCType.labelMedium, color = c.text)
+            Spacer(Modifier.weight(1f))
+            Text(stringResource(R.string.oc_welcome_preview_time), style = OCType.caption, color = c.textFaint)
         }
-        Spacer(Modifier.height(OCSpace.xxl))
+        Spacer(Modifier.height(OCSpace.lg))
+        // Usuário (direita).
         Text(
             stringResource(R.string.oc_welcome_preview_user),
             modifier = Modifier
                 .align(Alignment.End)
-                .background(c.indigo, RoundedCornerShape(OCRadius.lg))
+                .fillMaxWidth(0.86f)
+                .clip(OCRadius.userBubble())
+                .background(c.authorUser)
+                .border(1.dp, c.userBubbleBorder, OCRadius.userBubble())
                 .padding(OCSpace.md),
-            style = OCType.labelSmall.copy(color = onIndigo),
+            style = OCType.labelSmall.copy(color = c.onAuthorUser),
         )
         Spacer(Modifier.height(OCSpace.md))
-        Text(
-            stringResource(R.string.oc_welcome_preview_agent),
-            modifier = Modifier
-                .background(c.surfaceHigh, RoundedCornerShape(OCRadius.lg))
-                .padding(OCSpace.md),
-            style = OCType.labelSmall.copy(color = c.text),
-        )
+        // Agente (esquerda, prosa).
+        Row(verticalAlignment = Alignment.Top) {
+            BrandMark(size = 16.dp)
+            Spacer(Modifier.width(OCSpace.sm))
+            Text(
+                stringResource(R.string.oc_welcome_preview_agent),
+                style = OCType.labelSmall.copy(color = c.text),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(OCSpace.md))
+        // Célula de comando compacta.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(OCRadius.sm))
+                .background(c.surfaceHigh)
+                .padding(OCSpace.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Terminal, contentDescription = null, tint = c.green, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(OCSpace.xs))
+            Text("npm test", style = OCType.monoSmall, color = c.text)
+            Spacer(Modifier.weight(1f))
+            Text("✓", style = OCType.monoSmall, color = c.green)
+        }
         Spacer(Modifier.height(OCSpace.md))
         Text(
             stringResource(R.string.oc_welcome_preview_reply),
             modifier = Modifier
-                .background(c.green.copy(alpha = 0.2f), RoundedCornerShape(OCRadius.lg))
-                .padding(OCSpace.md),
-            style = OCType.labelSmall.copy(color = c.text),
+                .clip(RoundedCornerShape(OCRadius.sm))
+                .background(c.accentTint)
+                .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
+            style = OCType.labelSmall.copy(color = c.accent),
         )
-        Spacer(Modifier.height(OCSpace.xl))
+        Spacer(Modifier.height(OCSpace.lg))
+        // Composer fake.
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(OCSize.chipHeight)
-                .background(c.surface, RoundedCornerShape(OCRadius.pill)),
+                .clip(RoundedCornerShape(OCRadius.pill))
+                .background(c.surfaceHigh)
+                .border(1.dp, c.borderSubtle, RoundedCornerShape(OCRadius.pill)),
         )
     }
 }
 
 // ---------------------------------------------------------------- Previews
 
-private const val WELCOME_PREVIEW_LIGHT_BG = 0xFFF7F6FA
-private const val WELCOME_PREVIEW_DARK_BG = 0xFF0A0910
+private const val WELCOME_PREVIEW_LIGHT_BG = 0xFFF4F6F9
+private const val WELCOME_PREVIEW_DARK_BG = 0xFF0B0D11
 
 @Preview(
     name = "Welcome · Light (compacto)",

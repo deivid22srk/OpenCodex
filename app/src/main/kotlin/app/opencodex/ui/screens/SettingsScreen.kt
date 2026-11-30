@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -39,16 +41,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import app.opencodex.ui.theme.OpenCodexTheme
 import app.opencodex.R
-import app.opencodex.ui.components.BlobAvatar
+import app.opencodex.ui.components.BrandMark
 import app.opencodex.ui.components.CodeBlock
 import app.opencodex.ui.components.ConfirmDialog
 import app.opencodex.ui.components.OcTopBar
-import app.opencodex.ui.components.PrimaryButton
+import app.opencodex.ui.components.SecondaryButton
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
@@ -73,6 +77,7 @@ fun SettingsScreen(
     logs: List<String>,
     onOpenProviders: () -> Unit,
     onImportCodex: (android.net.Uri) -> Unit,
+    onRepairEnvironment: () -> Unit = {},
     onLogout: () -> Unit,
     onBack: () -> Unit,
     onOpenPanel: () -> Unit = {},
@@ -167,17 +172,27 @@ fun SettingsScreen(
                     )
                 }
                 item(key = "settings-import") {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = if (busy) {
                             stringResource(R.string.oc_settings_installing)
                         } else {
                             stringResource(R.string.oc_settings_import_codex)
                         },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
-                        color = c.surfaceHigh,
-                        contentColor = c.text,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.xxs),
                         enabled = !busy,
                         onClick = { picker.launch("application/gzip") },
+                    )
+                }
+                item(key = "settings-repair") {
+                    SecondaryButton(
+                        text = if (busy) {
+                            stringResource(R.string.oc_settings_installing)
+                        } else {
+                            stringResource(R.string.oc_settings_repair_env)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.xxs),
+                        enabled = !busy,
+                        onClick = onRepairEnvironment,
                     )
                 }
                 item(key = "settings-group-advanced") { GroupTitle(stringResource(R.string.oc_settings_group_advanced)) }
@@ -225,20 +240,28 @@ private fun AccountCard(account: String, logoutEnabled: Boolean, onLogout: () ->
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
-            .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surface)
+            .clip(RoundedCornerShape(OCRadius.lg))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.lg))
             .heightIn(min = OCSize.row)
-            .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BlobAvatar(c.pink, size = OCSize.chipMinHeight)
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(c.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            BrandMark(size = 30.dp)
+        }
         Spacer(Modifier.width(OCSpace.md))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.oc_settings_account), style = OCType.labelSmall, color = c.textFaint)
+            Text(stringResource(R.string.oc_settings_account), style = OCType.overline, color = c.textFaint)
             Text(
                 account.ifBlank { stringResource(R.string.oc_settings_not_authenticated) },
                 style = OCType.titleSmall,
                 color = c.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         TextButton(
@@ -255,23 +278,30 @@ private fun AccountCard(account: String, logoutEnabled: Boolean, onLogout: () ->
     }
 }
 
-/** Exibição de valor: SEM affordance de clique (BUG #4 — chevron falso removido). */
+/** Exibição de valor: SEM affordance de clique (BUG #4). */
 @Composable
 private fun ValueRow(title: String, value: String) {
     val c = OCColors.current
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xxs)
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surface)
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
             .heightIn(min = OCSize.touch)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = OCType.titleSmall, color = c.text)
-            Text(value, style = OCType.labelSmall, color = c.textMuted, maxLines = 2)
+            Text(
+                value,
+                style = OCType.labelSmall,
+                color = c.textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
     Spacer(Modifier.height(OCSpace.xs))
@@ -289,24 +319,36 @@ private fun ActionRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
+            .padding(horizontal = OCSpace.lg, vertical = OCSpace.xxs)
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surface)
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
             .clickable(onClick = onClick)
             .heightIn(min = OCSize.row)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            leadingIcon,
-            contentDescription = null,
-            tint = c.textMuted,
-            modifier = Modifier.size(OCSize.icon),
-        )
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(OCRadius.sm)).background(c.accentTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                leadingIcon,
+                contentDescription = null,
+                tint = c.accent,
+                modifier = Modifier.size(OCSize.iconInline),
+            )
+        }
         Spacer(Modifier.width(OCSpace.md))
         Column(Modifier.weight(1f)) {
             Text(title, style = OCType.titleSmall, color = c.text)
-            Text(value, style = OCType.labelSmall, color = c.textMuted, maxLines = 2)
+            Text(
+                value,
+                style = OCType.labelSmall,
+                color = c.textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Icon(
             Icons.Default.ChevronRight,
@@ -345,9 +387,9 @@ private fun LogsBlock(logs: List<String>) {
 private fun GroupTitle(title: String) {
     Text(
         title,
-        modifier = Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
-        style = OCType.labelSmall,
-        color = OCColors.current.purple,
+        modifier = Modifier.padding(start = OCSpace.xl, end = OCSpace.xl, top = OCSpace.xl, bottom = OCSpace.sm),
+        style = OCType.overline,
+        color = OCColors.current.textFaint,
     )
 }
 

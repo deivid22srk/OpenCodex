@@ -2,6 +2,7 @@ package app.opencodex.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import android.content.res.Configuration
@@ -148,49 +151,47 @@ fun FilesScreen(
 @Composable
 private fun FileRow(name: String, open: Boolean, onToggle: () -> Unit) {
     val c = OCColors.current
-    // Hierarquia visual: indentação por profundidade do caminho.
     val depth = name.count { it == '/' }
+    val fileName = name.substringAfterLast('/')
+    val dir = name.substringBeforeLast('/', missingDelimiterValue = "")
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (open) c.surface else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(
+                start = OCSpace.xl + (OCSpace.md * depth.coerceAtMost(6)),
+                end = OCSpace.xl,
+                top = 1.dp,
+                bottom = 1.dp,
+            )
+            .clip(RoundedCornerShape(OCRadius.sm))
+            .background(if (open) c.accentTint else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClick = onToggle)
             .heightIn(min = OCSize.touch)
-            .padding(
-                start = OCSpace.xl + (OCSpace.lg * depth),
-                end = OCSpace.xl,
-                top = OCSpace.xs,
-                bottom = OCSpace.xs,
-            ),
+            .padding(horizontal = OCSpace.sm, vertical = OCSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Default.Description,
+            if (open) Icons.Default.Description else Icons.Default.InsertDriveFile,
             contentDescription = null,
-            tint = if (open) c.blue else c.textFaint,
+            tint = if (open) c.accent else c.textFaint,
             modifier = Modifier.size(OCSize.iconInline),
         )
         Spacer(Modifier.width(OCSpace.sm))
         Text(
-            name.substringAfterLast('/'),
-            style = OCType.bodySmall,
+            fileName,
+            style = OCType.bodyMedium,
             color = if (open) c.text else c.textMuted,
             modifier = Modifier.weight(1f),
-        )
-        Text(
-            name.substringBeforeLast('/').takeIf { it.isNotEmpty() && it != name } ?: "",
-            style = OCType.labelSmall,
-            color = c.textFaint,
             maxLines = 1,
         )
-        if (open) {
-            Spacer(Modifier.width(OCSpace.sm))
-            // Seleção por ícone + cor (nunca só cor).
-            Icon(
-                Icons.Default.Check,
-                contentDescription = stringResource(R.string.oc_files_selected),
-                tint = c.blue,
-                modifier = Modifier.size(OCSize.iconInline),
+        if (dir.isNotEmpty() && dir != name) {
+            Text(
+                dir,
+                style = OCType.labelSmall,
+                color = c.textFaint,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 160.dp),
             )
         }
     }
@@ -203,9 +204,15 @@ private fun FileContent(name: String, loading: Boolean, content: String?) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = OCSpace.xl + (OCSpace.lg * depth), end = OCSpace.xl, bottom = OCSpace.md)
-            .background(c.surface, RoundedCornerShape(OCRadius.md))
-            .padding(OCSpace.lg),
+            .padding(
+                start = OCSpace.xl + (OCSpace.md * depth.coerceAtMost(6)),
+                end = OCSpace.xl,
+                bottom = OCSpace.md,
+            )
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
+            .padding(OCSpace.md),
     ) {
         when {
             loading -> {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings for the virtual environment (sandbox). Kept in a dedicated file so the
+  main agent never has to touch the big values/strings.xml. Referenced from the
+  accessibility config and the capture service notification.
+-->
+<resources>
+    <string name="virtualenv_accessibility_description">Lets the AI sandbox drive and inspect the app under test: taps, swipes, text input, key events, UI hierarchy dumps and the focused activity. Enable this only while testing an app with the sandbox.</string>
+    <string name="virtualenv_capture_channel_name">Sandbox screen capture</string>
+    <string name="virtualenv_capture_channel_description">Keeps the screen-capture session alive for AI screenshots</string>
+    <string name="virtualenv_capture_title">Sandbox capture active</string>
+</resources>
