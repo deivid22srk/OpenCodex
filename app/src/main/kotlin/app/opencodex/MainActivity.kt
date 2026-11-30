@@ -48,8 +48,6 @@ import app.opencodex.ui.AppViewModelFactory
 import app.opencodex.customize.CustomizeViewModel
 import app.opencodex.customize.CustomizeViewModelFactory
 import app.opencodex.virtualenv.ui.VirtualEnvViewModel
-import app.opencodex.customize.CustomizeViewModel
-import app.opencodex.customize.CustomizeViewModelFactory
 import app.opencodex.virtualenv.ui.VirtualEnvViewModelFactory
 import app.opencodex.ui.Screen
 import app.opencodex.ui.components.ApprovalSheet

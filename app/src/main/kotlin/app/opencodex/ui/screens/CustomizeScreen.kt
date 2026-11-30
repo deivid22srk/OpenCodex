@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.opencodex.R
 import app.opencodex.customize.CustomizeSource
+import app.opencodex.customize.CustomizeToast
 import app.opencodex.customize.CustomizeViewModel
 import app.opencodex.ui.components.OcCard
 import app.opencodex.ui.components.OcChip
@@ -93,11 +95,11 @@ fun CustomizeScreen(
                 toast?.let { message ->
                     item(key = "cz-toast") {
                         val text = when (message) {
-                            is CustomizeViewModel.CustomizeToast.Installed ->
+                            is CustomizeToast.Installed ->
                                 stringResource(R.string.oc_cz_installed, message.plugin.displayName)
-                            is CustomizeViewModel.CustomizeToast.Uninstalled ->
+                            is CustomizeToast.Uninstalled ->
                                 stringResource(R.string.oc_cz_uninstalled, message.plugin.displayName)
-                            is CustomizeViewModel.CustomizeToast.OperationFailed ->
+                            is CustomizeToast.OperationFailed ->
                                 stringResource(
                                     R.string.oc_cz_failed,
                                     stringResource(
@@ -187,7 +189,7 @@ fun CustomizeScreen(
                     items(visiblePlugins, key = { "plugin-${it.id}" }) { plugin ->
                         OcCard(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.xxs)) {
                             Column(Modifier.padding(OCSpace.md)) {
-                                Text(plugin.displayName, style = OCType.titleSmall, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(plugin.displayName.orEmpty(), style = OCType.titleSmall, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 plugin.description.takeIf { it.isNotBlank() }?.let {
                                     Spacer(Modifier.height(OCSpace.xxs))
                                     Text(it, style = OCType.bodySmall, color = c.textMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -213,7 +215,7 @@ fun CustomizeScreen(
                         )
                     }
                 } else {
-                    items(hooks, key = { "hook-${it.id}" }) { hook ->
+                    items(hooks, key = { "hook-${it.key}" }) { hook ->
                         OcCard(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.xxs)) {
                             Row {
                                 Text(hook.key, style = OCType.labelMedium, color = c.text, modifier = Modifier.weight(1f))
