@@ -193,8 +193,8 @@ class RootfsInstaller(private val context: Context) {
 
     /**
      * Public, best-effort entry used by [RuntimeManager] to self-heal installs
-     * created before the code-mode host was downloaded. Returns null when the
-     * host is already present (nothing to do), or a Result for the install.
+     * created before the code-mode host was downloaded. Succeeds immediately
+     * when the host is already present; otherwise installs it.
      */
     suspend fun codeModeHostOnStartup(): Result<Unit> = withContext(Dispatchers.IO) {
         val hostBinary = File(codexBinary.parentFile, CODE_MODE_HOST_NAME)
@@ -203,6 +203,7 @@ class RootfsInstaller(private val context: Context) {
             cache.mkdirs()
             installCodeModeHost()
             hostBinary.setExecutable(true)
+            Unit
         }
     }
 
