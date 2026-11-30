@@ -3,7 +3,9 @@ name: build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    # CI-001 (docs/bugfix/00_BASELINE.md §4): push só disparava em main — as
+    # branches de trabalho precisavam de dispatch manual a cada rodada.
+    branches: [main, 'fix/**', 'feat/**']
     tags: ['v*']
 
 permissions:
