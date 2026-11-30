@@ -25,7 +25,7 @@ class SandboxPathsTest {
             paths.baseApk(pkg),
         )
         assertEquals(
-            "/data/user/0/app.opencodex/files/sandbox/apps/$pkg/apk/splits/config.arm64_v8a.apk",
+            "/data/user/0/app.opencodex/files/sandbox/apps/$pkg/apk/splits/config.arm64-v8a.apk",
             paths.splitApk(pkg, "config.arm64-v8a"),
         )
         assertEquals(
@@ -64,7 +64,7 @@ class SandboxPathsTest {
     @Test
     fun `file name sanitisation strips separators and traversal`() {
         assertEquals("passwd", SandboxPaths.sanitizeFileName("../../etc/passwd"))
-        assertEquals("config_arm64_v8a", SandboxPaths.sanitizeFileName("config/arm64-v8a"))
+        assertEquals("arm64-v8a", SandboxPaths.sanitizeFileName("config/arm64-v8a"))
         assertEquals("split_1", SandboxPaths.sanitizeFileName("split 1"))
         assertEquals("unnamed", SandboxPaths.sanitizeFileName("..."))
         assertEquals("base.apk", SandboxPaths.sanitizeFileName("base.apk"))

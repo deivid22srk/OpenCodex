@@ -87,7 +87,7 @@ class SandboxPaths(private val root: String) {
             val cleaned = base.map { ch ->
                 when {
                     ch.isLetterOrDigit() -> ch
-                    ch in "._" -> ch
+                    ch in "._-" -> ch
                     else -> '_'
                 }
             }.joinToString("")
