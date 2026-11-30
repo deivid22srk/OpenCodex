@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Accessibility service configuration for the OpenCodex virtual environment.
+
+  Scope is deliberately narrow: the service exists to drive and observe the
+  target app the AI is testing (tap/swipe/type/keys, hierarchy dumps and the
+  focused-activity signal). It does not read passwords or the clipboard and has
+  no network capability. Users enable it explicitly in system settings.
+
+  - canRetrieveWindowContent: required for vm_ui_dump / node targeting.
+  - canPerformGestures: required for vm_tap / vm_swipe.
+  - flags: report view ids (targeting) + retrieve interactive windows
+    (dialogs / popups on recent Android).
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/virtualenv_accessibility_description"
+    android:notificationTimeout="100"
+    android:settingsActivity="app.opencodex.MainActivity" />

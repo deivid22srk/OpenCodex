@@ -112,9 +112,19 @@ private fun TextMessage(message: ChatMessage) {
         }
         Box(
             Modifier
-                .fillMaxWidth(OCSize.bubbleMaxFraction)
-                .background(bubble, RoundedCornerShape(OCRadius.lg))
-                .padding(horizontal = OCSpace.lg, vertical = OCSpace.md),
+                .then(
+                    if (message.fromUser) {
+                        Modifier
+                            .fillMaxWidth(OCSize.bubbleMaxFraction)
+                            .background(bubble, RoundedCornerShape(OCRadius.lg))
+                            .padding(horizontal = OCSpace.lg, vertical = OCSpace.md)
+                    } else {
+                        // Prosa do agente: full-width, sem bolha (estilo Codex).
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = OCSpace.xs)
+                    },
+                ),
         ) {
             Column {
                 if (message.fromUser) {
@@ -213,7 +223,7 @@ fun CommandCard(command: CommandInfo) {
             Icon(
                 Icons.Default.Terminal,
                 contentDescription = stringResource(R.string.oc_command_cd),
-                tint = c.purple,
+                tint = c.accent,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(OCSpace.sm))
@@ -404,13 +414,13 @@ fun DiffCard(diff: DiffInfo) {
                         pluralStringResource(R.plurals.oc_diff_hidden_lines, hiddenLines, hiddenLines)
                     },
                     style = OCType.labelMedium,
-                    color = c.purple,
+                    color = c.accent,
                 )
                 Spacer(Modifier.width(OCSpace.xs))
                 Icon(
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = c.purple,
+                    tint = c.accent,
                     modifier = Modifier
                         .size(OCSize.iconInline)
                         .graphicsLayer { rotationZ = chevron },
@@ -430,13 +440,14 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
             prefix = ' '; color = c.textFaint; background = Color.Transparent
         }
         line.startsWith("+") -> {
-            prefix = '+'; color = c.green; background = c.green.copy(alpha = 0.12f)
+            // Cores canônicas de diff do Codex (#213A2B / #DAFBE1).
+            prefix = '+'; color = c.diffAddFg; background = c.diffAddBg
         }
         line.startsWith("-") -> {
-            prefix = '-'; color = c.red; background = c.red.copy(alpha = 0.12f)
+            prefix = '-'; color = c.diffDelFg; background = c.diffDelBg
         }
         line.startsWith("@@") -> {
-            prefix = '@'; color = c.purple; background = c.purple.copy(alpha = 0.12f)
+            prefix = '@'; color = c.accent; background = c.accentSoft
         }
         else -> {
             prefix = ' '; color = c.textMuted; background = Color.Transparent
@@ -514,15 +525,17 @@ fun ApprovalSheet(
     val c = OCColors.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptic = rememberOcHaptic()
-    val onSheet = c.onSurfaceSheet
+    val onSheet = c.text
     // Regra do design system: alpha sobre texto nunca abaixo de 0.7.
     val onSheetMuted = onSheet.copy(alpha = 0.7f)
-    val onAccent = if (c.isDark) c.bg else c.surface
+    val onAccent = c.onAccent
 
+    // Superfície de sheet do TEMA (não "clara sobre escuro"): no dark é #1B1B1B,
+    // no light é branco — consistente com os sheets do Codex Desktop.
     ModalBottomSheet(
         onDismissRequest = { haptic(); onDismiss() },
         sheetState = state,
-        containerColor = c.surfaceSheet,
+        containerColor = c.surface,
         contentColor = onSheet,
         shape = RoundedCornerShape(topStart = OCRadius.xl, topEnd = OCRadius.xl),
     ) {
@@ -561,7 +574,7 @@ fun ApprovalSheet(
                 request.command,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(c.surfaceSheetControl, RoundedCornerShape(OCRadius.md))
+                    .background(c.surfaceHigh, RoundedCornerShape(OCRadius.md))
                     .padding(OCSpace.lg),
                 fontFamily = FontFamily.Monospace,
                 style = OCType.bodyMedium.copy(color = onSheet),
@@ -585,7 +598,7 @@ fun ApprovalSheet(
                 SheetButton(
                     text = stringResource(R.string.oc_approval_allow_once),
                     icon = Icons.Default.Check,
-                    color = c.purple,
+                    color = c.accent,
                     contentColor = onAccent,
                 ) { haptic(); onChoice(ApprovalChoice.ONCE) }
                 SheetButton(

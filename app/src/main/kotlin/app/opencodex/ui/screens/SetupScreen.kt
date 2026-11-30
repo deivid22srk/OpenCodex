@@ -137,7 +137,7 @@ fun SetupScreen(
     ) {
         Spacer(Modifier.height(OCSpace.xxxl))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BlobAvatar(c.purple, size = OCSize.chipMinHeight)
+            BlobAvatar(c.accent, size = OCSize.chipMinHeight)
             Spacer(Modifier.width(OCSpace.md))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -175,7 +175,7 @@ fun SetupScreen(
                 .fillMaxWidth()
                 .height(OCSize.progress)
                 .clip(RoundedCornerShape(OCRadius.sm)),
-            color = c.purple,
+            color = c.accent,
             trackColor = c.surfaceHigh,
         )
         Spacer(Modifier.height(OCSpace.sm))
@@ -215,7 +215,7 @@ fun SetupScreen(
                             when {
                                 failed -> c.red
                                 done -> c.green
-                                active -> c.purple
+                                active -> c.accent
                                 else -> c.surfaceHigh
                             },
                         ),
@@ -225,7 +225,7 @@ fun SetupScreen(
                         Icon(
                             Icons.Default.Check,
                             contentDescription = stringResource(R.string.oc_setup_step_done),
-                            tint = if (c.isDark) c.bg else c.surface,
+                            tint = c.onAccent,
                             modifier = Modifier.size(OCSize.iconInline),
                         )
                     } else {
@@ -233,7 +233,7 @@ fun SetupScreen(
                             "${index + 1}",
                             style = OCType.labelSmall,
                             color = if (active || failed) {
-                                if (c.isDark) c.bg else c.surface
+                                c.onAccent
                             } else c.textFaint,
                         )
                     }
@@ -251,7 +251,7 @@ fun SetupScreen(
                     Text(
                         "${(fraction * 100).toInt()}%",
                         style = OCType.labelSmall,
-                        color = c.purple,
+                        color = c.accent,
                     )
                 }
             }

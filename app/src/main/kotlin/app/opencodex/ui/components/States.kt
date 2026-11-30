@@ -125,7 +125,7 @@ fun ErrorStateCompact(
                 Text(
                     stringResource(R.string.oc_setup_retry),
                     style = OCType.labelLarge,
-                    color = c.purple,
+                    color = c.accent,
                 )
             }
         }
@@ -212,7 +212,7 @@ fun SyncErrorBanner(
                 Text(
                     stringResource(R.string.oc_setup_retry),
                     style = OCType.labelLarge,
-                    color = c.purple,
+                    color = c.accent,
                 )
             }
         }
@@ -258,7 +258,7 @@ fun PendingApprovalBanner(onReview: () -> Unit, modifier: Modifier = Modifier) {
             Text(
                 stringResource(R.string.oc_state_approval_review),
                 style = OCType.labelLarge,
-                color = c.purple,
+                color = c.accent,
             )
         }
     }

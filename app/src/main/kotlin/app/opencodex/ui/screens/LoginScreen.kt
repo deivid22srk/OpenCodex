@@ -152,7 +152,7 @@ fun LoginScreen(
         BrandHeader(
             first = stringResource(R.string.oc_login_headline_1),
             accent = stringResource(R.string.oc_login_headline_2),
-            accentColor = c.purple,
+            accentColor = c.accent,
             subtitle = stringResource(R.string.oc_login_subtitle),
         )
         Spacer(Modifier.height(OCSpace.xxxl))
@@ -175,7 +175,7 @@ fun LoginScreen(
                     stringResource(R.string.oc_login_continue_chatgpt)
                 },
                 modifier = Modifier.fillMaxWidth(),
-                color = c.purple,
+                color = c.accent,
                 enabled = !busy,
                 onClick = {
                     chatgptStarted = true
@@ -198,7 +198,7 @@ fun LoginScreen(
                         .fillMaxWidth()
                         .height(OCSpace.xs)
                         .clip(RoundedCornerShape(OCRadius.sm)),
-                    color = c.purple,
+                    color = c.accent,
                     trackColor = c.surfaceHigh,
                 )
             }
@@ -243,7 +243,7 @@ fun LoginScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     color = c.green,
-                    contentColor = if (c.isDark) c.bg else c.surface,
+                    contentColor = c.onAccent,
                     enabled = key.isNotBlank() && !keyError && !busy,
                     onClick = { onApiKey(key) },
                 )
@@ -335,7 +335,7 @@ private fun DeviceLoginCard(
             Spacer(Modifier.height(OCSpace.sm))
             Text(
                 code,
-                style = OCType.displayMedium.copy(color = c.purple),
+                style = OCType.displayMedium.copy(color = c.accent),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(OCSpace.sm))
@@ -362,7 +362,7 @@ private fun DeviceLoginCard(
         PrimaryButton(
             text = stringResource(R.string.oc_login_open_browser),
             modifier = Modifier.fillMaxWidth(),
-            color = c.purple,
+            color = c.accent,
             leadingIcon = {
                 Icon(
                     Icons.Default.OpenInBrowser,

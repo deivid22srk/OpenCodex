@@ -44,16 +44,16 @@ fun OcChip(
     val c = OCColors.current
     val containerColor = when {
         !enabled -> Color.Transparent
-        selected -> c.purple.copy(alpha = 0.18f)
+        selected -> c.accent.copy(alpha = 0.18f)
         else -> c.surfaceHigh
     }
     val contentColor = when {
         !enabled -> c.textFaint
-        selected -> c.purple
+        selected -> c.accent
         else -> c.text
     }
     val borderColor = when {
-        selected && enabled -> c.purple.copy(alpha = 0.45f)
+        selected && enabled -> c.accent.copy(alpha = 0.45f)
         else -> c.stroke
     }
     val pillShape = RoundedCornerShape(OCRadius.pill)

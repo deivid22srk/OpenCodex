@@ -114,7 +114,7 @@ fun SlashCommandPopup(
                     Icon(
                         Icons.Default.Terminal,
                         contentDescription = null,
-                        tint = if (selected) c.purple else c.textMuted,
+                        tint = if (selected) c.accent else c.textMuted,
                         modifier = Modifier.size(OCSize.iconInline),
                     )
                     Spacer(Modifier.width(OCSpace.md))

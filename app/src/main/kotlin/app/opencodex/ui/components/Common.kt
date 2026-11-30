@@ -157,12 +157,10 @@ fun PrimaryButton(
     onClick: () -> Unit,
 ) {
     val c = OCColors.current
-    val container = if (color == Color.Unspecified) c.purple else color
-    // P3-2 (rodada 2): branco hardcoded substituído pelo token `surface`
-    // (idêntico no tema claro) — nenhum literal de cor fora de ui/theme.
-    val onContainer = if (contentColor == Color.Unspecified) {
-        if (c.isDark) c.bg else c.surface
-    } else contentColor
+    val container = if (color == Color.Unspecified) c.accent else color
+    // Conteúdo sobre o acento usa o token `onAccent` (calibrado por tema:
+    // texto escuro sobre azul claro no dark, branco sobre azul escuro no light).
+    val onContainer = if (contentColor == Color.Unspecified) c.onAccent else contentColor
     val haptic = rememberOcHaptic()
     Button(
         onClick = { haptic(); onClick() },
@@ -262,7 +260,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
             Text(
                 action,
                 style = OCType.labelMedium,
-                color = c.purple,
+                color = c.accent,
                 modifier = Modifier
                     .heightIn(min = OCSize.touch)
                     .clip(RoundedCornerShape(OCRadius.sm))
@@ -328,7 +326,7 @@ fun EmptyState(
     onAction: () -> Unit = {},
 ) {
     val c = OCColors.current
-    val accentColor = if (accent == Color.Unspecified) c.purple else accent
+    val accentColor = if (accent == Color.Unspecified) c.accent else accent
     Column(
         modifier
             .fillMaxWidth()

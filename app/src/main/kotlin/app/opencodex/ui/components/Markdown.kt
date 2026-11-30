@@ -241,7 +241,7 @@ fun MarkdownText(
                         2 -> OCType.titleLarge
                         else -> OCType.titleMedium
                     },
-                    color = if (block.level == 1) c.purple else c.text,
+                    color = if (block.level == 1) c.accent else c.text,
                     modifier = Modifier.padding(top = OCSpace.md, bottom = OCSpace.xs),
                 )
 
@@ -265,7 +265,7 @@ fun MarkdownText(
                             .width(3.dp)
                             .heightIn(min = 16.dp)
                             .clip(OCRadius.small)
-                            .background(c.purple.copy(alpha = 0.7f)),
+                            .background(c.accent.copy(alpha = 0.7f)),
                     )
                     Spacer(Modifier.width(OCSpace.md))
                     MarkdownParagraph(block.text, c, onLink)

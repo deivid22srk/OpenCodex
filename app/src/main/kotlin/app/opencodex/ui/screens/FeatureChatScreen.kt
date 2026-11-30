@@ -363,7 +363,7 @@ internal fun ChatMessageList(
                 EmptyState(
                     title = stringResource(R.string.oc_chat_empty_title),
                     message = stringResource(R.string.oc_chat_empty_message),
-                    accent = c.purple,
+                    accent = c.accent,
                 )
             }
         }

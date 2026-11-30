@@ -6,41 +6,60 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Paleta de referência extraída das imagens de marketing (ver docs/DESIGN.md).
+ * Paleta de referência do **Codex Desktop** (ver `docs/design/CODEX_DESKTOP_REFERENCE.md`).
  *
- * [OC] continua expondo os valores escuros originais por compatibilidade —
- * `MainActivity` e integrações externas dependem deles. Todo o código de UI
- * deve usar [OCColors.current], que respeita claro/escuro e Material You.
+ * Valores extraídos do sistema de tokens real do produto (`--token-*`, `--gray-*`,
+ * `--blue-*` da folha de estilo do chatgpt.com/codex), das cores de diff dos temas
+ * oficiais `.tmTheme` do repo openai/codex (#213A2B / #4A221D) e confirmados por
+ * amostragem de pixels das screenshots oficiais do app (fundo #212121, elevado
+ * #414141, seleção #2D2E37).
+ *
+ * [OC] mantém aliases estáveis por compatibilidade; todo o código de UI deve usar
+ * [OCColors.current], que respeita claro/escuro.
  */
 object OC {
-    val Bg = Color(0xFF0A0910)
-    val BgSoft = Color(0xFF100F16)
-    val Surface = Color(0xFF18171E)
-    val SurfaceHigh = Color(0xFF24232C)
-    val SurfaceSheet = Color(0xFFF6F6F8)
-    val Stroke = Color(0xFF302F39)
+    // Superfícies (tema escuro do app desktop).
+    val Bg = Color(0xFF000000)       // main-surface-primary
+    val BgSoft = Color(0xFF0D0D0D)   // gray-950
+    val Surface = Color(0xFF212121)  // gray-800 / composer surface
+    val SurfaceHigh = Color(0xFF303030) // bg-secondary
+    val SurfaceSheet = Color(0xFF1B1B1B) // elevated-primary
+    val Stroke = Color(0x1AFFFFFF)   // --border-default (#ffffff1a)
+    val StrokeStrong = Color(0x40FFFFFF) // --border-xheavy
 
-    val Text = Color(0xFFF4F4F5)
-    val TextMuted = Color(0xFFA1A1AA)
-    // P1-2 (rodada 1, problema 2): AA em texto pequeno exige 4.5:1 — o valor
-    // antigo #6B6A75 dava 3.72:1 sobre bg / 2.92:1 sobre surfaceHigh em textos
-    // de 11–12sp (labelSmall/labelMedium). #9A98A6 medido (WCAG, gamma sRGB):
-    // 7.00:1 sobre bg · 6.73:1 sobre bgSoft · 6.28:1 sobre surface · 5.49:1
-    // sobre surfaceHigh — AA em TODAS as superfícies escuras, mantendo a
-    // hierarquia (ainda mais apagado que textMuted #A1A1AA = 6.06:1 no pior caso).
-    val TextFaint = Color(0xFF9A98A6)
+    val Text = Color(0xFFFFFFFF)
+    val TextMuted = Color(0xFFCDCDCD) // gray-300
+    // A11y: o token "tertiary" do produto é #8f8f8f, que sobre #212121 fica ~4.4:1
+    // (abaixo de AA para texto pequeno). Usamos #9B9B9B (~5.5:1) mantendo o mesmo
+    // degrau de hierarquia — desvio documentado por acessibilidade.
+    val TextFaint = Color(0xFF9B9B9B)
 
-    val Pink = Color(0xFFF472B6)
-    val Purple = Color(0xFFA78BFA)
-    val Indigo = Color(0xFF818CF8)
-    val Blue = Color(0xFF60A5FA)
-    val Amber = Color(0xFFFBBF24)
-    val Orange = Color(0xFFFB923C)
-    val Green = Color(0xFF34D399)
-    val Teal = Color(0xFF2DD4BF)
-    val Red = Color(0xFFFB7185)
+    // Acento interativo = azul Codex (blue-200 #63a8f8). Texto sobre ele é escuro.
+    val Accent = Color(0xFF63A8F8)
+    val OnAccent = Color(0xFF0D0D0D)
 
-    // Chão low-poly das imagens de referência.
+    // Rampa semântica (hex oficiais).
+    val Pink = Color(0xFFF077AF)   // pink-400
+    val Purple = Accent            // interativo = azul Codex
+    val Indigo = Color(0xFF3A83F7) // blue-400
+    val Blue = Color(0xFF3A83F7)
+    val Amber = Color(0xFFF6C543)  // yellow-400 (warning)
+    val Orange = Color(0xFFEE7C37) // orange-400
+    val Green = Color(0xFF48A04C)  // green-500 (success)
+    val Teal = Color(0xFF5FD7FF)   // support.type (temas oficiais)
+    val Red = Color(0xFFFA423E)    // red-400 (error)
+
+    // Diff (canônico: markup.inserted/deleted dos .tmTheme oficiais).
+    val DiffAddBg = Color(0xFF213A2B)
+    val DiffAddFg = Color(0xFF6BC67F) // verde legível sobre o fundo (AA)
+    val DiffDelBg = Color(0xFF4A221D)
+    val DiffDelFg = Color(0xFFFFA4A2) // vermelho legível sobre o fundo (AA)
+
+    // Bolha do usuário no app desktop: cinza neutro com texto claro.
+    val UserBubble = Color(0xFF2E2E2E)
+    val OnUserBubble = Color(0xFFEDEDED)
+
+    // Mantidos por compatibilidade (sem uso direto na UI do Codex).
     val Sand0 = Color(0xFF7C4A3A)
     val Sand1 = Color(0xFFA9684E)
     val Sand2 = Color(0xFFD08B63)
@@ -65,13 +84,16 @@ data class OCColors(
     val text: Color,
     val textMuted: Color,
     val textFaint: Color,
-    // P3-2 (rodada 2): cores de AUTOR do chat como tokens (eram hex
-    // 0xFFA78BFA hardcoded no AppViewModel e na cor de bubble do Cards.kt).
-    // Cada par (autor, onAutor) é calibrado por tema para AA ≥ 4.5:1.
+    // Acento interativo + cor de conteúdo sobre ele (calibrada por tema).
+    val accent: Color,
+    val onAccent: Color,
+    val accentSoft: Color,
+    // Cores de AUTOR do chat (pareadas por tema, AA ≥ 4.5:1).
     val authorUser: Color,
     val onAuthorUser: Color,
     val authorAgent: Color,
     val onAuthorAgent: Color,
+    // Rampa semântica.
     val pink: Color,
     val purple: Color,
     val indigo: Color,
@@ -81,6 +103,12 @@ data class OCColors(
     val green: Color,
     val teal: Color,
     val red: Color,
+    // Diff (+/−) com fundo e texto próprios, como no Codex Desktop.
+    val diffAddBg: Color,
+    val diffAddFg: Color,
+    val diffDelBg: Color,
+    val diffDelFg: Color,
+    // Realce de código.
     val codeKeyword: Color,
     val codeString: Color,
     val codeNumber: Color,
@@ -99,26 +127,28 @@ data class OCColors(
     }
 }
 
+/** Tema escuro (padrão do Codex Desktop). */
 val OCDarkColors = OCColors(
     bg = OC.Bg,
     bgSoft = OC.BgSoft,
     surface = OC.Surface,
     surfaceHigh = OC.SurfaceHigh,
     surfaceSheet = OC.SurfaceSheet,
-    onSurfaceSheet = Color(0xFF111114),
-    surfaceSheetControl = Color(0xFFE9E9EE),
+    onSurfaceSheet = Color(0xFFEDEDED),
+    surfaceSheetControl = OC.SurfaceHigh,
     stroke = OC.Stroke,
-    strokeStrong = Color(0xFF45434F),
+    strokeStrong = OC.StrokeStrong,
     text = OC.Text,
     textMuted = OC.TextMuted,
     textFaint = OC.TextFaint,
-    // P3-2: bubble do usuário = purple da marca; o texto é ESCURO — o branco
-    // sobre #A78BFA dava 2.72:1 (AA fail herdado do hex hardcoded); escuro
-    // #14131A dá 6.78:1. Bubble do agente = surfaceHigh + texto do tema
-    // (14.13:1).
-    authorUser = OC.Purple,
-    onAuthorUser = Color(0xFF14131A),
-    authorAgent = OC.SurfaceHigh,
+    accent = OC.Accent,
+    onAccent = OC.OnAccent,
+    accentSoft = Color(0x2699CEFF), // --interactive-bg-accent-hover (15%)
+    // Bolha do usuário: cinza neutro (#2E2E2E). Prosa do agente sem bolha: fundo
+    // igual ao da tela, texto pleno — como no app desktop.
+    authorUser = OC.UserBubble,
+    onAuthorUser = OC.OnUserBubble,
+    authorAgent = OC.Bg,
     onAuthorAgent = OC.Text,
     pink = OC.Pink,
     purple = OC.Purple,
@@ -129,14 +159,15 @@ val OCDarkColors = OCColors(
     green = OC.Green,
     teal = OC.Teal,
     red = OC.Red,
-    codeKeyword = Color(0xFFC4B5FD),
-    codeString = Color(0xFF86EFAC),
-    codeNumber = Color(0xFFFCD34D),
-    // P1-2 (rodada 1, problema 2): #7C7A87 ficava abaixo de 4.5:1 sobre
-    // surface (4.23:1) e surfaceHigh (3.69:1). #8E8C9A medido: 6.01:1 sobre
-    // bg · 5.78:1 sobre bgSoft (fundo real dos code blocks) · 5.40:1 sobre
-    // surface · 4.71:1 sobre surfaceHigh — AA em todas as superfícies escuras,
-    // ainda o token mais apagado do realce (comentário). Tema claro intocado.
+    diffAddBg = OC.DiffAddBg,
+    diffAddFg = OC.DiffAddFg,
+    diffDelBg = OC.DiffDelBg,
+    diffDelFg = OC.DiffDelFg,
+    // Realce de código dos temas oficiais (Ada/Curie): keyword azul, string verde,
+    // número roxo, comentário cinza — comentário em #808080 dá ~4.6:1 sobre #0d0d0d.
+    codeKeyword = Color(0xFF5FAFFF),
+    codeString = Color(0xFF87FF87),
+    codeNumber = Color(0xFFAF87FF),
     codeComment = Color(0xFF8E8C9A),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,
@@ -146,58 +177,47 @@ val OCDarkColors = OCColors(
     isDark = true,
 )
 
-/**
- * Tema claro: mesma identidade, superfícies claras e acentos escurecidos para
- * manter AA (≥ 4.5:1) em texto sobre fundo claro.
- */
+/** Tema claro: mesmas superfícies neutras e acento escurecido para AA. */
 val OCLightColors = OCColors(
-    bg = Color(0xFFF7F6FA),
-    bgSoft = Color(0xFFEFEEF4),
-    surface = Color(0xFFFFFFFF),
-    surfaceHigh = Color(0xFFEDECF3),
+    bg = Color(0xFFFFFFFF),
+    bgSoft = Color(0xFFF9F9F9),     // gray-50
+    surface = Color(0xFFF9F9F9),
+    surfaceHigh = Color(0xFFECECEC), // gray-100
     surfaceSheet = Color(0xFFFFFFFF),
-    onSurfaceSheet = Color(0xFF18171E),
-    surfaceSheetControl = Color(0xFFE9E9EE),
-    stroke = Color(0xFFD9D7E2),
-    strokeStrong = Color(0xFFB8B5C4),
-    text = Color(0xFF18171E),
-    textMuted = Color(0xFF555263),
-    // P2-2 (rodada 2): o antigo #6F6C7B dava 4.43:1 sobre bgSoft e 4.23:1 sobre
-    // surfaceSheetControl — abaixo de AA 4.5:1 em texto de 11–12sp. #67637A
-    // medido (WCAG, gamma sRGB): 5.36:1 sobre bg · 5.00:1 sobre bgSoft ·
-    // 5.77:1 sobre surface · 4.91:1 sobre surfaceHigh · 4.76:1 sobre
-    // surfaceSheetControl — AA em TODAS as superfícies claras, ainda claramente
-    // abaixo de textMuted #555263 (6.26–7.57:1) para preservar a hierarquia.
-    textFaint = Color(0xFF67637A),
-    // P3-2: bubble do usuário = purple claro calibrado; #6D4BD8 medido sobre
-    // bg #F7F6FA = 5.35:1 e sobre surface #FFFFFF = 5.76:1 (≥ 4.5:1 ✓), e o
-    // texto BRANCO sobre o bubble dá 5.76:1 (AA ✓). Bubble do agente =
-    // surfaceHigh + texto do tema (15.16:1).
-    authorUser = Color(0xFF6D4BD8),
-    onAuthorUser = Color(0xFFFFFFFF),
-    authorAgent = Color(0xFFEDECF3),
-    onAuthorAgent = Color(0xFF18171E),
-    pink = Color(0xFFBE3F83),
-    purple = Color(0xFF6D4BD8),
-    indigo = Color(0xFF4F46C4),
-    blue = Color(0xFF1D63B8),
-    amber = Color(0xFF8A5A00),
-    orange = Color(0xFFA64710),
-    green = Color(0xFF117A55),
+    onSurfaceSheet = Color(0xFF0D0D0D),
+    surfaceSheetControl = Color(0xFFF3F3F3),
+    stroke = Color(0x1A000000),     // --border-default
+    strokeStrong = Color(0x40000000),
+    text = Color(0xFF0D0D0D),
+    textMuted = Color(0xFF5D5D5D),  // gray-500 claro
+    // A11y: #8f8f8f sobre papel fica ~3.5:1; #6B6B6B dá ~5.4:1 preservando a
+    // hierarquia (mais apagado que textMuted).
+    textFaint = Color(0xFF6B6B6B),
+    // Acento: blue-500 (#2C67C5) garante branco ≥ 4.5:1 no botão (o blue-400
+    // puro #3a83f7 não passaria).
+    accent = Color(0xFF2C67C5),
+    onAccent = Color(0xFFFFFFFF),
+    accentSoft = Color(0x2699CEFF),
+    authorUser = Color(0xFFEDEDED),
+    onAuthorUser = Color(0xFF0D0D0D),
+    authorAgent = Color(0xFFFFFFFF),
+    onAuthorAgent = Color(0xFF0D0D0D),
+    pink = Color(0xFFAB4F7A),
+    purple = Color(0xFF2C67C5),
+    indigo = Color(0xFF1F4E94),
+    blue = Color(0xFF1F4E94),
+    amber = Color(0xFF95611F),  // yellow-700 (AA sobre claro)
+    orange = Color(0xFFAC4F23),
+    green = Color(0xFF3A843F),  // green-600 (AA)
     teal = Color(0xFF0E756C),
-    red = Color(0xFFC02C48),
-    codeKeyword = Color(0xFF6D4BD8),
-    codeString = Color(0xFF116B43),
-    codeNumber = Color(0xFF8A5A00),
-    // P1-1 (rodada 2, problema 1): o antigo #6F6C7B dava 4.43:1 sobre bgSoft
-    // (#EFEEF4 — fundo REAL dos code blocks, `Markdown.kt` CodeBlock) e 4.36:1
-    // sobre surfaceHigh — AA fail marginal em mono 12sp. #656070 medido (WCAG
-    // 2.x, gamma sRGB): 5.64:1 sobre bg · 5.26:1 sobre bgSoft · 6.07:1 sobre
-    // surface · 5.17:1 sobre surfaceHigh · 5.02:1 sobre surfaceSheetControl —
-    // AA ≥ 4.5:1 em TODAS as superfícies claras. Mesmo matiz cinza-arroxeado
-    // do token escuro (#8E8C9A); continua o item mais apagado do realce:
-    // keyword/string/number são acentos saturados, o comentário segue o mais
-    // recessivo perceptualmente.
+    red = Color(0xFFBA2623),    // red-600 (AA)
+    diffAddBg = Color(0xFFDAFBE1),
+    diffAddFg = Color(0xFF1F6B34),
+    diffDelBg = Color(0xFFFFEBE9),
+    diffDelFg = Color(0xFFB3261E),
+    codeKeyword = Color(0xFF1F4E94),
+    codeString = Color(0xFF2C6732),
+    codeNumber = Color(0xFF95611F),
     codeComment = Color(0xFF656070),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,

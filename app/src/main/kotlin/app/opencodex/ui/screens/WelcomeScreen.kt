@@ -83,7 +83,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                     BrandHeader(
                         first = stringResource(R.string.oc_welcome_headline_1),
                         accent = stringResource(R.string.oc_welcome_headline_2),
-                        accentColor = c.purple,
+                        accentColor = c.accent,
                         subtitle = stringResource(R.string.oc_welcome_subtitle),
                     )
                     Spacer(Modifier.height(OCSpace.xxxl))
@@ -91,7 +91,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                         text = stringResource(R.string.oc_welcome_get_started),
                         // `widthIn` (não `width`): cresce com fontScale sem clipar.
                         modifier = Modifier.widthIn(min = 260.dp),
-                        color = c.purple,
+                        color = c.accent,
                         onClick = onGetStarted,
                     )
                     Spacer(Modifier.height(OCSpace.md))
@@ -130,7 +130,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                 BrandHeader(
                     first = stringResource(R.string.oc_welcome_headline_1),
                     accent = stringResource(R.string.oc_welcome_headline_2),
-                    accentColor = c.purple,
+                    accentColor = c.accent,
                     subtitle = stringResource(R.string.oc_welcome_subtitle),
                 )
                 Spacer(Modifier.height(if (short) OCSpace.md else OCSpace.xl))
@@ -152,7 +152,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                 PrimaryButton(
                     text = stringResource(R.string.oc_welcome_get_started),
                     modifier = Modifier.fillMaxWidth(),
-                    color = c.purple,
+                    color = c.accent,
                     onClick = onGetStarted,
                 )
                 Spacer(Modifier.height(OCSpace.md))
@@ -175,9 +175,9 @@ private fun PhonePreview(
     maxPhoneHeight: Dp = 420.dp,
 ) {
     val c = OCColors.current
-    // Texto sobre o bubble do usuário: fundo `indigo` (claro/escuro) usa o
-    // par do tema — sem `Color.White` solto.
-    val onIndigo = if (c.isDark) c.bg else c.surface
+    // Texto sobre o bubble do usuário (fundo `indigo`) usa o par de conteúdo
+    // calibrado do tema — sem `Color.White` solto.
+    val onIndigo = c.onAccent
     // `max` nunca menor que o `min` (janelas muito baixas).
     val cappedMax = maxOf(maxPhoneHeight, 340.dp)
     Column(

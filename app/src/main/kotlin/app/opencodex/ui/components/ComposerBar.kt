@@ -1,6 +1,7 @@
 package app.opencodex.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -74,7 +75,8 @@ fun ComposerBar(
             Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(OCRadius.xl))
-                .background(c.surfaceHigh)
+                .background(c.surface)
+                .then(Modifier.border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.xl)))
                 .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -100,8 +102,8 @@ fun ComposerBar(
                 enabled = enabled,
                 singleLine = false,
                 maxLines = 4,
-                textStyle = OCType.bodyMedium.copy(color = c.text),
-                cursorBrush = SolidColor(c.purple),
+                textStyle = OCType.bodyLarge.copy(color = c.text),
+                cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Default,
@@ -111,8 +113,8 @@ fun ComposerBar(
                         if (value.isEmpty() && placeholder.isNotEmpty()) {
                             Text(
                                 placeholder,
-                                style = OCType.bodyMedium,
-                                color = c.textFaint,
+                                style = OCType.bodyLarge,
+                                color = c.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -135,8 +137,8 @@ fun ComposerBar(
             OcRoundIconButton(
                 icon = Icons.Default.Send,
                 contentDescription = sendContentDescription,
-                container = c.purple,
-                contentTint = if (c.isDark) c.bg else c.surface,
+                container = c.accent,
+                contentTint = c.onAccent,
                 enabled = enabled && value.isNotBlank(),
                 onClick = { onSend(value.trim()) },
             )

@@ -24,7 +24,7 @@ fun ThemeIcon(
     contentDescription: String? = null,
 ) {
     val c = OCColors.current
-    val iconColor = if (color == Color.Unspecified) c.purple else color
+    val iconColor = if (color == Color.Unspecified) c.accent else color
     val a11y = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
     } else {

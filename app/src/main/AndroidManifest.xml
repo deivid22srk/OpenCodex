@@ -7,6 +7,18 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Virtual environment (sandbox) permissions. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- Required on Android 14+ to run the MediaProjection foreground service. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- READ_LOGS is signature-only on public Android; declared for completeness and
+         because it is granted on root/ADB-provisioned installs. Without it logcat
+         only exposes the host process (documented in docs/virtualenv/ARCHITECTURE.md). -->
+    <uses-permission
+        android:name="android.permission.READ_LOGS"
+        android:maxSdkVersion="27" />
+
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -38,6 +50,48 @@
         <service
             android:name=".runtime.RuntimeService"
             android:exported="false" />
+
+        <!-- ================= Virtual environment (sandbox) ================= -->
+
+        <!-- Accessibility service: control + observation (tap/swipe/type/dump). -->
+        <service
+            android:name=".virtualenv.control.SandboxAccessibilityService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/sandbox_accessibility_service" />
+        </service>
+
+        <!-- MediaProjection screenshot foreground service. Started only after the
+             user grants the system capture consent (CaptureConsentActivity). -->
+        <service
+            android:name=".virtualenv.control.CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- Transparent helper that shows the MediaProjection consent dialog. -->
+        <activity
+            android:name=".virtualenv.control.CaptureConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Read-only artifact sharing for staging/screenshots (content:// URIs). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.virtualenv.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/virtualenv_file_paths" />
+        </provider>
     </application>
 
 </manifest>

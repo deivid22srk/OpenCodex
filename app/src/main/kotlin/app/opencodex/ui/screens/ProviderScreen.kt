@@ -263,7 +263,7 @@ fun ProviderScreen(
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl),
             color = c.green,
-            contentColor = if (c.isDark) c.bg else c.surface,
+            contentColor = c.onAccent,
             enabled = !busy && valid,
             onClick = attemptSave,
         )

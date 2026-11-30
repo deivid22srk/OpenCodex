@@ -42,7 +42,7 @@ fun ConfirmDialog(
                 Text(
                     confirmLabel,
                     style = OCType.labelLarge,
-                    color = if (destructive) c.red else c.purple,
+                    color = if (destructive) c.red else c.accent,
                 )
             }
         },

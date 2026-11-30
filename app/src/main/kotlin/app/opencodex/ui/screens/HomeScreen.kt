@@ -269,7 +269,7 @@ fun HomeScreen(
                             } else {
                                 stringResource(R.string.oc_home_search_empty_message)
                             },
-                            accent = c.purple,
+                            accent = c.accent,
                             actionLabel = if (query.isBlank()) stringResource(R.string.oc_home_new_conversation) else null,
                             onAction = onNewThread,
                         )
@@ -307,8 +307,8 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(OCSpace.xl),
-            containerColor = c.purple,
-            contentColor = if (c.isDark) c.bg else c.surface,
+            containerColor = c.accent,
+            contentColor = c.onAccent,
         )
     }
 }
@@ -368,7 +368,7 @@ private fun ThreadRow(
             .then(if (card) Modifier.padding(vertical = OCSpace.xs) else Modifier),
         verticalAlignment = Alignment.Top,
     ) {
-        BlobAvatar(c.purple, size = 40.dp)
+        BlobAvatar(c.accent, size = 40.dp)
         Spacer(Modifier.width(OCSpace.md))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
