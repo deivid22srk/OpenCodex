@@ -27,7 +27,7 @@ class ThreadListParamsTest {
     @Test
     fun `payload mantém ordenação e limite`() {
         val params = threadListParams().jsonObject
-        assertEquals(50, (params["limit"] as JsonPrimitive).content.toLongOrNull())
+        assertEquals(50L, (params["limit"] as JsonPrimitive).content.toLong())
         assertEquals("updated_at", (params["sortKey"] as JsonPrimitive).content)
         assertEquals("desc", (params["sortDirection"] as JsonPrimitive).content)
     }
