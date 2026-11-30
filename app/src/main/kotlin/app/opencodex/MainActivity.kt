@@ -102,6 +102,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val installError by vm.installError.collectAsStateWithLifecycle()
     val approval by vm.approval.collectAsStateWithLifecycle()
     val thinking by vm.thinking.collectAsStateWithLifecycle()
+    val activity by vm.activity.collectAsStateWithLifecycle()
     val toast by vm.toast.collectAsStateWithLifecycle()
     val logs by vm.logs.collectAsStateWithLifecycle()
     val deviceLogin by vm.deviceLogin.collectAsStateWithLifecycle()
@@ -221,6 +222,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     title = vm.threadTitle(s.threadId),
                     messages = messages,
                     thinking = thinking,
+                    activity = activity,
                     feature = featureVm,
                     onBack = { vm.navigate(Screen.Home) },
                     onSend = { vm.send(it) },

@@ -442,4 +442,19 @@
     <string name="oc_settings_repair_env">Reinstalar ambiente (execução de comandos)</string>
     <string name="oc_settings_repair_env_ok">Ambiente reparado: execução de comandos disponível</string>
     <string name="oc_chat_hint">Pergunte ao Codex · / comandos · @ arquivos</string>
+
+    <!-- Indicador de atividade / resumo de turno (estilo Codex) -->
+    <string name="oc_activity_thinking">Analisando</string>
+    <string name="oc_activity_running_cmd">Executando comando</string>
+    <string name="oc_activity_command">Comando concluído</string>
+    <string name="oc_activity_editing">Editando arquivo</string>
+    <string name="oc_activity_header">Trabalhando (%1$s)</string>
+    <string name="oc_activity_stop">Interromper</string>
+    <string name="oc_turn_worked_for">Trabalhou por %1$s</string>
+    <string name="oc_duration_min">%d min</string>
+    <string name="oc_command_ran">Executou</string>
+    <string name="oc_command_running">Executando</string>
+    <string name="oc_command_exited">Saiu (%1$s)</string>
+    <string name="oc_command_omit">… %1$d linhas omitidas</string>
+    <string name="oc_command_output_lines">%1$d linhas</string>
 </resources>

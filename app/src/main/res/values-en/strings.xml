@@ -442,4 +442,19 @@
     <string name="oc_settings_repair_env">Repair environment (command execution)</string>
     <string name="oc_settings_repair_env_ok">Environment repaired: command execution available</string>
     <string name="oc_chat_hint">Ask Codex · / commands · @ files</string>
+
+    <!-- Live activity / turn summary (Codex style) -->
+    <string name="oc_activity_thinking">Thinking</string>
+    <string name="oc_activity_running_cmd">Running command</string>
+    <string name="oc_activity_command">Command finished</string>
+    <string name="oc_activity_editing">Editing file</string>
+    <string name="oc_activity_header">Working (%1$s)</string>
+    <string name="oc_activity_stop">Stop</string>
+    <string name="oc_turn_worked_for">Worked for %1$s</string>
+    <string name="oc_duration_min">%d min</string>
+    <string name="oc_command_ran">Ran</string>
+    <string name="oc_command_running">Running</string>
+    <string name="oc_command_exited">Exited (%1$s)</string>
+    <string name="oc_command_omit">… %1$d lines omitted</string>
+    <string name="oc_command_output_lines">%1$d lines</string>
 </resources>

@@ -68,6 +68,7 @@ import app.opencodex.ui.components.OcStatusTone
 import app.opencodex.ui.components.OcTopBar
 import app.opencodex.ui.components.EmptyState
 import app.opencodex.ui.components.SlashCommandPopup
+import app.opencodex.ui.components.LiveActivityIndicator
 import app.opencodex.ui.components.StatusPill
 import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.components.ThinkingDots
@@ -95,6 +96,7 @@ fun FeatureChatScreen(
     title: String,
     messages: List<ChatMessage>,
     thinking: Boolean,
+    activity: app.opencodex.data.TurnActivity? = null,
     feature: FeatureViewModel,
     onBack: () -> Unit,
     onSend: (String) -> Unit,
@@ -274,6 +276,8 @@ fun FeatureChatScreen(
                     messages = messages,
                     thinking = thinking,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    activity = activity,
+                    onStop = onStop,
                 )
 
                 val modelLabel = model ?: stringResource(R.string.oc_chat_model_default)
@@ -356,6 +360,8 @@ internal fun ChatMessageList(
     messages: List<ChatMessage>,
     thinking: Boolean,
     modifier: Modifier = Modifier,
+    activity: app.opencodex.data.TurnActivity? = null,
+    onStop: (() -> Unit)? = null,
 ) {
     val c = OCColors.current
     LazyColumn(modifier) {
@@ -371,18 +377,11 @@ internal fun ChatMessageList(
         items(messages, key = { it.id }) { message -> MessageBubble(message) }
         if (thinking) {
             item(key = "chat-thinking") {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ThinkingDots()
-                    Spacer(Modifier.width(OCSpace.sm))
-                    Text(
-                        stringResource(R.string.oc_chat_thinking),
-                        style = OCType.labelSmall,
-                        color = c.textFaint,
-                    )
-                }
+                val current = activity ?: app.opencodex.data.TurnActivity(
+                    label = stringResource(R.string.oc_chat_thinking),
+                    startedAtMs = System.currentTimeMillis(),
+                )
+                LiveActivityIndicator(activity = current, onStop = onStop)
             }
         }
     }

@@ -21,6 +21,7 @@ import app.opencodex.data.CommandInfo
 import app.opencodex.data.CommandStatus
 import app.opencodex.data.DiffInfo
 import app.opencodex.data.MessageKind
+import app.opencodex.data.TurnActivity
 import app.opencodex.data.ProviderConfig
 import app.opencodex.data.SecureStore
 import app.opencodex.runtime.InstallProgress
@@ -105,6 +106,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _thinking = MutableStateFlow(false)
     val thinking: StateFlow<Boolean> = _thinking.asStateFlow()
+
+    /**
+     * O que o agente está fazendo agora (rótulo + início). Alimenta o indicador
+     * "Working (12s)" do chat — igual ao Codex Desktop. Null = ocioso.
+     */
+    private val _activity = MutableStateFlow<TurnActivity?>(null)
+    val activity: StateFlow<TurnActivity?> = _activity.asStateFlow()
+
+    /** Início do turno corrente, para o resumo "Trabalhou por …". */
+    private var turnStartedAtMs: Long = 0L
+    private var turnSawWork: Boolean = false
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -537,6 +549,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         // esperar o próximo thread/list (que sobrescreve com o valor oficial).
         seedThreadPreview(thread, text)
         _thinking.value = true
+        turnStartedAtMs = System.currentTimeMillis()
+        turnSawWork = false
+        _activity.value = TurnActivity(
+            label = appContext.getString(R.string.oc_activity_thinking),
+            startedAtMs = turnStartedAtMs,
+        )
         viewModelScope.launch {
             if (!ensureConnected()) {
                 _thinking.value = false
@@ -698,6 +716,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         // fantasma nem deixa otimista órfã.
         val thread = eventThreadId ?: activeThread ?: "local"
         val base = item.toMessage(thread) ?: return
+        updateActivityFor(base)
         val rendered = if (base.kind == MessageKind.COMMAND) {
             val output = commandOutputs.remove(item.id)?.toString()
             if (output.isNullOrEmpty()) base else {
@@ -777,11 +796,74 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     turnTimeout?.cancel()
                     turnTimeout = null
                     _thinking.value = false
+                    _activity.value = null
+                    finishTurnSummary()
                     // pendingOptimistic NÃO é limpo aqui: restorePendingDrafts()
                     // (Error/RuntimeExited) precisa das pendências DEPOIS que o
                     // transporte fechou; cada entrada é consumida pelo eco
                     // (upsertItem) ou pela própria restauração.
                 }
+            }
+        }
+    }
+
+    /**
+     * Indicador "Working": traduz o item que acabou de chegar/atualizar em um
+     * rótulo curto (igual ao cabeçalho vivo do Codex Desktop). Só vale para o
+     * turno em andamento da thread ativa.
+     */
+    private fun updateActivityFor(message: ChatMessage) {
+        if (!_thinking.value) return
+        val label = when {
+            message.kind == MessageKind.COMMAND -> {
+                val running = message.command?.status == CommandStatus.RUNNING
+                if (running) {
+                    appContext.getString(R.string.oc_activity_running_cmd)
+                } else {
+                    appContext.getString(R.string.oc_activity_command)
+                }
+            }
+            message.kind == MessageKind.DIFF -> appContext.getString(R.string.oc_activity_editing)
+            else -> return
+        }
+        turnSawWork = true
+        val started = turnStartedAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
+        _activity.value = TurnActivity(
+            label = label,
+            detail = message.command?.command ?: message.diff?.path,
+            startedAtMs = started,
+        )
+    }
+
+    /**
+     * Fecha o turno anexando "Trabalhou por …" à última mensagem textual do
+     * agente (resumo do Codex Desktop). Usa o formato localizado de duração.
+     */
+    private fun finishTurnSummary() {
+        if (!turnSawWork || turnStartedAtMs <= 0) return
+        val elapsed = (System.currentTimeMillis() - turnStartedAtMs).coerceAtLeast(0)
+        turnStartedAtMs = 0L
+        turnSawWork = false
+        if (elapsed < 1_000) return
+        val summary = appContext.getString(R.string.oc_turn_worked_for, formatElapsed(elapsed))
+        val target = _messages.value.lastOrNull { !it.fromUser && it.kind == MessageKind.TEXT }
+            ?: _messages.value.lastOrNull { !it.fromUser }
+            ?: return
+        updateMessage(target.id) { it.copy(turnSummary = summary) }
+    }
+
+    private fun formatElapsed(ms: Long): String = when {
+        ms < 60_000 -> appContext.getString(
+            R.string.oc_duration_s,
+            String.format(java.util.Locale.getDefault(), "%.1f", ms / 1_000f),
+        )
+        else -> {
+            val min = ms / 60_000
+            val sec = (ms % 60_000) / 1_000
+            if (sec == 0L) {
+                appContext.getString(R.string.oc_duration_min, min)
+            } else {
+                appContext.getString(R.string.oc_duration_min_s, min, sec)
             }
         }
     }

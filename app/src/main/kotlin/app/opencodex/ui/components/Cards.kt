@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.data.ApprovalChoice
@@ -148,12 +149,24 @@ private fun TextMessage(message: ChatMessage) {
                 if (message.streaming) StreamingCursor()
             }
         }
-        Text(
-            message.time,
-            style = OCType.labelSmall,
-            color = c.textFaint,
-            modifier = Modifier.padding(top = OCSpace.xs, end = OCSpace.xs),
-        )
+        Row(
+            Modifier.padding(top = OCSpace.xs, end = OCSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            message.turnSummary?.let { summary ->
+                Text(
+                    summary,
+                    style = OCType.caption,
+                    color = c.textFaint,
+                )
+                Text(" • ", style = OCType.caption, color = c.textFaint)
+            }
+            Text(
+                message.time,
+                style = OCType.caption,
+                color = c.textFaint,
+            )
+        }
     }
 }
 
@@ -185,104 +198,161 @@ internal fun StreamingCursor() {
     )
 }
 
-/** Cartão de comando com estado, duração e saída expansível. */
+/**
+ * Célula de execução no formato do **Codex Desktop**:
+ *
+ * ```
+ * ● Executando  git status            (durante)
+ *   └ <últimas linhas de saída>
+ * ● Ran  git status · 0,2 s           (ok)
+ * ✗ Exited (1)  ./gradlew test        (falha)
+ * ```
+ *
+ * Durante a execução o cabeçalho faz shimmer; a saída mostra as últimas
+ * linhas (streaming) e "… N linhas omitidas" quando truncada. Expandir mostra
+ * a saída completa com botão de copiar; recolher mantém a célula compacta
+ * (padrão do Codex: histórico não vira parede de texto).
+ */
 @Composable
 fun CommandCard(command: CommandInfo) {
     val c = OCColors.current
     var expanded by remember { mutableStateOf(false) }
-    val statusColor = when (command.status) {
+    val running = command.status == CommandStatus.RUNNING
+    val failed = command.status == CommandStatus.FAILED
+    val accent = when (command.status) {
         CommandStatus.DONE -> c.green
         CommandStatus.FAILED -> c.red
-        CommandStatus.RUNNING -> c.amber
+        CommandStatus.RUNNING -> c.accent
     }
-    val statusLabel = when (command.status) {
-        CommandStatus.DONE -> stringResource(R.string.oc_command_status_done)
-        CommandStatus.FAILED -> stringResource(R.string.oc_command_status_failed)
-        CommandStatus.RUNNING -> stringResource(R.string.oc_command_status_running)
+    val headline = when (command.status) {
+        CommandStatus.DONE -> stringResource(R.string.oc_command_ran)
+        CommandStatus.FAILED -> stringResource(
+            R.string.oc_command_exited,
+            command.exitCode?.toString() ?: stringResource(R.string.oc_command_status_failed),
+        )
+        CommandStatus.RUNNING -> stringResource(R.string.oc_command_running)
     }
-    val chevron by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "chevron",
-    )
+    val lines = remember(command.output) {
+        command.output.replace("\r\n", "\n").split('\n').filter { it.isNotEmpty() }
+    }
+    val collapsedPreview = if (expanded) emptyList() else lines.takeLast(PREVIEW_LINES)
+    val hiddenCount = if (expanded) 0 else (lines.size - collapsedPreview.size).coerceAtLeast(0)
 
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
-            .background(c.surface, RoundedCornerShape(OCRadius.lg))
-            .clip(RoundedCornerShape(OCRadius.lg))
-            .clickable(onClick = { expanded = !expanded })
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.bgSoft)
+            .clickable { expanded = !expanded }
             .animateContentSize()
-            .padding(OCSpace.lg),
+            .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Default.Terminal,
-                contentDescription = stringResource(R.string.oc_command_cd),
-                tint = c.accent,
-                modifier = Modifier.size(18.dp),
-            )
+        // Cabeçalho: marcador (•/✗) + verbo + comando em mono.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            StatusDot(accent = accent, running = running)
             Spacer(Modifier.width(OCSpace.sm))
-            Text(stringResource(R.string.oc_command_title), style = OCType.labelMedium, color = c.textMuted)
+            Text(headline, style = OCType.labelMedium, color = c.text)
             Spacer(Modifier.width(OCSpace.sm))
-            SmallPill(statusLabel, statusColor)
-            Spacer(Modifier.weight(1f))
+            val cmdScroll = rememberScrollState()
             Text(
-                formatDuration(command.durationMs),
-                style = OCType.labelSmall,
-                color = c.textMuted,
+                command.command,
+                style = OCType.monoSmall.copy(color = c.text),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .horizontalFadeEdge(cmdScroll, c.bgSoft)
+                    .horizontalScroll(cmdScroll),
             )
+            if (!running && command.durationMs > 0) {
+                Spacer(Modifier.width(OCSpace.sm))
+                Text("• ${formatDuration(command.durationMs)}", style = OCType.caption, color = c.textFaint)
+            }
             Spacer(Modifier.width(OCSpace.xs))
-            Icon(
-                Icons.Default.KeyboardArrowDown,
-                contentDescription = if (expanded) {
-                    stringResource(R.string.oc_command_collapse)
-                } else {
-                    stringResource(R.string.oc_command_expand)
-                },
-                tint = c.textFaint,
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = chevron },
+            Text(
+                if (expanded) "▾" else "▸",
+                style = OCType.caption,
+                color = c.textFaint,
             )
         }
-        Spacer(Modifier.height(OCSpace.md))
-        val commandScroll = rememberScrollState()
-        Text(
-            command.command,
-            fontFamily = FontFamily.Monospace,
-            style = OCType.mono.copy(color = c.text),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalFadeEdge(commandScroll, c.surface)
-                .horizontalScroll(commandScroll),
-        )
-        if (expanded) {
-            Spacer(Modifier.height(OCSpace.md))
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.oc_command_output), style = OCType.labelSmall, color = c.textFaint)
+
+        // Saída: últimas linhas com o prefixo └, como no Codex.
+        if (collapsedPreview.isNotEmpty()) {
+            Spacer(Modifier.height(OCSpace.xs))
+            collapsedPreview.forEachIndexed { index, line ->
+                OutputLine(
+                    line = line,
+                    prefix = if (index == 0) "└ " else "  ",
+                    muted = failed || !running,
+                )
+            }
+            if (hiddenCount > 0) {
+                Text(
+                    stringResource(R.string.oc_command_omit, hiddenCount),
+                    style = OCType.caption,
+                    color = c.textFaint,
+                    modifier = Modifier.padding(start = OCSpace.lg, top = OCSpace.xxs),
+                )
+            }
+        } else if (expanded) {
+            Spacer(Modifier.height(OCSpace.xs))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.oc_command_output_lines, lines.size),
+                    style = OCType.caption,
+                    color = c.textFaint,
+                )
                 Spacer(Modifier.weight(1f))
                 if (command.output.isNotBlank()) {
                     CopyButton(command.output, label = stringResource(R.string.oc_command_copy_output))
                 }
             }
-            Spacer(Modifier.height(OCSpace.xs))
-            val outputScroll = rememberScrollState()
-            Text(
-                command.output.ifBlank { stringResource(R.string.oc_command_no_output) },
-                fontFamily = FontFamily.Monospace,
-                style = OCType.mono.copy(color = c.textMuted),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalFadeEdge(outputScroll, c.surface)
-                    .horizontalScroll(outputScroll),
-            )
+            Spacer(Modifier.height(OCSpace.xxs))
+            val outScroll = rememberScrollState()
+            Column(Modifier.fillMaxWidth().horizontalScroll(outScroll)) {
+                lines.forEach { line -> OutputLine(line = line, prefix = "", muted = true) }
+            }
         }
+    }
+}
+
+private const val PREVIEW_LINES = 6
+
+@Composable
+private fun StatusDot(accent: androidx.compose.ui.graphics.Color, running: Boolean) {
+    val reducedMotion = rememberReducedMotion()
+    val alpha = if (running && !reducedMotion) {
+        val t = rememberInfiniteTransition(label = "cmd-dot")
+        t.animateFloat(
+            initialValue = 0.3f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
+            label = "cmd-dot-a",
+        ).value
+    } else {
+        1f
+    }
+    Box(
+        Modifier
+            .size(8.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(accent.copy(alpha = alpha)),
+    )
+}
+
+@Composable
+private fun OutputLine(line: String, prefix: String, muted: Boolean) {
+    val c = OCColors.current
+    Row {
+        Text(prefix, style = OCType.monoSmall, color = c.textFaint)
+        Text(
+            line,
+            fontFamily = FontFamily.Monospace,
+            style = OCType.monoSmall.copy(color = if (muted) c.textMuted else c.text),
+            maxLines = if (prefix.isEmpty()) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
