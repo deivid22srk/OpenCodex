@@ -248,6 +248,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     logs = logs,
                     onOpenProviders = { vm.navigate(Screen.Providers) },
                     onImportCodex = { vm.importCodex(it) },
+                    onRepairEnvironment = { vm.repairEnvironment() },
                     onLogout = { vm.logout() },
                     onBack = { vm.navigate(Screen.Home) },
                     onOpenPanel = { featurePanel = true },

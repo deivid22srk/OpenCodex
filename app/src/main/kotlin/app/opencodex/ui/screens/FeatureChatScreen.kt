@@ -281,6 +281,8 @@ fun FeatureChatScreen(
                 val modelPill = if (effortValue != null) {
                     stringResource(R.string.oc_chat_model_effort, modelLabel, effortValue)
                 } else modelLabel
+                ChatHintRow()
+
                 StatusPillsRow(
                     modelPill = modelPill,
                     approvalPill = if (approval == "never") {
@@ -319,7 +321,6 @@ fun FeatureChatScreen(
                     value = input,
                     onValueChange = { input = it },
                     isBusy = thinking,
-                    placeholder = stringResource(R.string.oc_chat_hint),
                     sendContentDescription = if (thinking) {
                         stringResource(R.string.oc_chat_send_steer)
                     } else {
@@ -602,4 +603,25 @@ private fun FeatureChatDarkPreview() {
             )
         }
     }
+}
+
+
+/**
+ * Dica de composer no estilo do app ChatGPT/Codex: em vez de um placeholder
+ * dentro do campo, uma linha discreta acima mostra as entradas rápidas
+ * (`/` comandos, `@` arquivos). Mantém o campo limpo e a dica sempre visível.
+ */
+@Composable
+private fun ChatHintRow() {
+    val c = OCColors.current
+    Text(
+        text = stringResource(R.string.oc_chat_hint),
+        style = OCType.caption,
+        color = c.textFaint,
+        maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = OCSpace.lg + OCSpace.xs, end = OCSpace.lg, bottom = OCSpace.xxs),
+    )
 }

@@ -73,6 +73,7 @@ fun SettingsScreen(
     logs: List<String>,
     onOpenProviders: () -> Unit,
     onImportCodex: (android.net.Uri) -> Unit,
+    onRepairEnvironment: () -> Unit = {},
     onLogout: () -> Unit,
     onBack: () -> Unit,
     onOpenPanel: () -> Unit = {},
@@ -178,6 +179,20 @@ fun SettingsScreen(
                         contentColor = c.text,
                         enabled = !busy,
                         onClick = { picker.launch("application/gzip") },
+                    )
+                }
+                item(key = "settings-repair") {
+                    PrimaryButton(
+                        text = if (busy) {
+                            stringResource(R.string.oc_settings_installing)
+                        } else {
+                            stringResource(R.string.oc_settings_repair_env)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
+                        color = c.surfaceHigh,
+                        contentColor = c.text,
+                        enabled = !busy,
+                        onClick = onRepairEnvironment,
                     )
                 }
                 item(key = "settings-group-advanced") { GroupTitle(stringResource(R.string.oc_settings_group_advanced)) }

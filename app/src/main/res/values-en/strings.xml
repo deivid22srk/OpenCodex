@@ -103,7 +103,6 @@
     <string name="oc_chat_stop">Stop</string>
     <string name="oc_chat_send">Send</string>
     <string name="oc_chat_send_steer">Send to the active turn</string>
-    <string name="oc_chat_hint">Ask Codex · / commands · @ files</string>
     <string name="oc_chat_mention_empty">No files found</string>
     <!-- BUG-004: typed `/` command menu (Codex TUI parity). -->
     <string name="oc_slash_empty">No matching commands</string>
@@ -440,4 +439,7 @@
     <string name="oc_venv_console_title">Last output (JSON)</string>
     <string name="oc_venv_dismiss">Dismiss</string>
     <string name="oc_home_open_sandbox">Virtual environment</string>
+    <string name="oc_settings_repair_env">Repair environment (command execution)</string>
+    <string name="oc_settings_repair_env_ok">Environment repaired: command execution available</string>
+    <string name="oc_chat_hint">Ask Codex · / commands · @ files</string>
 </resources>

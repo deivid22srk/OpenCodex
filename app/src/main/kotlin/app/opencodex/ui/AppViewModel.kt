@@ -201,6 +201,30 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun retrySetup() = beginSetup()
 
+    /**
+     * Reinstala o binário companheiro `codex-code-mode-host` (execução de
+     * comandos: apt/git/...) sem refazer o setup inteiro. Usado em
+     * Configurações > "Reinstalar ambiente". Não reinicia o app-server; a
+     * próxima execução de comando já encontra o host.
+     */
+    fun repairEnvironment() {
+        if (_installBusy.value) return
+        _installBusy.value = true
+        viewModelScope.launch {
+            runCatching { container.installer.codeModeHostOnStartup() }
+                .onSuccess {
+                    _toast.value = appContext.getString(R.string.oc_settings_repair_env_ok)
+                }
+                .onFailure { error ->
+                    _toast.value = appContext.getString(
+                        R.string.oc_setup_error_suffix,
+                        error.message ?: appContext.getString(R.string.oc_setup_error_unknown),
+                    )
+                }
+            _installBusy.value = false
+        }
+    }
+
     // ---------- Real authentication via app-server ----------
 
     fun loginWithApiKey(key: String) {

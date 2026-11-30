@@ -93,6 +93,16 @@ class RootfsInstaller(private val context: Context) {
 
         extractCodexArchive(codexArchive)
 
+        // Companion binary for "code mode" (shell command execution). Best
+        // effort: without it Codex still chats, but `apt`, `git`, etc. fail.
+        try {
+            onProgress(InstallProgress(SetupPhase.CODEX, 0.9f))
+            installCodeModeHost { f -> onProgress(InstallProgress(SetupPhase.CODEX, 0.9f + 0.1f * f, "code-mode host")) }
+        } catch (e: Exception) {
+            // Do not fail setup: the app remains usable in chat-only mode.
+            android.util.Log.w("RootfsInstaller", "code-mode host not installed: ${e.message}")
+        }
+
         onProgress(InstallProgress(SetupPhase.CONFIG, 0.5f))
         configure()
         onProgress(InstallProgress(SetupPhase.CONFIG, 1f))
@@ -181,6 +191,75 @@ class RootfsInstaller(private val context: Context) {
         configure(provider)
     }
 
+    /**
+     * Public, best-effort entry used by [RuntimeManager] to self-heal installs
+     * created before the code-mode host was downloaded. Returns null when the
+     * host is already present (nothing to do), or a Result for the install.
+     */
+    suspend fun codeModeHostOnStartup(): Result<Unit>? = withContext(Dispatchers.IO) {
+        val hostBinary = File(codexBinary.parentFile, CODE_MODE_HOST_NAME)
+        if (hostBinary.isFile) return@withContext null
+        runCatching {
+            cache.mkdirs()
+            installCodeModeHost()
+            hostBinary.setExecutable(true)
+        }
+    }
+
+    /**
+     * Downloads and installs `codex-code-mode-host` next to the `codex` binary.
+     *
+     * Codex spawns the host to execute shell commands (apt/git/...); if it is
+     * missing, command execution aborts with "host executable was not found".
+     * The binary is the official **musl/aarch64** build: it runs under the same
+     * `proot` rootfs as `codex` (not a native bionic binary).
+     */
+    private suspend fun installCodeModeHost(onHostProgress: (Float) -> Unit = {}) {
+        val hostBinary = File(codexBinary.parentFile, CODE_MODE_HOST_NAME)
+        val hostArchive = File(cache, "codex-code-mode-host.tar.gz")
+        fetch("codex-code-mode-host", RuntimeConfig.CODE_MODE_HOST_URL, hostArchive) { read, total ->
+            val f = if (total > 0) read.toFloat() / total else 0f
+            onHostProgress(f)
+        }
+        verify(hostArchive, "", RuntimeConfig.CODE_MODE_HOST_SHA256.ifBlank { null })
+        val extracted = extractBinary(hostArchive, CODE_MODE_HOST_NAME)
+        try {
+            if (!extracted.copyTo(hostBinary, overwrite = true).exists()) {
+                throw IllegalStateException(context.getString(R.string.oc_import_install_binary_failed))
+            }
+            hostBinary.setExecutable(true)
+        } finally {
+            extracted.parentFile?.deleteRecursively()
+        }
+    }
+
+    /**
+     * Extracts a single binary from a gzipped tar into a fresh staging dir.
+     * Picks [preferredName] (e.g. `codex-code-mode-host-aarch64-unknown-linux-musl`
+     * in the official tarball) or the largest matching `codex*` file.
+     */
+    private fun extractBinary(archive: File, preferredName: String): File {
+        val staging = File(filesDir, "codex-unpack-${System.nanoTime()}")
+        staging.deleteRecursively()
+        try {
+            GZIPInputStream(FileInputStream(archive)).use { gzip ->
+                TarExtractor.extract(gzip, staging)
+            }
+            return staging.walkTopDown()
+                .filter { it.isFile && it.length() > MIN_CODEX_SIZE }
+                .sortedByDescending { it.length() }
+                .firstOrNull { it.name == "$preferredName-aarch64-unknown-linux-musl" }
+                ?: staging.walkTopDown()
+                    .filter { it.isFile && it.length() > MIN_CODEX_SIZE }
+                    .sortedByDescending { it.length() }
+                    .firstOrNull { it.name.startsWith("$preferredName") || it.name.startsWith("codex") }
+                ?: throw IllegalStateException(context.getString(R.string.oc_import_no_binary))
+        } catch (e: Exception) {
+            staging.deleteRecursively()
+            throw e
+        }
+    }
+
     private fun verify(archive: File, sidecarUrl: String, pinned: String? = null) {
         val expected = pinned?.takeIf { it.length == 64 }
             ?: Downloader.text(sidecarUrl)?.substringBefore(" ")?.trim()?.takeIf { it.length == 64 }
@@ -253,5 +332,8 @@ class RootfsInstaller(private val context: Context) {
 
     private companion object {
         const val MIN_CODEX_SIZE = 1_000_000L
+
+        /** Executable name Codex looks for next to `codex` (see its InstallContext). */
+        const val CODE_MODE_HOST_NAME = "codex-code-mode-host"
     }
 }
