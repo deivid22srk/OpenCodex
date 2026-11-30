@@ -10,3 +10,4 @@ keystore/
 captures/
 .externalNativeBuild/
 .cxx/
+__pycache__/
