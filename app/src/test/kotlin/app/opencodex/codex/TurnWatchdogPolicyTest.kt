@@ -35,7 +35,7 @@ class TurnWatchdogPolicyTest {
     }
 
     @Test
-    fun `evento órfão de outro thread/turno NÃO rearma (A2)`() {
+    fun `evento órfão de outro thread ou turno NÃO rearma (A2)`() {
         val event = UiEvent.CommandOutput("item-1", "chunk", "outro-thread", "turn-1")
         assertFalse(TurnWatchdogPolicy.reArmAfter(event, accepted = false, turnActive = true))
         val machine = machineInTurn()

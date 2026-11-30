@@ -52,7 +52,7 @@ class SlashSubmissionTest {
     }
 
     @Test
-    fun `turno ocupado bloqueia /review pela submissão também`() {
+    fun `turno ocupado bloqueia o comando review pela submissão também`() {
         val busy = featureCommands(threadId = "t1", thinking = true, disabled = emptyMap())
         assertNull(resolveSlashSubmission("/review", busy, true))
     }
