@@ -311,6 +311,14 @@ class SemanticsA11yTest {
             // cortado pela borda VISÍVEL de um rolável é artefato de scroll
             // (o TalkBack rola antes de focar; o componente integra ≥48×48 dp
             // quando rolado para dentro da tela), não um alvo pequeno real.
+            //
+            // Experimento adversarial (R6, pedido do Crítico R5): desligando
+            // ESTA isenção, `chatA11yTargets` falha em EXATAMENTE 1 nó — o
+            // último chip da row de comandos (67×126 px, fatia de 4 px na
+            // borda do LazyRow) — que integra 56×48 dp quando rolado. A
+            // isenção é o comportamento correto (não teatro de teste); a
+            // alternativa "padding intrínseco + deletar" não existe: TODO
+            // row rolável tem sempre um item cortado na borda.
             val viewport = window.root.boundsInRoot
             val scrollableBounds = window.nodes
                 .filter { it.config.getOrNull(SemanticsActions.ScrollBy)?.action != null }
@@ -355,7 +363,8 @@ class SemanticsA11yTest {
     }
 
     /**
-     * Todo nó clicável tem Text, ContentDescription ou LABEL DE AÇÃO não-vazio
+     * Todo nó clicável tem Text, EditableText (campo de texto: o conteúdo
+     * digitado nomeia — R6), ContentDescription ou LABEL DE AÇÃO não-vazio
      * (sem botões "mudos" — o TalkBack precisa de um nome para anunciar). Em
      * Compose 1.7 o rótulo do clique vive na [androidx.compose.ui.semantics
      * .AccessibilityAction] da ação OnClick (`onClick(label) { }`), não numa
