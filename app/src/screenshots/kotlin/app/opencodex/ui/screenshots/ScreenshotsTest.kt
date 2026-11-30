@@ -98,8 +98,9 @@ import org.robolectric.annotation.GraphicsMode
  * datas/números determinística (não afeta resolução de recursos).
  *
  * Animações infinitas são congeladas (mainClock com autoAdvance off + tempo
- * virtual) para tornar a regressão visual estável — os frames de MOTION em
- * si ficam no [MotionFramesTest].
+ * virtual) para tornar a regressão visual estável. R5 (regra de evidência da
+ * R4 §6.1): NÃO existem PNGs de frames de motion neste diretório — evidência
+ * de animação só entra commitada JUNTO com o teste que a gera.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

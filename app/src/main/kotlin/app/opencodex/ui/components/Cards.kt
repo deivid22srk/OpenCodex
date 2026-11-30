@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -189,7 +190,7 @@ fun CommandCard(command: CommandInfo) {
         CommandStatus.FAILED -> stringResource(R.string.oc_command_status_failed)
         CommandStatus.RUNNING -> stringResource(R.string.oc_command_status_running)
     }
-    val chevron by androidx.compose.animation.core.animateFloatAsState(
+    val chevron by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "chevron",
@@ -290,7 +291,8 @@ private fun formatDuration(ms: Long): String = when {
 /**
  * Linhas de patch visíveis com o diff colapsado — R3 problema 6: diffs longos
  * não renderizam tudo de uma vez; o restante vira indicador "+N linhas ocultas"
- * (expansão sob demanda). Diffs curtos (≤ este valor) ficam intactos.
+ * que EXPANDE e RECOLHE (R5 problema 4 — toggle bidirecional). Diffs curtos
+ * (≤ este valor) ficam intactos.
  */
 private const val DIFF_COLLAPSED_LINES = 14
 
@@ -303,6 +305,16 @@ fun DiffCard(diff: DiffInfo) {
     val patchLines = remember(diff.patch) { diff.patch.replace("\r\n", "\n").lineSequence().toList() }
     val visibleLines = if (expanded) patchLines else patchLines.take(DIFF_COLLAPSED_LINES)
     val hiddenLines = patchLines.size - visibleLines.size
+    // R5 problema 4: o indicador é BIDIRECIONAL (expandir/recolher), então
+    // precisa permanecer visível enquanto houver linhas recolhíveis — não só
+    // enquanto faltam linhas (antes ele sumia ao expandir e não havia volta).
+    val collapsible = patchLines.size > DIFF_COLLAPSED_LINES
+    // Mesmo padrão do [CommandCard]: chevron gira 180° com o estado.
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "diff-chevron",
+    )
     val unifiedScroll = rememberScrollState()
     val sideScroll = rememberScrollState()
     val pathScroll = rememberScrollState()
@@ -368,23 +380,29 @@ fun DiffCard(diff: DiffInfo) {
                 visibleLines.forEach { line -> DiffLine(line, c) }
             }
         }
-        if (hiddenLines > 0) {
-            // R3 problema 6: affordance EXPLÍCITA das linhas fora do bloco
-            // visível — o scroll horizontal permanece, mas o corte seco não
-            // lê mais como truncamento: o indicador diz quantas linhas faltam
-            // e expande o diff completo (alvo ≥ 48 dp, papel Button).
+        if (collapsible) {
+            // R5 problema 4 (antes R3 problema 6): affordance EXPLÍCITA das
+            // linhas fora do bloco visível — o scroll horizontal permanece,
+            // mas o corte seco não lê mais como truncamento. O MESMO alvo
+            // alterna expandir/recolher (`expanded = !expanded`): colapsado
+            // diz QUANTAS linhas faltam ("+N linhas ocultas"); expandido vira
+            // "− Recolher" e o chevron gira (alvo ≥ 48 dp, papel Button).
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = OCSpace.xs)
                     .heightIn(min = OCSize.touch)
                     .clip(RoundedCornerShape(OCRadius.sm))
-                    .clickable(role = Role.Button) { expanded = true }
+                    .clickable(role = Role.Button) { expanded = !expanded }
                     .padding(horizontal = OCSpace.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    pluralStringResource(R.plurals.oc_diff_hidden_lines, hiddenLines, hiddenLines),
+                    if (expanded) {
+                        stringResource(R.string.oc_diff_collapse)
+                    } else {
+                        pluralStringResource(R.plurals.oc_diff_hidden_lines, hiddenLines, hiddenLines)
+                    },
                     style = OCType.labelMedium,
                     color = c.purple,
                 )
@@ -393,7 +411,9 @@ fun DiffCard(diff: DiffInfo) {
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
                     tint = c.purple,
-                    modifier = Modifier.size(OCSize.iconInline),
+                    modifier = Modifier
+                        .size(OCSize.iconInline)
+                        .graphicsLayer { rotationZ = chevron },
                 )
             }
         }

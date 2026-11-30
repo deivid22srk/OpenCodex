@@ -261,6 +261,8 @@
     <!-- Diff -->
     <string name="oc_diff_unified">Unified</string>
     <string name="oc_diff_side_by_side">Side by side</string>
+    <!-- R5 (issue 4): EXPANDED state of the diff indicator (bidirectional toggle). -->
+    <string name="oc_diff_collapse">− Collapse</string>
     <plurals name="oc_diff_line_count">
         <item quantity="one">%d line</item>
         <item quantity="many">%d lines</item>

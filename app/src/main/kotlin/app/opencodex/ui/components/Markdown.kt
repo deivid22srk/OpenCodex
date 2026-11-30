@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import kotlinx.coroutines.delay
@@ -443,7 +444,11 @@ fun CodeBlock(
                     haptic()
                     copied = true
                 },
-                modifier = Modifier.heightIn(min = 48.dp),
+                // R5 (regra dura de alvos, SemanticsA11yTest): o OnClick do
+                // IconButton M3 é o layer de 40 dp — com apenas `heightIn` o
+                // alvo anunciado ficava 40×48 dp. `size(OCSize.iconButton)`
+                // (padrão do trailing do OcTextField) garante 48×48 dp.
+                modifier = Modifier.size(OCSize.iconButton),
             ) {
                 Icon(
                     if (copied) Icons.Default.Check else Icons.Default.ContentCopy,

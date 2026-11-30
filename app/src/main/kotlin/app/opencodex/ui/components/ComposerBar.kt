@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,7 +83,18 @@ fun ComposerBar(
                 onValueChange = onValueChange,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = OCSize.touch),
+                    .heightIn(min = OCSize.touch)
+                    // R5 (regra de nomes, SemanticsA11yTest): campo de texto
+                    // sem label é "mudo" para o TalkBack (o placeholder é
+                    // apenas visual). O propósito do campo entra como
+                    // `contentDescription` — mesmo texto do placeholder.
+                    .then(
+                        if (placeholder.isNotBlank()) {
+                            Modifier.semantics { contentDescription = placeholder }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 enabled = enabled,
                 singleLine = false,
                 maxLines = 4,

@@ -361,7 +361,11 @@ private fun ThreadRow(
             .background(if (card) c.surface else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.md)
-            .then(if (card) Modifier.padding(horizontal = OCSpace.xs, vertical = OCSpace.xs) else Modifier),
+            // R5 (observação 6): SEM padding horizontal extra no modo card —
+            // o avatar fica no MESMO raio `xl` do ícone do header e do banner
+            // de sync (antes somava `xs` = offset de 4 dp no tablet); o
+            // respiro vertical do card permanece.
+            .then(if (card) Modifier.padding(vertical = OCSpace.xs) else Modifier),
         verticalAlignment = Alignment.Top,
     ) {
         BlobAvatar(c.purple, size = 40.dp)

@@ -225,7 +225,6 @@ fun SmallPill(
         .heightIn(min = if (onClick != null) OCSize.touch else OCSize.chipHeight)
         .clip(RoundedCornerShape(OCRadius.pill))
         .background(color.copy(alpha = if (OCColors.current.isDark) 0.18f else 0.14f))
-        .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
         .then(
             if (contentDescription != null) {
                 Modifier.semantics { this.contentDescription = contentDescription }
@@ -233,7 +232,13 @@ fun SmallPill(
                 Modifier
             },
         )
+        // R5 (regra dura de alvos, SemanticsA11yTest): clickable ANTES do
+        // padding — o alvo de toque é o pill INTEIRO (antes o OnClick ficava
+        // DENTRO do padding e a área anunciada/tocável era só o texto: ~45×40
+        // dp no toggle do diff no Changes). O ripple passa a cobrir o pill
+        // inteiro, igual ao padrão do [OcChip].
         .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
+        .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
     Row(base, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text,
