@@ -501,7 +501,11 @@ class CustomizeRepository(
                         emptyList<Pair<String, File>>()
                     } else {
                         hostRoot.walkTopDown()
-                            .onEnter { it.name != "node_modules" && !it.name.startsWith(".") || it == hostRoot }
+                            // Skip VCS/deps and hidden dirs, but always allow the
+                            // root itself (system skills live under `.system`).
+                            .onEnter { dir ->
+                                dir == hostRoot || (dir.name != "node_modules" && !dir.name.startsWith("."))
+                            }
                             .filter { it.isFile && it.name == "SKILL.md" }
                             .map { file ->
                                 val relative = file.relativeTo(hostRoot).invariantSeparatorsPath
