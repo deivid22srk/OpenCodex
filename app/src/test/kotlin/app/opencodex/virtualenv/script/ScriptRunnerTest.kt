@@ -3,11 +3,10 @@ package app.opencodex.virtualenv.script
 import app.opencodex.virtualenv.model.VirtualEnvErrorCode
 import app.opencodex.virtualenv.model.VirtualEnvException
 import app.opencodex.virtualenv.model.VirtualEnvJson
-import app.opencodex.virtualenv.tools.ToolParam
 import app.opencodex.virtualenv.tools.ToolSpec
 import app.opencodex.virtualenv.tools.VirtualEnvTools
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
@@ -87,12 +86,15 @@ class ScriptRunnerTest {
     fun `validate rejects non-vm tools and empty scripts`() {
         assertThrows {
             ScriptValidation.validate(AutomationScript(name = "x", steps = listOf(step("exec"))))
+            Unit
         }
         assertThrows {
             ScriptValidation.validate(AutomationScript(name = "x", steps = emptyList()))
+            Unit
         }
         assertThrows {
             ScriptValidation.validate(AutomationScript(name = "", steps = listOf(step("vm_ok"))))
+            Unit
         }
     }
 
@@ -102,6 +104,7 @@ class ScriptRunnerTest {
             ScriptValidation.validate(
                 AutomationScript(name = "x", steps = listOf(step("vm_ok", waitMs = 60_001))),
             )
+            Unit
         }
     }
 
@@ -111,15 +114,16 @@ class ScriptRunnerTest {
         val report = runner.run(AutomationScript(name = "s", steps = listOf(step("vm_ok"))))
         val json = VirtualEnvJson.json.encodeToString(ScriptRunReport.serializer(), report)
         val obj = VirtualEnvJson.parseObject(json)
-        assertEquals(true, (obj?.get("success") as? kotlinx.serialization.json.JsonPrimitive)?.content?.toBoolean())
+        assertEquals("true", obj?.get("success").toString())
     }
 
     private fun assertThrows(block: () -> Unit) {
-        val ok = runCatching(block).isFailure
-        assertTrue("expected a VirtualEnvException", ok)
+        // A validation failure throws; reaching the end means no throw happened.
+        try {
+            block()
+        } catch (_: Exception) {
+            return
+        }
+        assertTrue("expected an exception", false)
     }
-
-    // Keeps JsonObject referenced for clarity if assertions change.
-    @Suppress("unused")
-    private fun emptyObj(): JsonObject = JsonObject(emptyMap())
 }

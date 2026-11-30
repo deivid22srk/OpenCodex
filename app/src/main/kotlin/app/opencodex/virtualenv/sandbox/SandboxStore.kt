@@ -202,14 +202,14 @@ class SandboxStore(
         val file = File(paths.indexFile)
         if (!file.isFile) return emptyList()
         return runCatching {
-            json.decodeFromString(ListSerializer, file.readText())
+            json.decodeFromString(appListSerializer, file.readText())
         }.getOrDefault(emptyList())
     }
 
     private fun writeIndex(apps: List<StagedApp>) {
         val file = File(paths.indexFile)
         file.parentFile?.mkdirs()
-        file.writeText(json.encodeToString(ListSerializer, apps))
+        file.writeText(json.encodeToString(appListSerializer, apps))
     }
 
     private fun upsertIndex(app: StagedApp) {
@@ -224,7 +224,7 @@ class SandboxStore(
     }
 
     private companion object {
-        val ListSerializer = ListSerializer(StagedApp.serializer())
+        val appListSerializer = ListSerializer(StagedApp.serializer())
     }
 }
 

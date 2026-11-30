@@ -127,6 +127,11 @@ qualquer versão; a *qualidade* depende do que o logcat expõe (limite acima).
 **ABI**: `arm64-v8a` apenas (consistente com o resto do app). Sem dependência nativa
 nova — todo o virtualenv é Kotlin puro sobre APIs do framework.
 
+> Nota de pesquisa: o Blacks-BlackBox usa `targetSdk = 28` (compileSdk 35, minSdk 21)
+> exatamente pelo mesmo motivo documentado no OpenCodex (D1) — o `targetSdk` baixo é
+> um requisito prático para hooking/W^X, não um descuido. Confirmamos que não há
+> conflito com nosso `targetSdk = 28`.
+
 ---
 
 ## 5. Riscos e mitigações

@@ -1,7 +1,6 @@
 package app.opencodex.virtualenv.control
 
 import android.content.Context
-import android.os.Build
 import app.opencodex.virtualenv.crash.DiagnosisFinding
 import app.opencodex.virtualenv.crash.DiagnosisReport
 import app.opencodex.virtualenv.crash.LogClassifier

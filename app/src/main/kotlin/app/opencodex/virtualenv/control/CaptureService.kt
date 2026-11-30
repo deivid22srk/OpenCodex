@@ -178,9 +178,9 @@ class CaptureService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Sandbox screen capture",
+            getString(R.string.virtualenv_capture_channel_name),
             NotificationManager.IMPORTANCE_LOW,
-        ).apply { description = "Keeps the sandbox screenshot session alive" }
+        ).apply { description = getString(R.string.virtualenv_capture_channel_description) }
         manager.createNotificationChannel(channel)
     }
 
@@ -247,23 +247,21 @@ object CaptureController {
     fun isAllBlack(bitmap: Bitmap): Boolean {
         val stepX = (bitmap.width / 16).coerceAtLeast(1)
         val stepY = (bitmap.height / 16).coerceAtLeast(1)
+        val pixel = IntArray(1)
         var samples = 0
         var dark = 0
         var x = 0
         while (x < bitmap.width) {
             var y = 0
             while (y < bitmap.height) {
-                // Copy the pixel into an int[] instead of using getPixel in a
-                // loop (much cheaper on real frames).
-                val pixel = IntArray(1)
                 bitmap.getPixels(pixel, 0, 1, x, y, 1, 1)
                 val v = pixel[0]
                 val r = (v shr 16) and 0xFF
                 val g = (v shr 8) and 0xFF
                 val b = v and 0xFF
-                // Treat a pixel as "not black" when it has any visible luminance.
+                // Any visible luminance means the frame is not black.
                 if (r > 8 || g > 8 || b > 8) return false
-                if (r < 8 && g < 8 && b < 8) dark++
+                dark++
                 samples++
                 y += stepY
             }

@@ -1,6 +1,5 @@
 package app.opencodex.virtualenv.session
 
-import app.opencodex.virtualenv.crash.DiagnosisFinding
 import app.opencodex.virtualenv.crash.LogcatLine
 import app.opencodex.virtualenv.model.FocusedActivity
 import app.opencodex.virtualenv.model.ProcessInfo

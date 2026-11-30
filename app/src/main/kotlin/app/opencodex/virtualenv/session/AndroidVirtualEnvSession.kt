@@ -208,7 +208,7 @@ class AndroidVirtualEnvSession(
             throw VirtualEnvException(
                 VirtualEnvErrorCode.REQUIRES_USER_ACTION,
                 "screen capture consent is required",
-                hint = "call VirtualEnvViewModel.startScreenCapture() / show the MediaProjection prompt",
+                hint = "show the MediaProjection consent prompt (VirtualEnvViewModel.createCaptureConsentIntent())",
                 requiresUserAction = true,
             )
         }

@@ -174,21 +174,34 @@ object VirtualEnvJson {
         json.encodeToJsonElement(value)
 }
 
-/** Tolerant JSON readers. Never throw; return null when the shape is not what we expect. */
-fun JsonObject?.str(key: String): String? =
-    (this?.get(key) as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNullSafe()
+/**
+ * Tolerant JSON readers. Never throw; return null when the shape is not what we expect.
+ *
+ * `key` may be a dotted path (`"error.code"`, `"data.items"`) to read a nested
+ * value; a key without dots behaves exactly like a plain lookup.
+ */
+fun JsonObject?.str(key: String): String? = primitive(key)?.contentOrNullSafe()
 
-fun JsonObject?.int(key: String): Int? = (this?.get(key) as? JsonPrimitive)?.contentOrNullSafe()?.toIntOrNull()
+fun JsonObject?.int(key: String): Int? = primitive(key)?.contentOrNullSafe()?.toIntOrNull()
 
-fun JsonObject?.long(key: String): Long? = (this?.get(key) as? JsonPrimitive)?.contentOrNullSafe()?.toLongOrNull()
+fun JsonObject?.long(key: String): Long? = primitive(key)?.contentOrNullSafe()?.toLongOrNull()
 
-fun JsonObject?.double(key: String): Double? =
-    (this?.get(key) as? JsonPrimitive)?.contentOrNullSafe()?.toDoubleOrNull()
+fun JsonObject?.double(key: String): Double? = primitive(key)?.contentOrNullSafe()?.toDoubleOrNull()
 
-fun JsonObject?.bool(key: String): Boolean? =
-    (this?.get(key) as? JsonPrimitive)?.contentOrNullSafe()?.toBooleanStrictOrNull()
+fun JsonObject?.bool(key: String): Boolean? = primitive(key)?.contentOrNullSafe()?.toBooleanStrictOrNull()
 
-fun JsonObject?.obj(key: String): JsonObject? = this?.get(key) as? JsonObject
+fun JsonObject?.obj(key: String): JsonObject? = element(key) as? JsonObject
+
+/** Resolves a (possibly dotted) key to its raw [JsonElement], or null. */
+private fun JsonObject?.element(key: String): JsonElement? {
+    var node: JsonElement = this ?: return null
+    for (part in key.split('.')) {
+        node = (node as? JsonObject)?.get(part) ?: return null
+    }
+    return node
+}
+
+private fun JsonObject?.primitive(key: String): JsonPrimitive? = element(key) as? JsonPrimitive
 
 private fun JsonPrimitive.contentOrNullSafe(): String? =
     if (this is JsonNull) null else content

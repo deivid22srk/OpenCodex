@@ -11,6 +11,7 @@ import app.opencodex.virtualenv.model.str
 import app.opencodex.virtualenv.script.AutomationScript
 import app.opencodex.virtualenv.session.InstallRequest
 import app.opencodex.virtualenv.session.VirtualEnvSession
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject

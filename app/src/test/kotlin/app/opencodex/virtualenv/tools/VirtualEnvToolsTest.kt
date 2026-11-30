@@ -2,6 +2,8 @@ package app.opencodex.virtualenv.tools
 
 import app.opencodex.virtualenv.model.VirtualEnvErrorCode
 import app.opencodex.virtualenv.model.VirtualEnvJson
+import app.opencodex.virtualenv.model.bool
+import app.opencodex.virtualenv.model.str
 import app.opencodex.virtualenv.script.AutomationScript
 import app.opencodex.virtualenv.script.ScriptRunReport
 import app.opencodex.virtualenv.session.ActivitiesResult
@@ -25,7 +27,7 @@ import app.opencodex.virtualenv.model.SnapshotInfo
 import app.opencodex.virtualenv.model.StagedApp
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
@@ -107,7 +109,9 @@ class VirtualEnvToolsTest {
     @Test
     fun `handler exception becomes INTERNAL envelope`() = runTest {
         val failing = object : FakeSession() {
-            override suspend fun tap(x: Int, y: Int) = error("boom")
+            override suspend fun tap(x: Int, y: Int) {
+                error("boom")
+            }
         }
         val json = tools(failing).dispatch("vm_tap", """{"x":1,"y":2}""")
         val obj = VirtualEnvJson.parseObject(json)!!
@@ -131,18 +135,19 @@ class VirtualEnvToolsTest {
 
     @Test
     fun `script_save persists and lists via the session`() = runTest {
+        val session = FakeSession()
         val script = buildJsonObject {
             put("name", "smoke")
             put(
                 "steps",
-                kotlinx.serialization.json.buildJsonArray {
+                buildJsonArray {
                     add(buildJsonObject { put("tool", "vm_list"); put("args", buildJsonObject { }) })
                 },
             )
         }
-        val saved = tools().dispatch("vm_script_save", buildJsonObject { put("script", script) }.toString())
-        assertTrue(VirtualEnvJson.parseObject(saved)!!["ok"].toString().toBoolean())
-        val list = tools().dispatch("vm_script_list", "{}")
+        val saved = tools(session).dispatch("vm_script_save", buildJsonObject { put("script", script) }.toString())
+        assertTrue(VirtualEnvJson.parseObject(saved)!!.bool("ok") == true)
+        val list = tools(session).dispatch("vm_script_list", "{}")
         assertTrue(VirtualEnvJson.parseObject(list)!!["data"].toString().contains("smoke"))
     }
 }

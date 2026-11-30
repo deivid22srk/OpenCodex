@@ -1,12 +1,9 @@
 package app.opencodex.virtualenv.script
 
-import app.opencodex.virtualenv.model.VirtualEnvErrorCode
-import app.opencodex.virtualenv.model.VirtualEnvException
 import app.opencodex.virtualenv.model.VirtualEnvJson
 import app.opencodex.virtualenv.tools.VirtualEnvTools
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 
 /**
  * Executes an [AutomationScript] by dispatching each step through [VirtualEnvTools]
@@ -78,16 +75,5 @@ class ScriptRunner(
             success = failed == 0 && skipped == 0,
             steps = results,
         )
-    }
-
-    companion object {
-        /** Builds the inline-script JSON object shape used by `vm_script_run`. */
-        fun scriptToJson(script: AutomationScript): JsonObject = buildJsonObject {
-            put("name", JsonPrimitive(script.name))
-        }
-
-        fun requireNonBlank(value: String?, field: String): String =
-            value?.takeIf { it.isNotBlank() }
-                ?: throw VirtualEnvException(VirtualEnvErrorCode.INVALID_ARGS, "missing '$field'")
     }
 }

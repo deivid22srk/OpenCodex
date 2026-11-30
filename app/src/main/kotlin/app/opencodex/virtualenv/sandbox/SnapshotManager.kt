@@ -7,6 +7,8 @@ import app.opencodex.virtualenv.model.VirtualEnvJson
 import app.opencodex.virtualenv.session.RestoreResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File

@@ -83,19 +83,28 @@ class LogcatReader(private val context: Context) {
     private fun exec(cmd: List<String>): String {
         val process = ProcessBuilder(cmd).redirectErrorStream(true).start()
         val out = StringBuilder()
-        BufferedReader(InputStreamReader(process.inputStream)).use { reader ->
-            var line = reader.readLine()
-            var guard = 0
-            while (line != null && guard < 50_000) {
-                out.append(line).append('\n')
-                line = reader.readLine()
-                guard++
+        // Drain on a worker thread so process.waitFor()'s timeout is meaningful
+        // even if logcat keeps the pipe open after the dump.
+        val drain = Thread {
+            runCatching {
+                BufferedReader(InputStreamReader(process.inputStream)).use { reader ->
+                    var line = reader.readLine()
+                    var guard = 0
+                    while (line != null && guard < 50_000) {
+                        synchronized(out) { out.append(line).append('\n') }
+                        line = reader.readLine()
+                        guard++
+                    }
+                }
             }
         }
+        drain.isDaemon = true
+        drain.start()
         if (!process.waitFor(5, TimeUnit.SECONDS)) {
             process.destroyForcibly()
         }
-        return out.toString()
+        drain.join(500)
+        return synchronized(out) { out.toString() }
     }
 
     private fun levelToChar(level: String): Char = when (level.lowercase()) {
