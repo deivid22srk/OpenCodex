@@ -16,6 +16,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Regressão de protocolo contra o binário REAL do codex 0.172.0 (BUG-001/003):
+  # matriz de comandos com o env corrigido + persistência/listagem de threads
+  # com os EXATOS params de CodexClient.listThreads(). Provedor-modelo mockado
+  # (scripts/bugfix/mock_responses_provider.py) — sem credenciais reais.
+  protocol-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download codex 0.172.0 (x86_64-musl, versão fixada do app)
+        run: |
+          curl -sSL -o /tmp/codex.tar.gz \
+            https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-x86_64-unknown-linux-musl.tar.gz
+          echo "0b99526c185a4425fe96a2214fb7b6a6a7f7c1471883b7afbebe97e15e83e79e  /tmp/codex.tar.gz" | sha256sum -c -
+          tar xzf /tmp/codex.tar.gz -C /tmp
+          /tmp/codex-x86_64-unknown-linux-musl --version
+
+      - name: Matriz de comandos (BUG-001 — assert nos comandos core)
+        run: |
+          python3 scripts/bugfix/app_server_matrix.py \
+            --binary /tmp/codex-x86_64-unknown-linux-musl \
+            --env fixed --assert-core
+
+      - name: Persistência e listagem de conversas (BUG-003)
+        run: |
+          python3 scripts/bugfix/thread_persistence_test.py /tmp/codex-x86_64-unknown-linux-musl
+
+      - name: Upload dos relatórios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: protocol-parity-reports
+          path: |
+            /tmp/bugfix-matrix-fixed/report.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   apk:
     runs-on: ubuntu-24.04
     steps:
