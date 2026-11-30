@@ -266,6 +266,11 @@
         <item quantity="many">%d lines</item>
         <item quantity="other">%d lines</item>
     </plurals>
+    <plurals name="oc_diff_hidden_lines">
+        <item quantity="one">+%d hidden line</item>
+        <item quantity="many">+%d hidden lines</item>
+        <item quantity="other">+%d hidden lines</item>
+    </plurals>
 
     <!-- Approval -->
     <string name="oc_approval_requested_by">%s requests approval</string>

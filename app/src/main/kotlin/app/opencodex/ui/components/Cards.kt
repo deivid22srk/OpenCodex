@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -143,7 +147,7 @@ private fun TextMessage(message: ChatMessage) {
 }
 
 @Composable
-private fun StreamingCursor() {
+internal fun StreamingCursor() {
     val c = OCColors.current
     // Reduce motion: cursor estático (sem pulso infinito) — especificação §2.5.
     val reducedMotion = rememberReducedMotion()
@@ -234,13 +238,15 @@ fun CommandCard(command: CommandInfo) {
             )
         }
         Spacer(Modifier.height(OCSpace.md))
+        val commandScroll = rememberScrollState()
         Text(
             command.command,
             fontFamily = FontFamily.Monospace,
             style = OCType.mono.copy(color = c.text),
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalFadeEdge(commandScroll, c.surface)
+                .horizontalScroll(commandScroll),
         )
         if (expanded) {
             Spacer(Modifier.height(OCSpace.md))
@@ -255,13 +261,15 @@ fun CommandCard(command: CommandInfo) {
                 }
             }
             Spacer(Modifier.height(OCSpace.xs))
+            val outputScroll = rememberScrollState()
             Text(
                 command.output.ifBlank { stringResource(R.string.oc_command_no_output) },
                 fontFamily = FontFamily.Monospace,
                 style = OCType.mono.copy(color = c.textMuted),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalFadeEdge(outputScroll, c.surface)
+                    .horizontalScroll(outputScroll),
             )
         }
     }
@@ -279,18 +287,39 @@ private fun formatDuration(ms: Long): String = when {
     else -> stringResource(R.string.oc_duration_min_s, ms / 60_000, (ms % 60_000) / 1_000)
 }
 
+/**
+ * Linhas de patch visíveis com o diff colapsado — R3 problema 6: diffs longos
+ * não renderizam tudo de uma vez; o restante vira indicador "+N linhas ocultas"
+ * (expansão sob demanda). Diffs curtos (≤ este valor) ficam intactos.
+ */
+private const val DIFF_COLLAPSED_LINES = 14
+
 /** Diff com modo unificado e lado a lado. */
 @Composable
 fun DiffCard(diff: DiffInfo) {
     val c = OCColors.current
     var sideBySide by remember { mutableStateOf(false) }
+    var expanded by remember(diff.patch) { mutableStateOf(false) }
     val patchLines = remember(diff.patch) { diff.patch.replace("\r\n", "\n").lineSequence().toList() }
+    val visibleLines = if (expanded) patchLines else patchLines.take(DIFF_COLLAPSED_LINES)
+    val hiddenLines = patchLines.size - visibleLines.size
+    val unifiedScroll = rememberScrollState()
+    val sideScroll = rememberScrollState()
+    val pathScroll = rememberScrollState()
+    // R3 problema 6: o card anuncia o TOTAL de linhas ao TalkBack — o viewport
+    // pode estar colapsado (o indicador "+N linhas ocultas" complementa).
+    val totalLinesDescription = pluralStringResource(
+        R.plurals.oc_diff_line_count,
+        patchLines.size,
+        patchLines.size,
+    )
 
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs)
             .background(c.surface, RoundedCornerShape(OCRadius.lg))
+            .semantics { contentDescription = "${diff.path}, $totalLinesDescription" }
             .padding(OCSpace.lg),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -300,7 +329,8 @@ fun DiffCard(diff: DiffInfo) {
                 color = c.text,
                 modifier = Modifier
                     .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalFadeEdge(pathScroll, c.surface)
+                    .horizontalScroll(pathScroll),
             )
             Spacer(Modifier.width(OCSpace.sm))
             Text("+${diff.added}", color = c.green, style = OCType.labelSmall)
@@ -327,14 +357,44 @@ fun DiffCard(diff: DiffInfo) {
         }
         Spacer(Modifier.height(OCSpace.md))
         if (sideBySide) {
-            DiffSideBySide(patchLines, c)
+            DiffSideBySide(visibleLines, c, sideScroll)
         } else {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalFadeEdge(unifiedScroll, c.surface)
+                    .horizontalScroll(unifiedScroll),
             ) {
-                patchLines.forEach { line -> DiffLine(line, c) }
+                visibleLines.forEach { line -> DiffLine(line, c) }
+            }
+        }
+        if (hiddenLines > 0) {
+            // R3 problema 6: affordance EXPLÍCITA das linhas fora do bloco
+            // visível — o scroll horizontal permanece, mas o corte seco não
+            // lê mais como truncamento: o indicador diz quantas linhas faltam
+            // e expande o diff completo (alvo ≥ 48 dp, papel Button).
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = OCSpace.xs)
+                    .heightIn(min = OCSize.touch)
+                    .clip(RoundedCornerShape(OCRadius.sm))
+                    .clickable(role = Role.Button) { expanded = true }
+                    .padding(horizontal = OCSpace.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    pluralStringResource(R.plurals.oc_diff_hidden_lines, hiddenLines, hiddenLines),
+                    style = OCType.labelMedium,
+                    color = c.purple,
+                )
+                Spacer(Modifier.width(OCSpace.xs))
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = c.purple,
+                    modifier = Modifier.size(OCSize.iconInline),
+                )
             }
         }
     }
@@ -381,6 +441,7 @@ private fun DiffLine(line: String, c: app.opencodex.ui.theme.OCColors) {
 private fun DiffSideBySide(
     lines: List<String>,
     c: app.opencodex.ui.theme.OCColors,
+    scroll: ScrollState,
 ) {
     val old = mutableListOf<String>()
     val new = mutableListOf<String>()
@@ -396,7 +457,12 @@ private fun DiffSideBySide(
         }
     }
     val maxRows = maxOf(old.size, new.size)
-    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .horizontalFadeEdge(scroll, c.surface)
+            .horizontalScroll(scroll),
+    ) {
         repeat(maxRows) { index ->
             Row {
                 Box(Modifier.width(220.dp)) {

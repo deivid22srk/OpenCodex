@@ -101,9 +101,12 @@ internal val fakeDiffs = listOf(
     ),
     DiffInfo(
         path = "app/src/main/res/values/strings.xml",
-        patch = "@@ -300,7 +300,6 @@\n-    <string name=\"oc_old_key\">valor antigo</string>\n     <string name=\"oc_other\">outro</string>\n     <string name=\"oc_next\">próximo</string>",
-        added = 0,
-        removed = 1,
+        // R4 (problema 6): patch com > 14 linhas para EVIDENCIAR o indicador
+        // "+N linhas ocultas" do DiffCard nos screenshots (diffs curtos
+        // permanecem intactos).
+        patch = "@@ -300,14 +300,17 @@\n-    <string name=\"oc_old_key\">valor antigo</string>\n-    <string name=\"oc_legacy_flag\">1</string>\n-    <string name=\"oc_removed_hint\">dica removida</string>\n+    <string name=\"oc_diff_unified\">Unificado</string>\n+    <string name=\"oc_diff_side_by_side\">Lado a lado</string>\n+    <string name=\"oc_diff_hidden_lines\">Linhas ocultas</string>\n     <string name=\"oc_other\">outro</string>\n     <string name=\"oc_next\">próximo</string>\n     <string name=\"oc_panel_title\">Recursos</string>\n     <string name=\"oc_panel_models_header\">Modelos</string>\n     <string name=\"oc_panel_threads_header\">Conversas</string>\n     <string name=\"oc_panel_files_header\">Arquivos</string>\n     <string name=\"oc_panel_status_header\">Status</string>\n+    <string name=\"oc_panel_security_header\">Segurança</string>\n+    <string name=\"oc_panel_loading\">Carregando…</string>\n+    <string name=\"oc_panel_empty_models\">Nenhum modelo</string>\n+    <string name=\"oc_panel_empty_threads\">Nenhuma conversa</string>",
+        added = 7,
+        removed = 3,
     ),
 )
 
@@ -180,7 +183,9 @@ internal val fakePanelDiffs = listOf(
     ),
     DiffEntry(
         path = "app/src/main/res/values/strings.xml",
-        patch = "@@ -318,4 +318,9 @@\n <resources>\n-    <string name=\"old\">x</string>\n+    <string name=\"new\">y</string>\n+    <string name=\"extra\">z</string>\n </resources>",
+        // R4 (problema 6): > 14 linhas para evidenciar o indicador
+        // "+N linhas ocultas" do DiffCard no screenshot do painel.
+        patch = "@@ -318,4 +318,15 @@\n <resources>\n-    <string name=\"old\">x</string>\n+    <string name=\"new\">y</string>\n+    <string name=\"extra\">z</string>\n+    <string name=\"oc_diff_unified\">Unificado</string>\n+    <string name=\"oc_diff_side_by_side\">Lado a lado</string>\n     <string name=\"oc_next\">próximo</string>\n     <string name=\"oc_panel_title\">Recursos</string>\n     <string name=\"oc_panel_models_header\">Modelos</string>\n     <string name=\"oc_panel_threads_header\">Conversas</string>\n     <string name=\"oc_panel_files_header\">Arquivos</string>\n     <string name=\"oc_panel_status_header\">Status</string>\n+    <string name=\"oc_panel_security_header\">Segurança</string>\n+    <string name=\"oc_panel_loading\">Carregando…</string>\n+    <string name=\"oc_panel_empty_models\">Nenhum modelo</string>\n </resources>",
     ),
 )
 

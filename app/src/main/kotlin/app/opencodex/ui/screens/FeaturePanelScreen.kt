@@ -1,6 +1,7 @@
 package app.opencodex.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,7 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -72,6 +76,7 @@ import app.opencodex.ui.components.OcChip
 import app.opencodex.ui.components.OcTextField
 import app.opencodex.ui.components.PanelTab
 import app.opencodex.ui.components.SkeletonList
+import app.opencodex.ui.components.horizontalFadeEdge
 import app.opencodex.ui.theme.LocalOCColors
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCLightColors
@@ -182,13 +187,28 @@ internal fun ModelCard(
     onEffort: (String) -> Unit,
 ) {
     val c = OCColors.current
+    // R3 problema 2: o sheet é SEMPRE claro e nele `surface` == `surfaceSheet`
+    // (branco sobre branco) — o card INATIVO sumia e era clicável sem
+    // affordance. Escala de superfícies do §2.1 restabelecida: inativo =
+    // `surfaceSheetControl` + borda `stroke`; selecionado = tint roxo
+    // PRÉ-MISTURADO (lerp sobre `surfaceSheet` — sem alpha empilhado, regra do
+    // §2.1) + borda `purple`. A diferença é visível nos dois temas (o painel
+    // usa a paleta clara sempre).
+    val cardShape = RoundedCornerShape(OCRadius.md)
+    val cardBackground = if (active) lerp(c.surfaceSheet, c.purple, 0.12f) else c.surfaceSheetControl
+    val cardBorder = if (active) c.purple else c.stroke
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.xs)
-            .clip(RoundedCornerShape(OCRadius.md))
-            .background(if (active) c.surfaceHigh else c.surface)
-            .clickable(onClick = onSelect)
+            .clip(cardShape)
+            .background(cardBackground)
+            .border(OCSize.divider, cardBorder, cardShape)
+            .selectable(
+                selected = active,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
             .padding(OCSpace.lg),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,8 +239,14 @@ internal fun ModelCard(
         }
         if (active && model.efforts.isNotEmpty()) {
             Spacer(Modifier.height(OCSpace.sm))
+            val effortsScroll = rememberScrollState()
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                Modifier
+                    .fillMaxWidth()
+                    // R3 problema 7: fade de continuação também no painel — a
+                    // cor é o fundo REAL do card selecionado (tint roxo).
+                    .horizontalFadeEdge(effortsScroll, cardBackground)
+                    .horizontalScroll(effortsScroll),
                 horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
             ) {
                 model.efforts.forEach { option ->
@@ -294,13 +320,19 @@ private fun SecurityTab(feature: FeatureViewModel) {
 @Composable
 private fun OptionRow(label: String, detail: String, active: Boolean, onClick: () -> Unit) {
     val c = OCColors.current
+    // R3 problema 2: mesma escala de superfícies do [ModelCard] — o inativo
+    // era `surface` sobre o sheet branco (invisível no tema claro).
+    val rowShape = RoundedCornerShape(OCRadius.md)
+    val rowBackground = if (active) lerp(c.surfaceSheet, c.purple, 0.12f) else c.surfaceSheetControl
+    val rowBorder = if (active) c.purple else c.stroke
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.xs)
-            .clip(RoundedCornerShape(OCRadius.md))
-            .background(if (active) c.surfaceHigh else c.surface)
-            .clickable(onClick = onClick)
+            .clip(rowShape)
+            .background(rowBackground)
+            .border(OCSize.divider, rowBorder, rowShape)
+            .selectable(selected = active, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = OCSize.row)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -310,7 +342,14 @@ private fun OptionRow(label: String, detail: String, active: Boolean, onClick: (
             Modifier
                 .size(OCSize.chipHeight)
                 .clip(CircleShape)
-                .background(if (active) c.purple else c.surfaceHigh),
+                .background(if (active) c.purple else c.surfaceSheet)
+                .then(
+                    if (!active) {
+                        Modifier.border(OCSize.divider, c.strokeStrong, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (active) {
@@ -476,7 +515,7 @@ private fun ThreadRowCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(OCRadius.md))
                 .background(c.surfaceHigh)
-                .clickable(onClick = onOpen)
+                .clickable(role = Role.Button, onClick = onOpen)
                 .heightIn(min = OCSize.row)
                 .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -638,13 +677,16 @@ private fun FilesTab(feature: FeatureViewModel, onOpenFilesScreen: () -> Unit) {
 @Composable
 private fun FileMatchRow(match: FileMatch, onClick: () -> Unit) {
     val c = OCColors.current
+    // R3 problema 2: `surface` sobre o sheet branco era invisível — o row
+    // clicável usa `surfaceSheetControl` + borda `stroke` (escala §2.1).
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.xs)
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surface)
-            .clickable(onClick = onClick)
+            .background(c.surfaceSheetControl)
+            .border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.md))
+            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = OCSize.touch)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -684,7 +726,7 @@ private fun OpenReaderEntry(onOpen: () -> Unit) {
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)
             .clip(RoundedCornerShape(OCRadius.md))
             .background(c.surfaceHigh)
-            .clickable(onClick = onOpen)
+            .clickable(role = Role.Button, onClick = onOpen)
             .heightIn(min = OCSize.row)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -875,7 +917,7 @@ private fun PanelHeader(title: String, action: String? = null, onAction: () -> U
                 modifier = Modifier
                     .heightIn(min = OCSize.touch)
                     .clip(RoundedCornerShape(OCRadius.sm))
-                    .clickable(onClick = onAction)
+                    .clickable(role = Role.Button, onClick = onAction)
                     .padding(horizontal = OCSpace.sm),
                 textAlign = TextAlign.Center,
             )

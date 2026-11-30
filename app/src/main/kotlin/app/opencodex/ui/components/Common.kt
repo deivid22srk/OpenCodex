@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -232,7 +233,7 @@ fun SmallPill(
                 Modifier
             },
         )
-        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
     Row(base, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text,
@@ -260,7 +261,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
                 modifier = Modifier
                     .heightIn(min = OCSize.touch)
                     .clip(RoundedCornerShape(OCRadius.sm))
-                    .clickable(onClick = onAction)
+                    .clickable(role = Role.Button, onClick = onAction)
                     .padding(horizontal = OCSpace.sm),
                 textAlign = TextAlign.Center,
             )

@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,6 +63,7 @@ import app.opencodex.ui.components.EmptyState
 import app.opencodex.ui.components.StatusPill
 import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.components.ThinkingDots
+import app.opencodex.ui.components.horizontalFadeEdge
 import app.opencodex.ui.components.rememberIsOnline
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
@@ -266,10 +268,15 @@ internal fun StatusPillsRow(
     approvalPill: String,
     sandboxUntrusted: Boolean,
 ) {
+    val c = OCColors.current
+    val pillsScroll = rememberScrollState()
     Row(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            // R3 problema 7: fade de continuação — pills fora do viewport não
+            // cortam "a seco" na borda (a cor é o fundo real do chat).
+            .horizontalFadeEdge(pillsScroll, c.bg)
+            .horizontalScroll(pillsScroll)
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
         horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -289,10 +296,14 @@ internal fun CommandChipsRow(
     onCommand: (FeatureCommandId) -> Unit,
 ) {
     val c = OCColors.current
+    val chipsScroll = rememberScrollState()
     Row(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            // R3 problema 7: fade de continuação — o último chip visível não
+            // corta "a seco" na borda (a cor é o fundo real do chat).
+            .horizontalFadeEdge(chipsScroll, c.bg)
+            .horizontalScroll(chipsScroll)
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.xs),
         horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
     ) {
@@ -360,7 +371,7 @@ private fun MentionDropdown(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = OCSize.touch)
-                        .clickable { onPick(match.path) }
+                        .clickable(role = Role.Button) { onPick(match.path) }
                         .padding(horizontal = OCSpace.md, vertical = OCSpace.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -18,6 +18,8 @@ import app.opencodex.R
 import app.opencodex.features.featureCommands
 import app.opencodex.ui.components.ApprovalSheet
 import app.opencodex.ui.components.ComposerBar
+import app.opencodex.ui.components.ErrorStateCompact
+import app.opencodex.ui.components.SectionHeader
 import app.opencodex.ui.screens.ChatMessageList
 import app.opencodex.ui.screens.ChangesScreen
 import app.opencodex.ui.screens.CommandChipsRow
@@ -82,14 +84,26 @@ import org.robolectric.annotation.GraphicsMode
  *
  * Device virtual: [RobolectricDeviceQualifiers.Pixel6] (411×914 dp, 420 dpi,
  * compacto) — a paleta light/dark é injetada explicitamente via
- * [OpenCodexTheme] (não segue o "sistema" do Robolectric). pt-BR vem dos
- * recursos default do app; [Locale] é fixado para formatação determinística.
+ * [OpenCodexTheme] (não segue o "sistema" do Robolectric).
+ *
+ * Locale dos PNGs (R3 problema 3): quem resolve RECURSOS é o qualifier do
+ * device, não `Locale.setDefault` — por isso o `@Config` INCLUI `pt-rBR` na
+ * cadeia de qualifiers. A posição é no INÍCIO ("pt-rBR-w411dp-h914dp-…") e
+ * não no fim: o parser de qualifiers do Robolectric é o port do AAPT
+ * (ConfigDescription) e exige a ORDEM do Android (locale vem antes de
+ * largura/altura/densidade) — "…-nonav-pt-rBR" rejeita com
+ * IllegalArgumentException. Com o locale no qualifier, os recursos DEFAULT
+ * do app (values/, pt-BR) vencem `values-en` nos PNGs. O
+ * [Locale.setDefault(pt-BR)] do setUp fica APENAS para formatação de
+ * datas/números determinística (não afeta resolução de recursos).
+ *
  * Animações infinitas são congeladas (mainClock com autoAdvance off + tempo
- * virtual) para tornar a regressão visual estável.
+ * virtual) para tornar a regressão visual estável — os frames de MOTION em
+ * si ficam no [MotionFramesTest].
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = RobolectricDeviceQualifiers.Pixel6)
+@Config(sdk = [34], qualifiers = "pt-rBR-" + RobolectricDeviceQualifiers.Pixel6)
 class ScreenshotsTest {
 
     /** Gate ANTES do compose rule: sem a flag, o teste pula antes de lançar a activity. */
@@ -367,7 +381,10 @@ class ScreenshotsTest {
     fun home_dark_font13() = capture("home_dark_font13", dark = true, fontScale = 1.3f, content = homeContent())
 
     @Test
-    @Config(sdk = [34], qualifiers = "w840dp-h1200dp-420dpi")
+    // R3 problema 3: mesmo locale pt-rBR do qualificador de classe — os PNGs
+    // do tablet também renderizam os recursos default (pt-BR). O locale fica
+    // NO INÍCIO da cadeia: ordem AAPT (locale antes de w/h/dpi).
+    @Config(sdk = [34], qualifiers = "pt-rBR-w840dp-h1200dp-420dpi")
     fun home_light_tablet() = capture("home_light_tablet", dark = false, content = homeContent())
 
     // ------------------------------------------------------------ settings
@@ -422,7 +439,44 @@ class ScreenshotsTest {
         )
     }
 
+    /**
+     * Aba Modelos do painel em estado de ERRO (R4, pedido do Crítico — fecha a
+     * ressalva do critério 6 "estados de erro das abas code-only"). O
+     * FeatureViewModel exige o runtime real (AppContainer/CodexClient), então
+     * a SEÇÃO VISUAL da aba é montada com o mesmo [ErrorStateCompact] wireado
+     * pelo 3-a (`ModelsTab` → `modelsError != null && models.isEmpty()`) e os
+     * mesmos recursos/cores do preview. Regra do design: sheet SEMPRE claro.
+     */
+    private fun panelModelsErrorContent() = @Composable {
+        CompositionLocalProvider(LocalOCColors provides OCLightColors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(OCColors.current.surfaceSheet)
+                    .padding(vertical = OCSpace.md),
+            ) {
+                SectionHeader(
+                    title = stringResource(R.string.oc_panel_models_header),
+                    action = stringResource(R.string.oc_action_refresh),
+                    onAction = {},
+                )
+                ErrorStateCompact(
+                    title = stringResource(R.string.oc_state_error_models_title),
+                    detail = stringResource(R.string.oc_state_error_detail_generic),
+                    onRetry = {},
+                )
+            }
+        }
+    }
+
     // -------------------------------------------------- sheets/seções visuais
+
+    @Test
+    // R4 (pedido do Crítico): paridade light/dark do ApprovalSheet — a regra
+    // do design (sheet sempre claro) é visível comparando com o dark.
+    fun approval_sheet_light() = capture("approval_sheet_light", dark = false) {
+        ApprovalSheet(request = fakeApprovalRequest, onChoice = {}, onDismiss = {})
+    }
 
     @Test
     fun approval_sheet_dark() = capture("approval_sheet_dark", dark = true) {
@@ -437,4 +491,7 @@ class ScreenshotsTest {
 
     @Test
     fun panel_tabs_dark() = capture("panel_tabs_dark", dark = true, content = panelTabsContent())
+
+    @Test
+    fun panel_models_error_dark() = capture("panel_models_error_dark", dark = true, content = panelModelsErrorContent())
 }

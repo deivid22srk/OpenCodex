@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.opencodex.R
 import app.opencodex.codex.ThreadSummary
 import app.opencodex.ui.theme.OpenCodexTheme
@@ -146,8 +147,12 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = OCSpace.section + OCSize.button + OCSpace.xxxl),
             ) {
                 item(key = "home-header") {
+                    // R3 problema 5: SEM heightIn fixa — a linha cresce com o
+                    // wrap do subtítulo em fontScale alto (maxLines = 2 no
+                    // subtítulo abaixo) e o padding vertical (xl) mantém o
+                    // respiro header → 1ª row no ritmo da lista.
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.lg),
+                        Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.xl),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ThemeIcon(size = 34.dp)
@@ -167,8 +172,13 @@ fun HomeScreen(
                                     visible.size,
                                     visible.size,
                                 ),
-                                style = OCType.labelSmall,
+                                // R3 problema 5: em fontScale 1.3 o wrap é ACEITO —
+                                // mas deliberado: 2 linhas com interlinha próprio
+                                // (16 sp), nunca espremido nem cortado.
+                                style = OCType.labelSmall.copy(lineHeight = 16.sp),
                                 color = c.textMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         IconButton(onClick = onOpenPanel, modifier = Modifier.size(OCSize.touch)) {
@@ -279,16 +289,12 @@ fun HomeScreen(
                         }
                     }
                     items(visible, key = { it.id }) { thread ->
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            ThreadRow(
-                                thread,
-                                card = wide,
-                                modifier = if (wide) Modifier.widthIn(max = 520.dp) else Modifier,
-                            ) { onOpenThread(thread.id) }
-                        }
+                        // R3 problema 1: UM só raio de largura em `wide` — os
+                        // cards compartilham a MESMA coluna de 720 dp
+                        // (`OCWindow.contentMax`, já aplicado ao LazyColumn
+                        // acima) do header e do banner de sync; sem o cap de
+                        // 520 dp que desalinhava as colunas no tablet.
+                        ThreadRow(thread, card = wide) { onOpenThread(thread.id) }
                     }
                 }
             }
