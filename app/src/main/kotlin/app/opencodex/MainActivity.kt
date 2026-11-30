@@ -45,6 +45,8 @@ import app.opencodex.features.FeatureViewModel
 import app.opencodex.features.FeatureViewModelFactory
 import app.opencodex.ui.AppViewModel
 import app.opencodex.ui.AppViewModelFactory
+import app.opencodex.virtualenv.ui.VirtualEnvViewModel
+import app.opencodex.virtualenv.ui.VirtualEnvViewModelFactory
 import app.opencodex.ui.Screen
 import app.opencodex.ui.components.ApprovalSheet
 import app.opencodex.ui.components.FeaturePanelSheet
@@ -62,6 +64,7 @@ import app.opencodex.ui.screens.LoginScreen
 import app.opencodex.ui.screens.ProviderScreen
 import app.opencodex.ui.screens.SetupScreen
 import app.opencodex.ui.screens.SettingsScreen
+import app.opencodex.ui.screens.VirtualEnvScreen
 import app.opencodex.ui.screens.WelcomeScreen
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCMotion
@@ -111,6 +114,9 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
 
     val featureVm: FeatureViewModel = viewModel(factory = FeatureViewModelFactory(AppContainer.instance))
     val featureMessage by featureVm.message.collectAsStateWithLifecycle()
+
+    // Ambiente virtual (sandbox): VM criado no escopo da Activity; consumido pela tela.
+    val virtualEnvVm: VirtualEnvViewModel = viewModel(factory = VirtualEnvViewModelFactory(AppContainer.instance))
 
     var featurePanel by rememberSaveable { mutableStateOf(false) }
     var panelTab by rememberSaveable { mutableStateOf(PanelTab.MODELS) }
@@ -206,6 +212,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     onNewThread = { vm.newThread() },
                     onOpenSettings = { vm.navigate(Screen.Settings) },
                     onOpenChanges = { vm.navigate(Screen.Changes) },
+                    onOpenSandbox = { vm.navigate(Screen.VirtualEnv) },
                     onOpenPanel = { featurePanel = true },
                 )
 
@@ -223,6 +230,10 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     onDraftRestored = { vm.clearDraftRestore() },
                 )
 
+                Screen.VirtualEnv -> VirtualEnvScreen(
+                    vm = virtualEnvVm,
+                    onBack = { vm.navigate(Screen.Home) },
+                )
                 Screen.Changes -> ChangesScreen(diffs = diffs, onBack = { vm.navigate(Screen.Home) })
                 Screen.Files -> FilesScreen(
                     files = files,

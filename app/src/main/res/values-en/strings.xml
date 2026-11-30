@@ -413,4 +413,31 @@
     <string name="oc_runtime_error_codex_missing">Codex is not installed yet</string>
     <string name="oc_runtime_error_not_active">The Codex runtime is not running</string>
     <string name="oc_runtime_error_died">The Codex runtime was terminated: %1$s</string>
+
+    <!-- Virtual environment (app sandbox) -->
+    <string name="oc_venv_title">Virtual environment</string>
+    <string name="oc_venv_mode_instrumented">Sandbox · instrumented mode</string>
+    <string name="oc_venv_readiness_title">Sandbox permissions</string>
+    <string name="oc_venv_accessibility">Accessibility service</string>
+    <string name="oc_venv_capture">Screen capture</string>
+    <string name="oc_venv_ready">Active</string>
+    <string name="oc_venv_missing">Inactive</string>
+    <string name="oc_venv_enable">Enable</string>
+    <string name="oc_venv_grant">Grant</string>
+    <string name="oc_venv_install_title">Install APK into sandbox</string>
+    <string name="oc_venv_install_label">APK path</string>
+    <string name="oc_venv_install_hint">content:// or file path of the APK</string>
+    <string name="oc_venv_install_action">Install</string>
+    <string name="oc_venv_apps_title">Virtual apps</string>
+    <string name="oc_venv_empty_title">No apps in the sandbox</string>
+    <string name="oc_venv_empty_message">Install an APK to start testing, controlling and diagnosing apps.</string>
+    <string name="oc_venv_installed">On device</string>
+    <string name="oc_venv_staged_only">Sandbox only</string>
+    <string name="oc_venv_launch">Launch</string>
+    <string name="oc_venv_stop">Stop</string>
+    <string name="oc_venv_diagnose">Diagnose</string>
+    <string name="oc_venv_uninstall">Remove</string>
+    <string name="oc_venv_console_title">Last output (JSON)</string>
+    <string name="oc_venv_dismiss">Dismiss</string>
+    <string name="oc_home_open_sandbox">Virtual environment</string>
 </resources>

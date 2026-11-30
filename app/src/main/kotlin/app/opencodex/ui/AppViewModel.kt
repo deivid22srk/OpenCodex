@@ -48,6 +48,7 @@ sealed interface Screen {
     data object Files : Screen
     data object Settings : Screen
     data object Providers : Screen
+    data object VirtualEnv : Screen
 }
 
 class AppViewModel(private val container: AppContainer) : ViewModel() {

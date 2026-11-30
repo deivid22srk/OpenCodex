@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Search
@@ -92,6 +93,7 @@ fun HomeScreen(
     onNewThread: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenChanges: () -> Unit,
+    onOpenSandbox: () -> Unit = {},
     onOpenPanel: () -> Unit = {},
     threadsError: String? = null,
     onRetryThreads: (() -> Unit)? = null,
@@ -209,6 +211,13 @@ fun HomeScreen(
                             Icon(
                                 Icons.Default.Description,
                                 contentDescription = stringResource(R.string.oc_home_open_changes),
+                                tint = c.textMuted,
+                            )
+                        }
+                        IconButton(onClick = onOpenSandbox, modifier = Modifier.size(OCSize.touch)) {
+                            Icon(
+                                Icons.Default.Android,
+                                contentDescription = stringResource(R.string.oc_home_open_sandbox),
                                 tint = c.textMuted,
                             )
                         }

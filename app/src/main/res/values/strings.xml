@@ -413,4 +413,31 @@
     <string name="oc_runtime_error_codex_missing">Codex ainda não foi instalado</string>
     <string name="oc_runtime_error_not_active">Runtime do Codex não está ativo</string>
     <string name="oc_runtime_error_died">Runtime do Codex foi encerrado: %1$s</string>
+
+    <!-- Ambiente Virtual (sandbox de apps) -->
+    <string name="oc_venv_title">Ambiente virtual</string>
+    <string name="oc_venv_mode_instrumented">Sandbox · modo instrumentado</string>
+    <string name="oc_venv_readiness_title">Permissões do sandbox</string>
+    <string name="oc_venv_accessibility">Serviço de acessibilidade</string>
+    <string name="oc_venv_capture">Captura de tela</string>
+    <string name="oc_venv_ready">Ativo</string>
+    <string name="oc_venv_missing">Inativo</string>
+    <string name="oc_venv_enable">Ativar</string>
+    <string name="oc_venv_grant">Conceder</string>
+    <string name="oc_venv_install_title">Instalar APK no sandbox</string>
+    <string name="oc_venv_install_label">Caminho do APK</string>
+    <string name="oc_venv_install_hint">content:// ou caminho de arquivo do APK</string>
+    <string name="oc_venv_install_action">Instalar</string>
+    <string name="oc_venv_apps_title">Apps virtuais</string>
+    <string name="oc_venv_empty_title">Nenhum app no sandbox</string>
+    <string name="oc_venv_empty_message">Instale um APK para começar a testar, controlar e diagnosticar apps.</string>
+    <string name="oc_venv_installed">No dispositivo</string>
+    <string name="oc_venv_staged_only">Só no sandbox</string>
+    <string name="oc_venv_launch">Iniciar</string>
+    <string name="oc_venv_stop">Parar</string>
+    <string name="oc_venv_diagnose">Diagnosticar</string>
+    <string name="oc_venv_uninstall">Remover</string>
+    <string name="oc_venv_console_title">Última saída (JSON)</string>
+    <string name="oc_venv_dismiss">Fechar</string>
+    <string name="oc_home_open_sandbox">Ambiente virtual</string>
 </resources>
