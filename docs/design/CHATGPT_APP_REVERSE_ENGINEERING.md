@@ -97,6 +97,21 @@ o executável `/usr/local/bin/codex-code-mode-host` não foi encontrado.
 Como o OpenCodex instala **somente** `codex` em `/usr/local/bin/codex`, o irmão
 nunca existia → **toda** execução de shell (`apt`, `git`, `ls`…) falhava.
 
+### Verificação empírica (sem rootfs)
+O binário oficial `codex-aarch64-unknown-linux-musl` **roda nativamente no
+Termux**. Com ele ao lado do host:
+
+```
+$ ./codex --version            → codex-cli 0.172.0
+$ ./codex-code-mode-host --help → Usage: codex-code-mode-host [--listen …]
+$ ./codex doctor --all         → feature `code_mode_host` … enabled
+```
+
+Ou seja: (a) o host é um ELF executável independente (não precisa do rootfs
+para *existir*), e (b) `code_mode_host` **já é feature flag padrão** — não é
+preciso escrever `[features].code_mode_host` no `config.toml`. O que faltava
+era **somente o binário irmão**, que agora é instalado.
+
 ### Correção implementada
 - `RuntimeConfig.CODE_MODE_HOST_URL` + `…_SHA256` pinado
   (`b6637eba…3840dc68`, asset oficial `codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz`).
@@ -107,6 +122,10 @@ nunca existia → **toda** execução de shell (`apt`, `git`, `ls`…) falhava.
   instalações antigas e o instala antes de subir o `app-server`.
 - **Configurações → “Reinstalar ambiente (execução de comandos)”** chama o
   mesmo reparo manualmente (`AppViewModel.repairEnvironment`).
+
+> Nota: uma tentativa inicial escreveu `[features] code_mode_host = true` no
+> `config.toml`; foi **removida** após o `doctor --all` provar que a flag já é
+> padrão (deixá-la seria ruído, não correção).
 
 ## 6. Limites conhecidos
 - `apt` precisa de rede e de espaço; o host **habilita** a execução, não baixa

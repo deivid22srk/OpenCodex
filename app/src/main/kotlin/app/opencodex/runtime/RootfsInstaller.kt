@@ -301,12 +301,6 @@ class RootfsInstaller(private val context: Context) {
             check_for_update_on_startup = false
             model = ${toml(model)}
             model_reasoning_effort = "medium"
-
-            # Habilita o host de "code mode": sem ela o codex se recusa a
-            # executar comandos mesmo com o binário presente
-            # ("enable `features.code_mode_host` and install ...").
-            [features]
-            code_mode_host = true
         """.trimIndent()
         val block = provider?.let {
             """
