@@ -22,13 +22,14 @@
 | `surfaceHigh` | superfícies elevadas, campos | `#24232C` | `#EDECF3` | 4.5:1 |
 | `surfaceSheet` / `onSurfaceSheet` | sheets/overlays | `#F6F6F8` / `#111114` | `#FFFFFF` / `#18171E` | 4.5:1 |
 | `stroke` / `strokeStrong` | bordas / borda forte (3:1 não-texto) | `#302F39` / `#45434F` | `#D9D7E2` / `#B8B5C4` | 3:1 |
-| `textMuted` / `textFaint` | secundário / metadados | `#A1A1AA` / `#6B6A75` | `#555263` / `#6F6C7B` | 4.5:1 (faint ≥3:1 só em texto ≥18sp bold) |
+| `textMuted` / `textFaint` | secundário / metadados | `#A1A1AA` / `#9A98A6` (rodada 2: era `#6B6A75`, 3.72:1) | `#555263` / `#67637A` (rodada 2: era `#6F6C7B`, 4.43:1 sobre `bgSoft`) | 4.5:1 (verificado: escuro 5.49–7.00:1; claro 4.76–5.77:1) |
 | `purple` (primary) | ações primárias, foco | `#A78BFA` | `#6D4BD8` | 4.5:1 sobre `surface` |
 | `pink` (secondary) | marca, usuário | `#F472B6` | `#BE3F83` | — |
 | `amber` (warning/tertiary) | avisos, "sem aprovação" | `#FBBF24` | `#8A5A00` | 4.5:1 |
 | `red` (error) | erro, "negar", sandbox | `#FB7185` | `#C02C48` | 4.5:1 |
 | `green` (success) | sucesso, diff add | `#34D399` | `#117A55` | 4.5:1 |
-| `codeKeyword/String/Number/Comment` | realce | (como hoje) | (como hoje) | 4.5:1 sobre `surface` |
+| `codeKeyword/String/Number/Comment` | realce | (como hoje) | `codeComment` claro `#656070` (rodada 3: era `#6F6C7B`, 4.43:1 sobre `bgSoft`) | 4.5:1 sobre o fundo real do CodeBlock (`bgSoft`) |
+| `authorUser` / `authorAgent` | autor das mensagens/borrões de identidade | `purple` escuro / `surfaceHigh` | `purple` claro / `text` | 4.5:1 sobre `bg`/`surface` (rodada 3) |
 | `sand0..4` | `DesertBackdrop` (idêntico nos dois temas, por design) | — | — | decorativo (WCAG 1.4.3 exceção) |
 
 Regras: proibido `alpha` sobre texto abaixo de 0.7; estados usam cor **+** texto/ícone (nunca só cor); `onPrimary` no escuro = `bg`, no claro = branco.

@@ -60,6 +60,7 @@ import app.opencodex.data.CommandInfo
 import app.opencodex.data.CommandStatus
 import app.opencodex.data.DiffInfo
 import app.opencodex.data.MessageKind
+import app.opencodex.ui.screens.fakeApprovalRequest
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
@@ -548,18 +549,12 @@ private fun SheetButton(
 private const val CARDS_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val CARDS_PREVIEW_DARK_BG = 0xFF0A0910
 
-private val previewApprovalRequest = ApprovalRequest(
-    id = "42",
-    title = "Execução de comando",
-    command = "cargo test --all",
-    reason = "O comando não está na lista de permissões da sessão.",
-)
 
 @Preview(name = "ApprovalSheet · Light", showBackground = true, backgroundColor = CARDS_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 private fun ApprovalSheetLightPreview() {
     OpenCodexTheme(darkTheme = false) {
-        ApprovalSheet(request = previewApprovalRequest, onChoice = {}, onDismiss = {})
+        ApprovalSheet(request = fakeApprovalRequest, onChoice = {}, onDismiss = {})
     }
 }
 
@@ -567,6 +562,6 @@ private fun ApprovalSheetLightPreview() {
 @Composable
 private fun ApprovalSheetDarkPreview() {
     OpenCodexTheme(darkTheme = true) {
-        ApprovalSheet(request = previewApprovalRequest, onChoice = {}, onDismiss = {})
+        ApprovalSheet(request = fakeApprovalRequest, onChoice = {}, onDismiss = {})
     }
 }

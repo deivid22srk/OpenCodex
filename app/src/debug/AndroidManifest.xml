@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Overlay SOMENTE do variant debug: declara a ComponentActivity vazia que
+     o createComposeRule() do Roborazzi/Robolectric resolve para capturar
+     screenshots na JVM (sem emulador). O variant release não inclui este
+     arquivo — o APK de produção não muda. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:theme="@style/Theme.OpenCodex"
+            android:exported="true" />
+    </application>
+</manifest>

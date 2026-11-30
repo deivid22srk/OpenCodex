@@ -189,7 +189,16 @@ val OCLightColors = OCColors(
     codeKeyword = Color(0xFF6D4BD8),
     codeString = Color(0xFF116B43),
     codeNumber = Color(0xFF8A5A00),
-    codeComment = Color(0xFF6F6C7B),
+    // P1-1 (rodada 2, problema 1): o antigo #6F6C7B dava 4.43:1 sobre bgSoft
+    // (#EFEEF4 — fundo REAL dos code blocks, `Markdown.kt` CodeBlock) e 4.36:1
+    // sobre surfaceHigh — AA fail marginal em mono 12sp. #656070 medido (WCAG
+    // 2.x, gamma sRGB): 5.64:1 sobre bg · 5.26:1 sobre bgSoft · 6.07:1 sobre
+    // surface · 5.17:1 sobre surfaceHigh · 5.02:1 sobre surfaceSheetControl —
+    // AA ≥ 4.5:1 em TODAS as superfícies claras. Mesmo matiz cinza-arroxeado
+    // do token escuro (#8E8C9A); continua o item mais apagado do realce:
+    // keyword/string/number são acentos saturados, o comentário segue o mais
+    // recessivo perceptualmente.
+    codeComment = Color(0xFF656070),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,
     sand2 = OC.Sand2,

@@ -139,7 +139,7 @@ private fun ModelsTab(feature: FeatureViewModel) {
             )
         }
         disabled[FeatureProtocol.MODEL_LIST]?.let { reason ->
-            item(key = "models-disabled") { Warning(reason) }
+            item(key = "models-disabled") { DisabledWarning(reason) }
         }
         when {
             busy && models.isEmpty() -> item(key = "models-loading") { LoadingBlock() }
@@ -174,7 +174,7 @@ private fun ModelsTab(feature: FeatureViewModel) {
 }
 
 @Composable
-private fun ModelCard(
+internal fun ModelCard(
     model: ModelOption,
     active: Boolean,
     effort: String?,
@@ -278,7 +278,7 @@ private fun SecurityTab(feature: FeatureViewModel) {
             item(key = "sec-risk") { Warning(riskWarningText(id, sandbox)) }
         }
         disabled[FeatureProtocol.CONFIG_BATCH_WRITE]?.let { reason ->
-            item(key = "sec-disabled") { Warning(reason) }
+            item(key = "sec-disabled") { DisabledWarning(reason) }
         }
         item(key = "sec-footer") {
             Text(
@@ -389,7 +389,7 @@ private fun ThreadsContent(
             )
         }
         disabled["thread/list"]?.let { reason ->
-            item(key = "threads-disabled") { Warning(reason) }
+            item(key = "threads-disabled") { DisabledWarning(reason) }
         }
         when {
             busy && threads.isEmpty() -> item(key = "threads-loading") { LoadingBlock() }
@@ -424,10 +424,10 @@ private fun ThreadsContent(
             }
         }
         disabled[FeatureProtocol.THREAD_NAME_SET]?.let { reason ->
-            item(key = "threads-disabled-name") { Warning(reason) }
+            item(key = "threads-disabled-name") { DisabledWarning(reason) }
         }
         disabled[FeatureProtocol.THREAD_DELETE]?.let { reason ->
-            item(key = "threads-disabled-delete") { Warning(reason) }
+            item(key = "threads-disabled-delete") { DisabledWarning(reason) }
         }
     }
 
@@ -609,7 +609,7 @@ private fun FilesTab(feature: FeatureViewModel, onOpenFilesScreen: () -> Unit) {
             )
         }
         disabled[FeatureProtocol.FUZZY_FILE_SEARCH]?.let { reason ->
-            item(key = "files-disabled") { Warning(reason) }
+            item(key = "files-disabled") { DisabledWarning(reason) }
         }
         if (query.isNotBlank()) {
             when {
@@ -735,7 +735,7 @@ private fun StatusTab(feature: FeatureViewModel, threadId: String?) {
 
 /** Conteúdo puro da aba Status (parametrizado para previews sem VM). */
 @Composable
-private fun StatusContent(
+internal fun StatusContent(
     status: String,
     usage: UsageView?,
     diffs: List<DiffEntry>,
@@ -767,7 +767,7 @@ private fun StatusContent(
             }
         }
         disabled[FeatureProtocol.RATE_LIMITS_READ]?.let { reason ->
-            item(key = "status-disabled") { Warning(reason) }
+            item(key = "status-disabled") { DisabledWarning(reason) }
         }
         if (statusError != null && usage == null) {
             item(key = "status-error") {
@@ -791,7 +791,7 @@ private fun StatusContent(
             )
         }
         disabled[FeatureProtocol.THREAD_TURNS_LIST]?.let { reason ->
-            item(key = "status-disabled-diffs") { Warning(reason) }
+            item(key = "status-disabled-diffs") { DisabledWarning(reason) }
         }
         if (diffs.isEmpty()) {
             item(key = "status-diffs-empty") { MiniEmpty(stringResource(R.string.oc_changes_empty_title)) }
@@ -915,29 +915,21 @@ private fun Warning(text: String) {
     )
 }
 
+/**
+ * P2-6 (rodada 3): motivo CRU do app-server (mapa `disabled`, possivelmente
+ * em outro idioma) entra em TEMPLATE localizado
+ * ("Indisponível neste servidor: %s") — a estrutura da frase é do locale;
+ * o conteúdo do servidor segue como detalhe.
+ */
+@Composable
+private fun DisabledWarning(reason: String) {
+    Warning(stringResource(R.string.oc_command_server_unavailable, reason))
+}
+
 // ---------------------------------------------------------------- Previews
 
 private const val PANEL_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val PANEL_PREVIEW_DARK_BG = 0xFF0A0910
-
-private val panelPreviewThreads = listOf(
-    ThreadOption("thr_1", "Refatorar cliente HTTP", "Extraí o retry para uma classe própria."),
-    ThreadOption("thr_2", null, "Corrigir os testes do parser de linhas JSON."),
-    ThreadOption("thr_3", "Migrar build para K2", null),
-)
-
-private val panelPreviewUsage = UsageView(usedPercent = 42, windowMinutes = 300, resetsAt = null)
-
-private val panelPreviewDiffs = listOf(
-    DiffEntry(
-        path = "app/src/main/kotlin/app/opencodex/codex/CodexClient.kt",
-        patch = "@@ -1,6 +1,8 @@\n package app.opencodex.codex\n \n+import app.opencodex.R\n import kotlinx.serialization.json.Json\n-import kotlinx.serialization.json.JsonElement\n+import kotlinx.serialization.json.JsonObject",
-    ),
-    DiffEntry(
-        path = "app/src/main/res/values/strings.xml",
-        patch = "@@ -318,4 +318,9 @@\n <resources>\n-    <string name=\"old\">x</string>\n+    <string name=\"new\">y</string>\n+    <string name=\"extra\">z</string>\n </resources>",
-    ),
-)
 
 /** Envelope visual dos previews: superfície do sheet (sempre claro) + paleta clara. */
 @Composable
@@ -960,7 +952,7 @@ private fun PanelThreadsLightPreview() {
         CompositionLocalProvider(LocalOCColors provides OCLightColors) {
             PanelPreviewShell {
                 ThreadsContent(
-                    threads = panelPreviewThreads,
+                    threads = fakePanelThreads,
                     disabled = emptyMap(),
                     busy = false,
                     threadsError = null,
@@ -983,7 +975,7 @@ private fun PanelThreadsDarkPreview() {
         CompositionLocalProvider(LocalOCColors provides OCLightColors) {
             PanelPreviewShell {
                 ThreadsContent(
-                    threads = panelPreviewThreads,
+                    threads = fakePanelThreads,
                     disabled = emptyMap(),
                     busy = false,
                     threadsError = null,
@@ -1013,8 +1005,8 @@ private fun PanelStatusLightPreview() {
             PanelPreviewShell {
                 StatusContent(
                     status = statusText,
-                    usage = panelPreviewUsage,
-                    diffs = panelPreviewDiffs,
+                    usage = fakePanelUsage,
+                    diffs = fakePanelDiffs,
                     disabled = emptyMap(),
                     busy = false,
                     statusError = null,
@@ -1039,8 +1031,8 @@ private fun PanelStatusDarkPreview() {
             PanelPreviewShell {
                 StatusContent(
                     status = statusText,
-                    usage = panelPreviewUsage,
-                    diffs = panelPreviewDiffs,
+                    usage = fakePanelUsage,
+                    diffs = fakePanelDiffs,
                     disabled = emptyMap(),
                     busy = false,
                     statusError = null,

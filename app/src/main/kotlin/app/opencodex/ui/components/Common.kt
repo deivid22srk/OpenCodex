@@ -206,6 +206,11 @@ fun SecondaryButton(
 /**
  * Etiqueta colorida translúcida. Não-clicável: altura visual estável (32 dp)
  * e `contentDescription` opcional para TalkBack. Clicável: alvo ≥ 48 dp.
+ *
+ * Estrutura baseada em `Row` (mesmo padrão de [StatusPill]): aplicar a cadeia
+ * de fundo/padding diretamente ao `Text` fazia o texto medir largura ~0 sob
+ * renderização nativa do Robolectric/Roborazzi (pílula vazia detectada por
+ * screenshot na rodada 3) — o `Row` intermediário é o caminho seguro.
  */
 @Composable
 fun SmallPill(
@@ -220,19 +225,22 @@ fun SmallPill(
         .clip(RoundedCornerShape(OCRadius.pill))
         .background(color.copy(alpha = if (OCColors.current.isDark) 0.18f else 0.14f))
         .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
-    Text(
-        text,
-        modifier = (if (onClick != null) base.clickable(onClick = onClick) else base).then(
+        .then(
             if (contentDescription != null) {
                 Modifier.semantics { this.contentDescription = contentDescription }
             } else {
                 Modifier
             },
-        ),
-        style = OCType.labelSmall,
-        color = color,
-        textAlign = TextAlign.Center,
-    )
+        )
+        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+    Row(base, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            style = OCType.labelSmall,
+            color = color,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable

@@ -81,6 +81,14 @@ android {
         abortOnError = false
         checkDependencies = true
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric + Compose (screenshots via Roborazzi): precisa dos
+            // recursos Android (strings/layouts) no classpath de teste JVM.
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -102,4 +110,31 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+
+    // Screenshots reais via Robolectric + Roborazzi (renderização JVM — sem
+    // emulador). Versões confirmadas no Maven Central / Google Maven e
+    // compatíveis com AGP 8.7.3 / Kotlin 2.0.21 / BOM 2024.10.01:
+    // - roborazzi 1.40.1: https://repo1.maven.org/maven2/io/github/takahirom/roborazzi/roborazzi/1.40.1/
+    // - robolectric 4.14.1 (suporta sdk 34/35 + NATIVE graphics):
+    //   https://repo1.maven.org/maven2/org/robolectric/robolectric/4.14.1/
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    // Activity ComponentActivity usada pelo createComposeRule (manifest).
+    testImplementation("androidx.compose.ui:ui-test-manifest")
+    // Necessário pelo roborazzi-compose (ActivityScenario/ApplicationProvider).
+    testImplementation("androidx.test:core:1.6.1")
+}
+
+tasks.withType<Test>().configureEach {
+    // Captura de screenshots (Roborazzi): ./gradlew :app:testDebugUnitTest
+    // -Dscreenshot.capture=true — Gradle NÃO herda -D do CLI em testes
+    // forkados, então a flag é encaminhada explicitamente e liga também o
+    // taskType Record do Roborazzi (captureRoboImage só grava com ele).
+    // Sem a flag os testes de screenshot pulam (assumeTrue) — CI intacto.
+    if (System.getProperty("screenshot.capture") == "true") {
+        systemProperty("screenshot.capture", "true")
+        systemProperty("roborazzi.test.record", "true")
+    }
 }

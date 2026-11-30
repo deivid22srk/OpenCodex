@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,7 +58,7 @@ import app.opencodex.ui.components.EmptyState
 import app.opencodex.ui.components.ErrorState
 import app.opencodex.ui.components.OcTextField
 import app.opencodex.ui.components.SkeletonBar
-import app.opencodex.ui.components.SmallPill
+import app.opencodex.ui.components.SyncErrorBanner
 import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
@@ -78,8 +79,10 @@ import java.util.Locale
  * P1-3 (rodada 1, problema 3): falha de rede/sync na carga NÃO vira
  * EmptyState — [threadsError] não-nulo (com lista vazia) mostra [ErrorState]
  * com "Tentar novamente" ([onRetryThreads] → `AppViewModel.refreshThreads`),
- * distinguindo "vazio real" de "falha de carga". Parâmetros opcionais (default)
- * para não quebrar hosts/previews existentes.
+ * distinguindo "vazio real" de "falha de carga". P2-3 (rodada 3): falha com
+ * lista JÁ carregada mostra [SyncErrorBanner] discreto no topo — dados stale
+ * permanecem visíveis. Parâmetros opcionais (default) para não quebrar
+ * hosts/previews existentes.
  */
 @Composable
 fun HomeScreen(
@@ -150,20 +153,20 @@ fun HomeScreen(
                         ThemeIcon(size = 34.dp)
                         Spacer(Modifier.width(OCSpace.md))
                         Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    stringResource(R.string.oc_home_threads),
-                                    style = OCType.titleLarge,
-                                    color = c.text,
-                                )
-                                Spacer(Modifier.width(OCSpace.sm))
-                                SmallPill(
-                                    stringResource(R.string.oc_home_thread_count, visible.size),
-                                    c.purple,
-                                )
-                            }
                             Text(
-                                stringResource(R.string.oc_home_subtitle),
+                                stringResource(R.string.oc_home_threads),
+                                style = OCType.titleLarge,
+                                color = c.text,
+                            )
+                            Text(
+                                // Contagem no subtítulo via plurais: mais informativa
+                                // que uma pílula de número solto e lida corretamente
+                                // pelo TalkBack ("3 conversas do Codex").
+                                pluralStringResource(
+                                    R.plurals.oc_home_subtitle_count,
+                                    visible.size,
+                                    visible.size,
+                                ),
                                 style = OCType.labelSmall,
                                 color = c.textMuted,
                             )
@@ -262,6 +265,19 @@ fun HomeScreen(
                         )
                     }
                 } else {
+                    // P2-3 (rodada 3): refresh falhou com lista EXISTENTE —
+                    // banner discreto de sync no topo (erro + retry); o
+                    // ErrorState em tela cheia segue reservado à lista vazia.
+                    if (threadsError != null) {
+                        item(key = "home-sync-banner") {
+                            SyncErrorBanner(
+                                message = threadsError,
+                                onRetry = onRetryThreads,
+                                modifier = Modifier
+                                    .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm),
+                            )
+                        }
+                    }
                     items(visible, key = { it.id }) { thread ->
                         androidx.compose.foundation.layout.Box(
                             Modifier.fillMaxWidth(),
@@ -347,7 +363,11 @@ private fun ThreadRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    thread.name ?: thread.preview?.take(48)
+                    // P2-4 (rodada 3): título derivado de CONTEÚDO — nome,
+                    // depois preview trimmed (preview só de espaços NÃO vira
+                    // título); "Conversa <id8>" é o último recurso.
+                    thread.name?.takeIf { it.isNotBlank() }
+                        ?: thread.preview?.trim()?.takeIf { it.isNotBlank() }?.take(48)
                         ?: stringResource(R.string.oc_thread_fallback_title, thread.id.take(8)),
                     style = OCType.titleSmall,
                     color = c.text,
@@ -375,33 +395,12 @@ private fun ThreadRow(
 private const val HOME_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val HOME_PREVIEW_DARK_BG = 0xFF0A0910
 
-private val homePreviewThreads = listOf(
-    ThreadSummary(
-        id = "thread-1",
-        name = "Refatorar cliente HTTP",
-        preview = "Comecei pela camada de rede: extraí o retry para uma classe própria.",
-        updatedAt = 1_733_000_000,
-    ),
-    ThreadSummary(
-        id = "thread-2",
-        name = null,
-        preview = "Corrigir os testes do JsonLineParser após a mudança de schema.",
-        updatedAt = 1_733_060_000,
-    ),
-    ThreadSummary(
-        id = "thread-3",
-        name = "Migrar build para K2",
-        preview = null,
-        updatedAt = 1_733_100_000,
-    ),
-)
-
 @Preview(name = "Home · Light", showBackground = true, backgroundColor = HOME_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 private fun HomeScreenLightPreview() {
     OpenCodexTheme(darkTheme = false) {
         HomeScreen(
-            threads = homePreviewThreads,
+            threads = fakeThreads,
             onOpenThread = {},
             onNewThread = {},
             onOpenSettings = {},
@@ -434,6 +433,25 @@ private fun HomeScreenDarkErrorPreview() {
         HomeScreen(
             threads = emptyList(),
             threadsError = "connection reset by peer",
+            onRetryThreads = {},
+            onOpenThread = {},
+            onNewThread = {},
+            onOpenSettings = {},
+            onOpenChanges = {},
+            onOpenPanel = {},
+        )
+    }
+}
+
+@Preview(name = "Home · Dark (sync falho + lista)", showBackground = true, backgroundColor = HOME_PREVIEW_DARK_BG, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomeScreenDarkSyncBannerPreview() {
+    OpenCodexTheme(darkTheme = true) {
+        // P2-3 (rodada 3): refresh falhou com lista EXISTENTE — banner discreto
+        // no topo, dados stale visíveis (erro já localizado via uiErrorFor).
+        HomeScreen(
+            threads = fakeThreads,
+            threadsError = fakeThreadsSyncError,
             onRetryThreads = {},
             onOpenThread = {},
             onNewThread = {},

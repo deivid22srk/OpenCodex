@@ -6,6 +6,7 @@ import app.opencodex.AppContainer
 import app.opencodex.R
 import app.opencodex.runtime.RuntimeConfig
 import app.opencodex.features.RiskWarningId
+import app.opencodex.ui.uiErrorFor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
@@ -165,7 +166,7 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
                     _effort.value?.takeIf { it in m.efforts } ?: m.defaultEffort
                 }
             }
-        }.onFailure { _modelsError.value = it.message.orEmpty() }
+        }.onFailure { _modelsError.value = uiErrorFor(app(), it) }
     }
 
     private suspend fun refreshConfig() {
@@ -200,7 +201,7 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         ).onSuccess {
             _threadsError.value = null
             _threads.value = it
-        }.onFailure { _threadsError.value = it.message.orEmpty() }
+        }.onFailure { _threadsError.value = uiErrorFor(app(), it) }
     }
 
     suspend fun refreshLimits() {
@@ -216,7 +217,7 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         ).onSuccess {
             _statusError.value = null
             _usage.value = it
-        }.onFailure { _statusError.value = it.message.orEmpty() }
+        }.onFailure { _statusError.value = uiErrorFor(app(), it) }
     }
 
     private fun refreshStatus() {
@@ -457,7 +458,7 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
         val params = runCatching { FeatureProtocol.fuzzySearchParams(query, RuntimeConfig.WORKSPACE) }
             .getOrElse {
                 _message.value = app().getString(R.string.oc_feature_search_invalid, it.message.orEmpty())
-                _filesError.value = it.message.orEmpty()
+                _filesError.value = uiErrorFor(app(), it)
                 return
             }
         viewModelScope.launch {
@@ -469,7 +470,7 @@ class FeatureViewModel(private val container: AppContainer) : ViewModel() {
             ).onSuccess {
                 _filesError.value = null
                 _matches.value = it.take(12)
-            }.onFailure { _filesError.value = it.message.orEmpty() }
+            }.onFailure { _filesError.value = uiErrorFor(app(), it) }
         }
     }
 

@@ -79,26 +79,11 @@ fun ChangesScreen(diffs: List<DiffInfo>, onBack: () -> Unit) {
 private const val CHANGES_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val CHANGES_PREVIEW_DARK_BG = 0xFF0A0910
 
-private val changesPreviewDiffs = listOf(
-    DiffInfo(
-        path = "app/src/main/kotlin/app/opencodex/codex/CodexClient.kt",
-        patch = "@@ -12,6 +12,8 @@\n class CodexClient(\n     private val runtime: RuntimeManager,\n ) {\n+    private val scope = CoroutineScope(SupervisorJob())\n+\n     suspend fun connect(): Result<Unit> {\n         return runtime.start()\n     }",
-        added = 2,
-        removed = 0,
-    ),
-    DiffInfo(
-        path = "app/src/main/res/values/strings.xml",
-        patch = "@@ -300,7 +300,6 @@\n-    <string name=\"oc_old_key\">valor antigo</string>\n     <string name=\"oc_other\">outro</string>\n     <string name=\"oc_next\">próximo</string>",
-        added = 0,
-        removed = 1,
-    ),
-)
-
 @Preview(name = "Changes · Light (2 diffs)", showBackground = true, backgroundColor = CHANGES_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 private fun ChangesScreenLightPreview() {
     OpenCodexTheme(darkTheme = false) {
-        ChangesScreen(diffs = changesPreviewDiffs, onBack = {})
+        ChangesScreen(diffs = fakeDiffs, onBack = {})
     }
 }
 
@@ -106,6 +91,6 @@ private fun ChangesScreenLightPreview() {
 @Composable
 private fun ChangesScreenDarkPreview() {
     OpenCodexTheme(darkTheme = true) {
-        ChangesScreen(diffs = changesPreviewDiffs, onBack = {})
+        ChangesScreen(diffs = fakeDiffs, onBack = {})
     }
 }

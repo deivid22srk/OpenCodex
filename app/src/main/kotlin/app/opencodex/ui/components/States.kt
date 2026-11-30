@@ -164,6 +164,62 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
+ * Banner discreto de FALHA DE SYNC com dados já em tela: a lista stale
+ * permanece visível e este banner ocupa o TOPO com o erro (texto já
+ * localizado na origem via `uiErrorFor`) + ação "Tentar novamente".
+ * P2-3 (rodada 2, problema 3): fecha o contrato §4 — o [ErrorState] em tela
+ * cheia continua reservado para lista vazia. Mesmo padrão visual do
+ * [OfflineBanner] (superfície alta, cantos md) e do [PendingApprovalBanner]
+ * (ação em TextButton); anunciado por TalkBack via `liveRegion` polite.
+ */
+@Composable
+fun SyncErrorBanner(
+    message: String,
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    if (message.isBlank()) return
+    val c = OCColors.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceHigh)
+            .padding(start = OCSpace.lg, end = OCSpace.xs, top = OCSpace.xs, bottom = OCSpace.xs)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OCSpace.sm),
+    ) {
+        Icon(
+            Icons.Default.ErrorOutline,
+            contentDescription = null,
+            tint = c.red,
+            modifier = Modifier.size(OCSize.iconInline),
+        )
+        Text(
+            message,
+            style = OCType.labelMedium,
+            color = c.text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (onRetry != null) {
+            TextButton(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = OCSize.touch),
+            ) {
+                Text(
+                    stringResource(R.string.oc_setup_retry),
+                    style = OCType.labelLarge,
+                    color = c.purple,
+                )
+            }
+        }
+    }
+}
+
+/**
  * Aprovação pendente depois que o usuário FECHOU (não negou) o sheet:
  * discreto, no topo, com ação "Revisar" que reabre o [ApprovalSheet].
  * Anunciado por TalkBack via `liveRegion` polite.

@@ -47,6 +47,32 @@ Na primeira abertura, o app baixa o ambiente (~70 MB de rootfs + ~120 MB do Code
 - `docs/DESIGN.md` — palette, tipografia e componentes extraídos das imagens.
 - `docs/ARCHITECTURE.md` — decisões e limitações.
 - `docs/CODEX_LIB_ANALYSIS.md` — por que o binário oficial no proot (opção A) e não uma lib JNI.
+- `docs/design/00_AUDIT.md` — auditoria de UI/UX da branch `feat/ui-ux-redesign`.
+- `docs/design/01_RESEARCH.md` — pesquisa (M3, WCAG 2.2, NN/g) e decisões com fontes.
+- `docs/design/02_DESIGN_SYSTEM.md` — tokens, componentes, motion e regras de acessibilidade.
+- `docs/design/BUGS_FOUND.md` — bugs encontrados/corrigidos durante o redesign.
+- `docs/design/ITERATION_LOG.md` e `docs/design/reviews/` — loop Criador × Crítico.
+
+## Screenshots
+
+Capturas **renderizadas de verdade** (Roborazzi + Robolectric, JVM — pixels do Compose real, tema pt-BR/EN conforme locale) vivem em [`docs/design/screenshots/`](docs/design/screenshots/): 10 telas em light/dark, variantes com fontScale 1.3 e largura de tablet, sheet de aprovação, painel de recursos e estados de erro/empty.
+
+<p>
+  <img src="docs/design/screenshots/home_dark.png" width="220" alt="Home dark">
+  <img src="docs/design/screenshots/chat_visual_dark.png" width="220" alt="Chat dark">
+  <img src="docs/design/screenshots/setup_dark.png" width="220" alt="Setup dark">
+  <img src="docs/design/screenshots/changes_dark.png" width="220" alt="Changes dark">
+</p>
+
+Regenerar localmente (JDK 17+ e Android SDK 35; não precisa de emulador):
+
+```bash
+./gradlew :app:testDebugUnitTest --no-daemon -Dscreenshot.capture=true
+# PNGs em docs/design/screenshots/ (26 imagens)
+```
+
+Sem a flag, os 26 testes de screenshot pulam — `lintRelease testReleaseUnitTest assembleRelease` segue verde no CI sem baixar nada extra.
+
 
 ## Provedor externo e Codex local
 

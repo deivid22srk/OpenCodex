@@ -74,14 +74,17 @@
     <string name="oc_action_refresh">refresh</string>
 
     <!-- Home -->
-    <string name="oc_home_subtitle">Codex conversations</string>
     <string name="oc_home_search">Search conversations</string>
     <string name="oc_home_search_close">Close search</string>
     <string name="oc_home_open_changes">View changes</string>
     <string name="oc_home_open_settings">Settings</string>
     <string name="oc_home_new_conversation">New conversation</string>
+    <plurals name="oc_home_subtitle_count">
+        <item quantity="one">One Codex conversation</item>
+        <item quantity="other">%d Codex conversations</item>
+    </plurals>
     <string name="oc_home_threads">Conversations</string>
-    <string name="oc_home_thread_count">%d</string>
+<string name="oc_home_thread_count_plain">3</string>
     <string name="oc_home_empty_title">No conversations yet</string>
     <string name="oc_home_empty_message">Tap “New conversation” to start building with Codex.</string>
     <string name="oc_home_search_empty_title">No results</string>
@@ -238,6 +241,8 @@
     <!-- Command card -->
     <string name="oc_command_block_no_thread">Open a conversation to use this command.</string>
     <string name="oc_command_block_busy">Wait for the current turn to finish.</string>
+    <!-- P2-6 (round 3): raw app-server serverReason goes through a localized template. -->
+    <string name="oc_command_server_unavailable">Unavailable on this server: %1$s</string>
     <string name="oc_command_title">Command</string>
     <string name="oc_command_cd">Executed command</string>
     <string name="oc_command_status_done">Done</string>
@@ -283,6 +288,11 @@
     <string name="oc_state_error_files_title">Could not search files</string>
     <string name="oc_state_error_status_title">Could not load status</string>
     <string name="oc_error_env_not_ready">The Codex environment is not running.</string>
+    <!-- P2-5 (round 3): known exceptions → resources (no technical dump in the UI). -->
+    <string name="oc_error_no_connection">No connection to the server.</string>
+    <string name="oc_error_timeout">The operation timed out.</string>
+    <string name="oc_error_generic">Couldn\'t complete the operation.</string>
+    <string name="oc_error_technical_detail">%1$s\nTechnical detail: %2$s</string>
     <string name="oc_state_offline">No connection</string>
     <string name="oc_state_approval_pending">Command awaiting approval</string>
     <string name="oc_state_approval_review">Review</string>

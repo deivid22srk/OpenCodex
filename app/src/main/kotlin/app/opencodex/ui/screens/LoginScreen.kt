@@ -400,12 +400,6 @@ private fun DeviceLoginCard(
 private const val LOGIN_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val LOGIN_PREVIEW_DARK_BG = 0xFF0A0910
 
-private val loginPreviewDeviceLogin = DeviceLogin(
-    loginId = "login_42",
-    url = "https://auth.openai.com/device",
-    code = "WXK4-TR9Q",
-)
-
 @Preview(name = "Login · Light (inicial)", showBackground = true, backgroundColor = LOGIN_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 private fun LoginScreenLightPreview() {
@@ -443,7 +437,7 @@ private fun LoginScreenDeviceLightPreview() {
         // P2-3: card de device-code (código + copiar + navegador).
         LoginScreen(
             context = androidx.compose.ui.platform.LocalContext.current,
-            deviceLogin = loginPreviewDeviceLogin,
+            deviceLogin = fakeDeviceLogin,
             busy = false,
             onChatgpt = {},
             onApiKey = {},
@@ -458,7 +452,7 @@ private fun LoginScreenDeviceDarkPreview() {
     OpenCodexTheme(darkTheme = true) {
         LoginScreen(
             context = androidx.compose.ui.platform.LocalContext.current,
-            deviceLogin = loginPreviewDeviceLogin,
+            deviceLogin = fakeDeviceLogin,
             busy = false,
             onChatgpt = {},
             onApiKey = {},

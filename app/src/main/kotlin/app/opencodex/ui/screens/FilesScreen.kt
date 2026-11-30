@@ -249,26 +249,13 @@ private fun guessLanguage(name: String): String? = when (name.substringAfterLast
 private const val FILES_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val FILES_PREVIEW_DARK_BG = 0xFF0A0910
 
-private val filesPreviewList = listOf(
-    "README.md",
-    "build.gradle.kts",
-    "src/main/kotlin/app/opencodex/MainActivity.kt",
-    "src/main/kotlin/app/opencodex/codex/CodexClient.kt",
-    "src/main/res/values/strings.xml",
-)
-
-private const val filesPreviewContent = """fun main() {
-    // Exemplo renderizado no CodeBlock do leitor.
-    println("Olá, Codex!")
-}"""
-
 @Preview(name = "Files · Light (lista)", showBackground = true, backgroundColor = FILES_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 private fun FilesScreenLightPreview() {
     OpenCodexTheme(darkTheme = false) {
         FilesScreen(
-            files = filesPreviewList,
-            onRead = { _ -> filesPreviewContent },
+            files = fakeFiles,
+            onRead = { _ -> fakeFileContent },
             onBack = {},
         )
     }
@@ -280,8 +267,8 @@ private fun FilesScreenDarkSelectedPreview() {
     OpenCodexTheme(darkTheme = true) {
         // P2-3: estado com arquivo selecionado (leitor aberto sob a row).
         FilesScreen(
-            files = filesPreviewList,
-            onRead = { _ -> filesPreviewContent },
+            files = fakeFiles,
+            onRead = { _ -> fakeFileContent },
             onBack = {},
             initialSelected = "src/main/kotlin/app/opencodex/MainActivity.kt",
         )

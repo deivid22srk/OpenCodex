@@ -74,14 +74,17 @@
     <string name="oc_action_refresh">atualizar</string>
 
     <!-- Home -->
-    <string name="oc_home_subtitle">Conversas do Codex</string>
     <string name="oc_home_search">Buscar conversas</string>
     <string name="oc_home_search_close">Fechar busca</string>
     <string name="oc_home_open_changes">Ver alterações</string>
     <string name="oc_home_open_settings">Configurações</string>
     <string name="oc_home_new_conversation">Nova conversa</string>
+    <plurals name="oc_home_subtitle_count">
+        <item quantity="one">Uma conversa do Codex</item>
+        <item quantity="other">%d conversas do Codex</item>
+    </plurals>
     <string name="oc_home_threads">Conversas</string>
-    <string name="oc_home_thread_count">%d</string>
+<string name="oc_home_thread_count_plain">3</string>
     <string name="oc_home_empty_title">Nenhuma conversa ainda</string>
     <string name="oc_home_empty_message">Toque em “Nova conversa” para começar a programar com o Codex.</string>
     <string name="oc_home_search_empty_title">Nenhum resultado</string>
@@ -238,6 +241,8 @@
     <!-- Cartão de comando -->
     <string name="oc_command_block_no_thread">Abra uma conversa para usar este comando.</string>
     <string name="oc_command_block_busy">Espere o turno atual terminar.</string>
+    <!-- P2-6 (rodada 3): serverReason do app-server entra em template localizado. -->
+    <string name="oc_command_server_unavailable">Indisponível neste servidor: %1$s</string>
     <string name="oc_command_title">Comando</string>
     <string name="oc_command_cd">Comando executado</string>
     <string name="oc_command_status_done">Concluído</string>
@@ -283,6 +288,11 @@
     <string name="oc_state_error_files_title">Falha na busca de arquivos</string>
     <string name="oc_state_error_status_title">Falha ao carregar o status</string>
     <string name="oc_error_env_not_ready">O ambiente do Codex não está em execução.</string>
+    <!-- P2-5 (rodada 3): exceções conhecidas → recursos (sem dump técnico na UI). -->
+    <string name="oc_error_no_connection">Sem conexão com o servidor.</string>
+    <string name="oc_error_timeout">Tempo esgotado.</string>
+    <string name="oc_error_generic">Não foi possível concluir a operação.</string>
+    <string name="oc_error_technical_detail">%1$s\nDetalhe técnico: %2$s</string>
     <string name="oc_state_offline">Sem conexão</string>
     <string name="oc_state_approval_pending">Comando aguardando aprovação</string>
     <string name="oc_state_approval_review">Revisar</string>

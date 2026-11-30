@@ -47,9 +47,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.opencodex.R
 import app.opencodex.data.ChatMessage
-import app.opencodex.data.CommandInfo
-import app.opencodex.data.CommandStatus
-import app.opencodex.data.MessageKind
 import app.opencodex.features.FeatureCommandBlock
 import app.opencodex.features.FeatureCommandId
 import app.opencodex.features.FeatureCommand
@@ -226,7 +223,7 @@ fun FeatureChatScreen(
 
 /** Lista de mensagens + indicador "pensando" (tokens, keys estáveis). */
 @Composable
-private fun ChatMessageList(
+internal fun ChatMessageList(
     messages: List<ChatMessage>,
     thinking: Boolean,
     modifier: Modifier = Modifier,
@@ -264,7 +261,7 @@ private fun ChatMessageList(
 
 /** Pills de status (modelo/aprovação/sandbox) — cor + ícone, nunca só cor. */
 @Composable
-private fun StatusPillsRow(
+internal fun StatusPillsRow(
     modelPill: String,
     approvalPill: String,
     sandboxUntrusted: Boolean,
@@ -287,7 +284,7 @@ private fun StatusPillsRow(
 
 /** Barra de comandos `/` com [OcChip] (≥ 48 dp); desabilitado com motivo abaixo. */
 @Composable
-private fun CommandChipsRow(
+internal fun CommandChipsRow(
     commands: List<FeatureCommand>,
     onCommand: (FeatureCommandId) -> Unit,
 ) {
@@ -307,15 +304,21 @@ private fun CommandChipsRow(
             )
         }
     }
-    // P2-1: o motivo é LOCALIZADO na UI — `serverReason` (capacidade do
-    // app-server) segue como detalhe técnico; os bloqueios locais viram
-    // recursos via [FeatureCommandBlock].
+    // P2-1: o motivo é LOCALIZADO na UI — bloqueios locais viram recursos via
+    // [FeatureCommandBlock]. P2-6 (rodada 3): `serverReason` (texto cru do
+    // app-server, possivelmente em outro idioma) entra em TEMPLATE localizado
+    // ("Indisponível neste servidor: %s") — a estrutura da frase é do locale;
+    // o conteúdo do servidor segue como detalhe.
     commands.firstOrNull { !it.enabled }?.let { disabledCommand ->
-        val reason = disabledCommand.serverReason ?: when (disabledCommand.blocked) {
-            FeatureCommandBlock.NEEDS_THREAD -> stringResource(R.string.oc_command_block_no_thread)
-            FeatureCommandBlock.TURN_BUSY -> stringResource(R.string.oc_command_block_busy)
-            null -> null
-        }
+        val reason = disabledCommand.serverReason
+            ?.takeIf { it.isNotBlank() }
+            ?.let { serverReason ->
+                stringResource(R.string.oc_command_server_unavailable, serverReason)
+            } ?: when (disabledCommand.blocked) {
+                FeatureCommandBlock.NEEDS_THREAD -> stringResource(R.string.oc_command_block_no_thread)
+                FeatureCommandBlock.TURN_BUSY -> stringResource(R.string.oc_command_block_busy)
+                null -> null
+            }
         if (reason != null) {
             StatusPill(
                 text = stringResource(R.string.oc_chat_command_reason, reason),
@@ -407,45 +410,13 @@ private fun onCommand(
 private const val CHAT_PREVIEW_LIGHT_BG = 0xFFF7F6FA
 private const val CHAT_PREVIEW_DARK_BG = 0xFF0A0910
 
-private val chatPreviewMessages = listOf(
-    ChatMessage(
-        id = "u1",
-        threadId = "thread-1",
-        author = "Você",
-        body = "Rode os testes do módulo core e me diga o que falhou.",
-        fromUser = true,
-    ),
-    ChatMessage(
-        id = "c1",
-        threadId = "thread-1",
-        author = "Codex",
-        body = "",
-        fromUser = false,
-        kind = MessageKind.COMMAND,
-        command = CommandInfo(
-            command = "gradle :core:test",
-            output = "BUILD SUCCESSFUL · 42 tests",
-            status = CommandStatus.DONE,
-            durationMs = 12_340,
-        ),
-    ),
-    ChatMessage(
-        id = "c2",
-        threadId = "thread-1",
-        author = "Codex",
-        body = "## Resultado\n\nTodos os **42 testes** passaram:\n\n- `JsonLineParserTest` ok\n- `ProtocolTest` ok\n\n```kotlin\nfun main() { println(\"ok\") }\n```",
-        fromUser = false,
-        streaming = true,
-    ),
-)
-
 @Preview(name = "Chat · Light", showBackground = true, backgroundColor = CHAT_PREVIEW_LIGHT_BG, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 private fun FeatureChatLightPreview() {
     OpenCodexTheme(darkTheme = false) {
         Column(Modifier.fillMaxSize().background(OCColors.current.bg)) {
             ChatMessageList(
-                messages = chatPreviewMessages,
+                messages = fakeChatMessages,
                 thinking = false,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
@@ -473,7 +444,7 @@ private fun FeatureChatDarkPreview() {
     OpenCodexTheme(darkTheme = true) {
         Column(Modifier.fillMaxSize().background(OCColors.current.bg)) {
             ChatMessageList(
-                messages = chatPreviewMessages.take(1),
+                messages = fakeChatMessages.take(1),
                 thinking = true,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )

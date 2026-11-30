@@ -304,7 +304,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     _threadsError.value = null
                 }
                 .onFailure {
-                    _threadsError.value = it.message?.takeIf { message -> message.isNotBlank() }.orEmpty()
+                    // P2-5 (rodada 3): exceção → recurso localizado (uiErrorFor);
+                    // sem dump técnico na UI — o bruto fica atrás de
+                    // SHOW_TECHNICAL_DETAIL (ErrorText.kt), desligado por padrão.
+                    _threadsError.value = uiErrorFor(appContext, it)
                     _toast.value = appContext.getString(
                         R.string.oc_toast_list_threads_failed,
                         it.message.orEmpty(),
@@ -478,6 +481,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 fromUser = true,
             ),
         )
+        // P2-4 (rodada 3): a 1ª mensagem do usuário semeia o preview local do
+        // resumo — Home e título do chat mostram CONTEÚDO imediatamente, sem
+        // esperar o próximo thread/list (que sobrescreve com o valor oficial).
+        seedThreadPreview(thread, text)
         _thinking.value = true
         viewModelScope.launch {
             if (!ensureConnected()) { _thinking.value = false; return@launch }
@@ -545,7 +552,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun clearToast() { _toast.value = null }
 
     fun threadTitle(id: String): String =
-        _threads.value.firstOrNull { it.id == id }?.let { it.name ?: it.preview }?.take(48)?.ifBlank { null }
+        _threads.value.firstOrNull { it.id == id }?.let { summary ->
+            // P2-4 (rodada 3): título derivado de CONTEÚDO — nome, depois
+            // preview trimmed; só cai no id técnico quando não há nada.
+            summary.name?.takeIf { it.isNotBlank() }
+                ?: summary.preview?.trim()?.takeIf { it.isNotBlank() }?.take(48)
+        }
             ?: appContext.getString(R.string.oc_thread_fallback_title, id.take(8))
 
     fun diffs(): List<DiffInfo> = extractDiffs(_messages.value)
@@ -554,6 +566,41 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun append(message: ChatMessage) {
         _messages.value = _messages.value + message
+    }
+
+    /**
+     * P2-4 (rodada 3): primeira mensagem do usuário → preview local do
+     * [ThreadSummary]. Se a conversa ainda não veio no thread/list (recém
+     * criada), um resumo provisório é inserido no topo — o próximo
+     * refreshThreads substitui a lista inteira pelo valor do app-server.
+     * Só preenche quando NÃO há nem nome nem preview útil.
+     */
+    private fun seedThreadPreview(threadId: String, text: String) {
+        val preview = text.trim().take(48)
+        if (preview.isEmpty()) return
+        val current = _threads.value.firstOrNull { it.id == threadId }
+        if (current == null) {
+            // Conversa recém-criada ainda não listada: resumo provisório no
+            // topo (o próximo refreshThreads substitui a lista inteira).
+            val now = System.currentTimeMillis() / 1000
+            _threads.value = listOf(
+                ThreadSummary(
+                    id = threadId,
+                    name = null,
+                    preview = preview,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            ) + _threads.value
+            return
+        }
+        // Só preenche quando NÃO há nem nome nem preview útil (branco/espaços).
+        val hasTitle = !current.name.isNullOrBlank()
+        val hasPreview = !current.preview.isNullOrBlank()
+        if (hasTitle || hasPreview) return
+        _threads.value = _threads.value.map {
+            if (it.id == threadId) current.copy(preview = preview) else it
+        }
     }
 
     private fun updateMessage(id: String, transform: (ChatMessage) -> ChatMessage) {
