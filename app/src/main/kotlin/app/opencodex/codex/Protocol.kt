@@ -2,6 +2,8 @@ package app.opencodex.codex
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** Wire types for the Codex app-server. Tolerant of unknown/evolving fields. */
 @Serializable
@@ -43,7 +45,7 @@ data class ThreadListResult(val data: List<ThreadSummary> = emptyList())
  * conter `sourceKinds` — threads criadas pelo app-server ficam com
  * `source = "vscode"` e o filtro antigo excluía as conversas do usuário.
  */
-fun threadListParams(): JsonElement = kotlinx.serialization.json.buildJsonObject {
+fun threadListParams(): JsonElement = buildJsonObject {
     put("limit", 50)
     put("sortKey", "updated_at")
     put("sortDirection", "desc")
