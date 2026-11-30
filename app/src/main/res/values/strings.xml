@@ -105,6 +105,18 @@
     <string name="oc_chat_send_steer">Enviar para o turno ativo</string>
     <string name="oc_chat_hint">Pergunte ao Codex · / comandos · @ arquivos</string>
     <string name="oc_chat_mention_empty">Nenhum arquivo encontrado</string>
+    <!-- BUG-004: menu de comandos `/` digitado (paridade com o Codex TUI). -->
+    <string name="oc_slash_empty">Nenhum comando corresponde à busca</string>
+    <string name="oc_slash_selected_cd">item %1$d de %2$d</string>
+    <string name="oc_slash_enter_hint">Enter</string>
+    <string name="oc_cmd_desc_new">Inicia uma nova conversa</string>
+    <string name="oc_cmd_desc_resume">Retoma uma conversa salva</string>
+    <string name="oc_cmd_desc_fork">Cria uma bifurcação desta conversa</string>
+    <string name="oc_cmd_desc_compact">Resume a conversa para liberar contexto</string>
+    <string name="oc_cmd_desc_diff">Mostra as mudanças desta conversa</string>
+    <string name="oc_cmd_desc_review">Revisa as mudanças não commitadas</string>
+    <string name="oc_cmd_desc_init">Cria um AGENTS.md com instruções para o Codex</string>
+    <string name="oc_cmd_desc_status">Mostra modelo, aprovação, sandbox e uso</string>
     <string name="oc_chat_empty_title">Conversa vazia</string>
     <string name="oc_chat_empty_message">Envie a primeira mensagem para o Codex começar.</string>
 

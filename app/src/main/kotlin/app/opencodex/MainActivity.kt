@@ -107,6 +107,7 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
     val installBusy by vm.installBusy.collectAsStateWithLifecycle()
     val provider by vm.provider.collectAsStateWithLifecycle()
     val diffs by vm.diffs.collectAsStateWithLifecycle()
+    val draftRestore by vm.draftRestore.collectAsStateWithLifecycle()
 
     val featureVm: FeatureViewModel = viewModel(factory = FeatureViewModelFactory(AppContainer.instance))
     val featureMessage by featureVm.message.collectAsStateWithLifecycle()
@@ -218,6 +219,8 @@ fun OpenCodexApp(vm: AppViewModel, context: Context) {
                     onSend = { vm.send(it) },
                     onStop = { vm.stopTurn() },
                     onOpenPanel = { featurePanel = true },
+                    draftRestore = draftRestore,
+                    onDraftRestored = { vm.clearDraftRestore() },
                 )
 
                 Screen.Changes -> ChangesScreen(diffs = diffs, onBack = { vm.navigate(Screen.Home) })

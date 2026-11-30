@@ -105,6 +105,18 @@
     <string name="oc_chat_send_steer">Send to the active turn</string>
     <string name="oc_chat_hint">Ask Codex · / commands · @ files</string>
     <string name="oc_chat_mention_empty">No files found</string>
+    <!-- BUG-004: typed `/` command menu (Codex TUI parity). -->
+    <string name="oc_slash_empty">No matching commands</string>
+    <string name="oc_slash_selected_cd">item %1$d of %2$d</string>
+    <string name="oc_slash_enter_hint">Enter</string>
+    <string name="oc_cmd_desc_new">Start a new conversation</string>
+    <string name="oc_cmd_desc_resume">Resume a saved conversation</string>
+    <string name="oc_cmd_desc_fork">Fork the current conversation</string>
+    <string name="oc_cmd_desc_compact">Summarize the conversation to free context</string>
+    <string name="oc_cmd_desc_diff">Show this conversation\'s changes</string>
+    <string name="oc_cmd_desc_review">Review uncommitted changes</string>
+    <string name="oc_cmd_desc_init">Create an AGENTS.md with instructions for Codex</string>
+    <string name="oc_cmd_desc_status">Show model, approval, sandbox and usage</string>
     <string name="oc_chat_empty_title">Empty conversation</string>
     <string name="oc_chat_empty_message">Send the first message so Codex can start.</string>
 

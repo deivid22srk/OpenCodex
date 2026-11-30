@@ -81,3 +81,23 @@ fun featureCommands(
         cmd(FeatureCommandId.STATUS, FeatureProtocol.CONFIG_READ, state(FeatureProtocol.CONFIG_READ)),
     )
 }
+
+/**
+ * BUG-004: filtro do menu `/` digitado (paridade com o `command_popup` do
+ * Codex TUI). Regra pura e testável: ignora o `/` inicial e a caixa; comandos
+ * cujo nome COMEÇA com a busca vêm primeiro, os que só CONTÊM vêm depois
+ * (`/mo` mostra `/model` antes de qualquer outro match parcial). Query vazia
+ * = lista completa na ordem do registro (mais usados primeiro).
+ */
+fun filterSlashCommands(commands: List<FeatureCommand>, query: String): List<FeatureCommand> {
+    val q = query.trim().trimStart('/').lowercase()
+    if (q.isEmpty()) return commands
+    val (prefix, contains) = commands.partition { command ->
+        command.id.label.removePrefix("/").lowercase().startsWith(q)
+    }
+    val rest = commands.filter { command ->
+        val name = command.id.label.removePrefix("/").lowercase()
+        !name.startsWith(q) && name.contains(q)
+    }
+    return prefix + rest
+}

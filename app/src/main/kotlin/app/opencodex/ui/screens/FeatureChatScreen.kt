@@ -40,6 +40,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +58,7 @@ import app.opencodex.features.FeatureCommandId
 import app.opencodex.features.FeatureCommand
 import app.opencodex.features.FeatureViewModel
 import app.opencodex.features.featureCommands
+import app.opencodex.features.filterSlashCommands
 import app.opencodex.ui.components.ComposerBar
 import app.opencodex.ui.components.MessageBubble
 import app.opencodex.ui.components.OfflineBanner
@@ -60,6 +66,7 @@ import app.opencodex.ui.components.OcChip
 import app.opencodex.ui.components.OcStatusTone
 import app.opencodex.ui.components.OcTopBar
 import app.opencodex.ui.components.EmptyState
+import app.opencodex.ui.components.SlashCommandPopup
 import app.opencodex.ui.components.StatusPill
 import app.opencodex.ui.components.ThemeIcon
 import app.opencodex.ui.components.ThinkingDots
@@ -72,6 +79,7 @@ import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.OCWindow
 import app.opencodex.ui.theme.OpenCodexTheme
+import app.opencodex.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 
 /**
@@ -91,6 +99,8 @@ fun FeatureChatScreen(
     onSend: (String) -> Unit,
     onStop: () -> Unit,
     onOpenPanel: () -> Unit,
+    draftRestore: String? = null,
+    onDraftRestored: () -> Unit = {},
 ) {
     val c = OCColors.current
     // BUG #19: o rascunho sobrevive a rotação/process death (por thread).
@@ -133,6 +143,91 @@ fun FeatureChatScreen(
         }
     }
 
+    // BUG-006: envio falhou no VM → rascunho devolvido ao composer (nada
+    // engolido, nada falso-positivo de "enviado").
+    LaunchedEffect(draftRestore) {
+        draftRestore?.let {
+            input = it
+            onDraftRestored()
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // BUG-004: menu de comandos `/` (paridade com o command_popup do Codex).
+    // Abre com `/` no início do campo, filtra em tempo real (`/mo` →
+    // `/model`), navega por ↑/↓/Enter/Tab/Esc (teclado físico) e por toque;
+    // fecha ao apagar o `/`, ao digitar espaço, ao tocar fora (o popup é
+    // substituído pelo estado vazio/fechamento quando a query deixa de ser
+    // válida) ou ao Esc.
+    var slashDismissed by rememberSaveable { mutableStateOf(false) }
+    val slashActive = input.startsWith("/") &&
+        !input.contains(' ') && !input.contains('\n') && !slashDismissed
+    val slashQuery = if (input.startsWith("/")) input.drop(1) else ""
+    val filteredCommands = remember(commands, slashQuery) {
+        filterSlashCommands(commands, slashQuery)
+    }
+    var slashIndex by remember(slashQuery) { mutableStateOf(0) }
+    LaunchedEffect(filteredCommands) {
+        if (slashIndex >= filteredCommands.size) slashIndex = 0
+    }
+    // Apagar o `/` (ou qualquer edição que saia do modo comando) reabre o
+    // menu na próxima `/` — o dismiss é válido só enquanto a query vive.
+    LaunchedEffect(input) {
+        if (!input.startsWith("/")) slashDismissed = false
+    }
+
+    fun pickSlash(command: FeatureCommand) {
+        // Executa a AÇÃO REAL (não insere texto): mesmo caminho dos chips.
+        onCommand(command.id, feature, threadId, onOpenPanel)
+        input = ""
+        slashDismissed = false
+    }
+
+    val slashKeyHandler: (KeyEvent) -> Boolean = { event ->
+        if (!slashActive || filteredCommands.isEmpty()) {
+            false
+        } else {
+            when {
+                event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                    event.key == Key.DirectionDown -> {
+                    slashIndex = (slashIndex + 1).coerceAtMost(filteredCommands.size - 1)
+                    true
+                }
+                event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                    event.key == Key.DirectionUp -> {
+                    slashIndex = (slashIndex - 1).coerceAtLeast(0)
+                    true
+                }
+                event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab) -> {
+                    filteredCommands.getOrNull(slashIndex)?.let { pickSlash(it) }
+                    true
+                }
+                event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                    event.key == Key.Escape -> {
+                    slashDismissed = true
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    val commandDescription: @Composable (FeatureCommand) -> String = { command ->
+        stringResource(
+            when (command.id) {
+                FeatureCommandId.NEW -> R.string.oc_cmd_desc_new
+                FeatureCommandId.RESUME -> R.string.oc_cmd_desc_resume
+                FeatureCommandId.FORK -> R.string.oc_cmd_desc_fork
+                FeatureCommandId.COMPACT -> R.string.oc_cmd_desc_compact
+                FeatureCommandId.DIFF -> R.string.oc_cmd_desc_diff
+                FeatureCommandId.REVIEW -> R.string.oc_cmd_desc_review
+                FeatureCommandId.INIT -> R.string.oc_cmd_desc_init
+                FeatureCommandId.STATUS -> R.string.oc_cmd_desc_status
+            },
+        )
+    }
+
     BackHandler { onBack() }
 
     Column(
@@ -165,7 +260,14 @@ fun FeatureChatScreen(
             Modifier.weight(1f).fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Column(Modifier.widthIn(max = OCWindow.contentMax).fillMaxWidth()) {
+            Column(
+                Modifier
+                    .widthIn(max = OCWindow.contentMax)
+                    .fillMaxWidth()
+                    // BUG-004: navegação do menu `/` por teclado — o handler
+                    // fica num ANCESTRAL do campo focado (preview pass).
+                    .onPreviewKeyEvent(slashKeyHandler),
+            ) {
                 ChatMessageList(
                     messages = messages,
                     thinking = thinking,
@@ -198,6 +300,17 @@ fun FeatureChatScreen(
                     visible = mentionQuery != null,
                     matches = matches,
                     onPick = { feature.pickFile(it) },
+                )
+
+                // BUG-004: popup do menu `/` ancorado ao composer (acima dele),
+                // filtrado, navegável e com seleção que EXECUTA o comando.
+                SlashCommandPopup(
+                    visible = slashActive,
+                    commands = filteredCommands,
+                    selectedIndex = slashIndex,
+                    descriptionOf = commandDescription,
+                    onPick = ::pickSlash,
+                    animated = !rememberReducedMotion(),
                 )
 
                 ComposerBar(
