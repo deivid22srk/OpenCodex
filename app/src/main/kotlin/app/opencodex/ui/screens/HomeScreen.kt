@@ -98,6 +98,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenChanges: () -> Unit,
     onOpenSandbox: () -> Unit = {},
+    onOpenIntegrations: () -> Unit = onOpenSandbox,
     onOpenPanel: () -> Unit = {},
     threadsError: String? = null,
     onRetryThreads: (() -> Unit)? = null,
@@ -155,6 +156,7 @@ fun HomeScreen(
                         onOpenPanel = onOpenPanel,
                         onOpenChanges = onOpenChanges,
                         onOpenSandbox = onOpenSandbox,
+                        onOpenIntegrations = onOpenIntegrations,
                         onOpenSettings = onOpenSettings,
                     )
                 }
@@ -287,6 +289,7 @@ private fun HomeHeader(
     onOpenPanel: () -> Unit,
     onOpenChanges: () -> Unit,
     onOpenSandbox: () -> Unit,
+    onOpenIntegrations: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val c = OCColors.current
@@ -340,9 +343,9 @@ private fun HomeHeader(
             )
             Spacer(Modifier.weight(1f))
             RoundIconAction(
-                icon = Icons.Default.Android,
-                contentDescription = stringResource(R.string.oc_home_open_sandbox),
-                onClick = onOpenSandbox,
+                icon = Icons.Default.Extension,
+                contentDescription = stringResource(R.string.oc_home_integrations),
+                onClick = onOpenIntegrations,
             )
             RoundIconAction(
                 icon = Icons.Default.Settings,

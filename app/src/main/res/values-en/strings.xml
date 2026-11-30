@@ -564,4 +564,14 @@
     <string name="oc_cz_error_marketplace">Could not read a local marketplace.</string>
     <string name="oc_cz_error_transport">No connection to the Codex environment.</string>
     <string name="oc_cz_error_unknown">Failed to talk to Codex.</string>
+    <string name="oc_cz_uninstalled">Removed: %1$s</string>
+    <string name="oc_cz_failed">Operation failed: %1$s</string>
+    <string name="oc_cz_dismiss">Dismiss</string>
+    <string name="oc_cz_generic_error">server error</string>
+    <string name="oc_home_integrations">Integrations</string>
+    <string name="oc_integrations_title">Integrations</string>
+    <string name="oc_integrations_subtitle">GitHub, customize, virtual environment</string>
+    <string name="oc_integrations_github_desc">Real login to clone, push and create repositories</string>
+    <string name="oc_integrations_customize_desc">Codex skills and plugins</string>
+    <string name="oc_integrations_sandbox_desc">Install, control and diagnose apps</string>
 </resources>

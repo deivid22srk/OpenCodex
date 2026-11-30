@@ -52,6 +52,9 @@ sealed interface Screen {
     data object Settings : Screen
     data object Providers : Screen
     data object VirtualEnv : Screen
+    data object GitHub : Screen
+    data object Customize : Screen
+    data object Integrations : Screen
 }
 
 class AppViewModel(private val container: AppContainer) : ViewModel() {

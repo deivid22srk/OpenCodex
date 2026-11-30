@@ -564,4 +564,14 @@
     <string name="oc_github_error_invalid_token">Token inválido.</string>
     <string name="oc_github_error_unknown">Falha desconhecida no GitHub.</string>
 
+    <string name="oc_cz_uninstalled">Removido: %1$s</string>
+    <string name="oc_cz_failed">Falha na operação: %1$s</string>
+    <string name="oc_cz_dismiss">Fechar</string>
+    <string name="oc_cz_generic_error">erro do servidor</string>
+    <string name="oc_home_integrations">Integrações</string>
+    <string name="oc_integrations_title">Integrações</string>
+    <string name="oc_integrations_subtitle">GitHub, customizable, ambiente virtual</string>
+    <string name="oc_integrations_github_desc">Login real para clonar, dar push e criar repositórios</string>
+    <string name="oc_integrations_customize_desc">Skills e plugins do Codex</string>
+    <string name="oc_integrations_sandbox_desc">Instalar, controlar e diagnosticar apps</string>
 </resources>
