@@ -37,6 +37,18 @@ data class ThreadSummary(
 @Serializable
 data class ThreadListResult(val data: List<ThreadSummary> = emptyList())
 
+/**
+ * Payload EXATO de `thread/list` (BUG-003, revisado pelo Crítico R1 — A1):
+ * extraído como função PURA para teste de regressão sem Android. NÃO deve
+ * conter `sourceKinds` — threads criadas pelo app-server ficam com
+ * `source = "vscode"` e o filtro antigo excluía as conversas do usuário.
+ */
+fun threadListParams(): JsonElement = kotlinx.serialization.json.buildJsonObject {
+    put("limit", 50)
+    put("sortKey", "updated_at")
+    put("sortDirection", "desc")
+}
+
 @Serializable
 data class ItemRecord(val turnId: String? = null, val item: ItemInfo? = null)
 

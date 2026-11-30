@@ -59,6 +59,7 @@ import app.opencodex.features.FeatureCommand
 import app.opencodex.features.FeatureViewModel
 import app.opencodex.features.featureCommands
 import app.opencodex.features.filterSlashCommands
+import app.opencodex.features.resolveSlashSubmission
 import app.opencodex.ui.components.ComposerBar
 import app.opencodex.ui.components.MessageBubble
 import app.opencodex.ui.components.OfflineBanner
@@ -156,19 +157,20 @@ fun FeatureChatScreen(
     // BUG-004: menu de comandos `/` (paridade com o command_popup do Codex).
     // Abre com `/` no início do campo, filtra em tempo real (`/mo` →
     // `/model`), navega por ↑/↓/Enter/Tab/Esc (teclado físico) e por toque;
-    // fecha ao apagar o `/`, ao digitar espaço, ao tocar fora (o popup é
-    // substituído pelo estado vazio/fechamento quando a query deixa de ser
-    // válida) ou ao Esc.
+    // fecha ao apagar o `/`, ao digitar espaço, ao digitar `@` (A8: modos
+    // exclusivos) ou ao Esc. Só HABILITADOS aparecem no popup (A4 — paridade:
+    // o TUI oculta indisponíveis; os chips continuam com o motivo).
     var slashDismissed by rememberSaveable { mutableStateOf(false) }
     val slashActive = input.startsWith("/") &&
-        !input.contains(' ') && !input.contains('\n') && !slashDismissed
+        !input.contains(' ') && !input.contains('\n') &&
+        mentionQuery == null && !slashDismissed
     val slashQuery = if (input.startsWith("/")) input.drop(1) else ""
-    val filteredCommands = remember(commands, slashQuery) {
-        filterSlashCommands(commands, slashQuery)
+    val popupCommands = remember(commands, slashQuery) {
+        filterSlashCommands(commands.filter { it.enabled }, slashQuery)
     }
     var slashIndex by remember(slashQuery) { mutableStateOf(0) }
-    LaunchedEffect(filteredCommands) {
-        if (slashIndex >= filteredCommands.size) slashIndex = 0
+    LaunchedEffect(popupCommands) {
+        if (slashIndex >= popupCommands.size) slashIndex = 0
     }
     // Apagar o `/` (ou qualquer edição que saia do modo comando) reabre o
     // menu na próxima `/` — o dismiss é válido só enquanto a query vive.
@@ -184,13 +186,13 @@ fun FeatureChatScreen(
     }
 
     val slashKeyHandler: (KeyEvent) -> Boolean = { event ->
-        if (!slashActive || filteredCommands.isEmpty()) {
+        if (!slashActive || popupCommands.isEmpty()) {
             false
         } else {
             when {
                 event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
                     event.key == Key.DirectionDown -> {
-                    slashIndex = (slashIndex + 1).coerceAtMost(filteredCommands.size - 1)
+                    slashIndex = (slashIndex + 1).coerceAtMost(popupCommands.size - 1)
                     true
                 }
                 event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
@@ -200,7 +202,7 @@ fun FeatureChatScreen(
                 }
                 event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
                     (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab) -> {
-                    filteredCommands.getOrNull(slashIndex)?.let { pickSlash(it) }
+                    popupCommands.getOrNull(slashIndex)?.let { pickSlash(it) }
                     true
                 }
                 event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
@@ -306,7 +308,7 @@ fun FeatureChatScreen(
                 // filtrado, navegável e com seleção que EXECUTA o comando.
                 SlashCommandPopup(
                     visible = slashActive,
-                    commands = filteredCommands,
+                    commands = popupCommands,
                     selectedIndex = slashIndex,
                     descriptionOf = commandDescription,
                     onPick = ::pickSlash,
@@ -325,7 +327,18 @@ fun FeatureChatScreen(
                     },
                     onSend = { text ->
                         val steered = if (thinking) feature.steer(threadId, text) else false
-                        if (!steered) onSend(text)
+                        if (!steered) {
+                            // Achado A3 (R1): submeter com o popup aberto EXECUTA
+                            // o comando (paridade com o TUI) — nunca manda o
+                            // literal "/cmd" ao modelo. Rota de toque/IME e de
+                            // teclado convergem em pickSlash.
+                            val submitted = resolveSlashSubmission(text, popupCommands, slashActive)
+                            if (submitted != null) {
+                                pickSlash(submitted)
+                            } else {
+                                onSend(text)
+                            }
+                        }
                         input = ""
                     },
                     onStop = onStop,

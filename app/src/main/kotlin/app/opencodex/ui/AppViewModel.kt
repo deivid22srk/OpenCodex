@@ -57,6 +57,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Command output deltas that arrived before their item was completed. */
     private val commandOutputs = mutableMapOf<String, StringBuilder>()
 
+    /**
+     * Achado A6 do Crítico (R1): mensagens otimistas PENDENTES (id → texto).
+     * Permite desfazê-las e restaurar o rascunho quando o transporte falha sem
+     * eco (Error não-retryable, RuntimeExited). O eco do userMessage remove a
+     * pendência correspondente (upsertItem, FIFO por corpo).
+     */
+    private val pendingOptimistic = mutableMapOf<String, String>()
+
     private val _screen = MutableStateFlow(initialScreen())
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 
@@ -442,6 +450,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         activeThread = id
         _messages.value = emptyList()
         commandOutputs.clear()
+        pendingOptimistic.clear()
         applyTurnEffects(turnMachine.selectThread(id))
         _screen.value = Screen.Agent(id)
         viewModelScope.launch {
@@ -468,6 +477,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 activeThread = id
                 _messages.value = emptyList()
                 commandOutputs.clear()
+                pendingOptimistic.clear()
                 applyTurnEffects(turnMachine.selectThread(id))
                 _screen.value = Screen.Agent(id)
             }.onFailure {
@@ -494,6 +504,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 fromUser = true,
             ),
         )
+        pendingOptimistic[optimisticId] = text.trim()
+        container.runtime.noteActivity()
         // P2-4 (rodada 3): a 1ª mensagem do usuário semeia o preview local do
         // resumo — Home e título do chat mostram CONTEÚDO imediatamente, sem
         // esperar o próximo thread/list (que sobrescreve com o valor oficial).
@@ -535,12 +547,26 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * BUG-006: falha de envio nunca engole o texto — remove a mensagem
-     * otimista órfã e devolve o rascunho ao composer (o usuário edita e
-     * reenvia; nada desaparece e nada aparece como enviado).
+     * BUG-006 + achado A6 do Crítico (R1): falha de envio nunca engole o
+     * texto — remove a mensagem otimista órfã e devolve o rascunho ao composer
+     * (o usuário edita e reenvia; nada desaparece e nada aparece como enviado).
      */
     private fun sendFailed(optimisticId: String, text: String) {
         removeMessage(optimisticId)
+        pendingOptimistic.remove(optimisticId)
+        _draftRestore.value = text
+    }
+
+    /**
+     * Achado A6 (R1): erro não-retryable ou morte do processo DEPOIS do
+     * `turn/start` aceito — o eco do userMessage nunca vai chegar. Desfaz as
+     * otimistas pendentes e devolve o rascunho (a mensagem que “sumiu”).
+     */
+    private fun restorePendingDrafts() {
+        if (pendingOptimistic.isEmpty()) return
+        val text = pendingOptimistic.values.lastOrNull() ?: return
+        pendingOptimistic.keys.forEach { removeMessage(it) }
+        pendingOptimistic.clear()
         _draftRestore.value = text
     }
 
@@ -640,8 +666,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _messages.value = _messages.value.map { if (it.id == id) transform(it) else it }
     }
 
-    private fun upsertItem(item: ItemInfo) {
-        val thread = activeThread ?: "local"
+    private fun upsertItem(item: ItemInfo, eventThreadId: String? = null) {
+        // Achado A5b (R1): a mensagem nasce na thread DO EVENTO (não em
+        // `activeThread`) — trocar de thread no meio do turno não cria bolha
+        // fantasma nem deixa otimista órfã.
+        val thread = eventThreadId ?: activeThread ?: "local"
         val base = item.toMessage(thread) ?: return
         val rendered = if (base.kind == MessageKind.COMMAND) {
             val output = commandOutputs.remove(item.id)?.toString()
@@ -649,6 +678,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 base.copy(command = base.command?.copy(output = output))
             }
         } else base
+        // O eco do userMessage chegou: limpa a pendência correspondente (FIFO
+        // por corpo) — `restorePendingDrafts` nunca desfaz mensagem já
+        // reconciliada pelo servidor.
+        if (rendered.fromUser && rendered.kind == MessageKind.TEXT) {
+            pendingOptimistic.entries
+                .firstOrNull { it.value.trim() == rendered.body.trim() }
+                ?.let { pendingOptimistic.remove(it.key) }
+        }
         _messages.value = reconcileUpsert(_messages.value, rendered)
     }
 
@@ -666,6 +703,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 _thinking.value = false
                 _toast.value = appContext.getString(R.string.oc_toast_turn_timeout)
             }
+        }
+    }
+
+    /**
+     * Achado A2 (R1): única porta de rearm do watchdog — decide via
+     * [TurnWatchdogPolicy] (pura, testada) e também prova vida ao runtime
+     * (achado A7: o idle-killer do proot só via tráfego; eventos do turno
+     * ativo precisam atualizar `lastActivity` ou `sleep` silencioso >10 min
+     * matava o processo inteiro).
+     */
+    private fun reArmIfAlive(event: UiEvent, accepted: Boolean) {
+        container.runtime.noteActivity()
+        if (TurnWatchdogPolicy.reArmAfter(event, accepted, turnMachine.snapshot().active)) {
+            armTurnTimeout()
         }
     }
 
@@ -694,12 +745,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 is TurnStateMachine.Effect.DropStream ->
                     updateMessage("a-${effect.itemId}") { it.copy(streaming = false) }
 
-                is TurnStateMachine.Effect.UpsertItem -> upsertItem(effect.item)
+                is TurnStateMachine.Effect.UpsertItem -> upsertItem(effect.item, effect.threadId)
 
                 is TurnStateMachine.Effect.EndTurn -> {
                     turnTimeout?.cancel()
                     turnTimeout = null
                     _thinking.value = false
+                    // pendingOptimistic NÃO é limpo aqui: restorePendingDrafts()
+                    // (Error/RuntimeExited) precisa das pendências DEPOIS que o
+                    // transporte fechou; cada entrada é consumida pelo eco
+                    // (upsertItem) ou pela própria restauração.
                 }
             }
         }
@@ -749,7 +804,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             is UiEvent.TurnStarted -> {
                 applyTurnEffects(turnMachine.onTurnStarted(event.id, event.threadId))
                 _thinking.value = true
-                armTurnTimeout()
+                reArmIfAlive(event, turnMachine.ownsEvent(event.threadId, null))
             }
 
             is UiEvent.MessageDelta -> {
@@ -757,34 +812,35 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 applyTurnEffects(effects)
                 if (effects.isNotEmpty()) {
                     _thinking.value = false
-                    armTurnTimeout()
+                    reArmIfAlive(event, true)
                 }
             }
 
-            is UiEvent.ItemStarted ->
+            is UiEvent.ItemStarted -> {
                 applyTurnEffects(turnMachine.onItemStarted(event.item.id, event.threadId, event.turnId))
+                // Achado A2 (R1): item que INICIA também prova vida (ex.: build
+                // silencioso que ainda não emitiu output).
+                reArmIfAlive(event, turnMachine.ownsEvent(event.threadId, event.turnId))
+            }
 
             is UiEvent.ItemCompleted -> {
                 applyTurnEffects(turnMachine.onItemCompleted(event.item, event.threadId, event.turnId))
-                // BUG-001a: atividade de ITEM (comando concluído, diff aplicada)
-                // também rearma o watchdog — um turno só morre por OCIOSIDADE,
-                // nunca no meio de trabalho visível.
-                armTurnTimeout()
+                reArmIfAlive(event, turnMachine.ownsEvent(event.threadId, event.turnId))
             }
 
             is UiEvent.CommandOutput -> {
-                val buffer = commandOutputs.getOrPut(event.itemId) { StringBuilder() }
-                buffer.append(event.chunk)
-                updateMessage(event.itemId) { message ->
-                    if (message.command != null) {
-                        message.copy(command = message.command.copy(output = buffer.toString()))
-                    } else message
+                // Achado A2 (R1): outputDelta de OUTRO thread/turno (órfão) não
+                // atualiza a lista nem rearma o watchdog do turno atual.
+                if (turnMachine.ownsEvent(event.threadId, event.turnId)) {
+                    val buffer = commandOutputs.getOrPut(event.itemId) { StringBuilder() }
+                    buffer.append(event.chunk)
+                    updateMessage(event.itemId) { message ->
+                        if (message.command != null) {
+                            message.copy(command = message.command.copy(output = buffer.toString()))
+                        } else message
+                    }
+                    reArmIfAlive(event, true)
                 }
-                // BUG-001a: durante um comando longo (ex.: `apt-get install`)
-                // chegam apenas outputDelta — SEM rearmar o watchdog o turno
-                // era morto aos 180 s com o comando ainda rodando (e a resposta
-                // do modelo se perdia). Cada chunk prova vida: rearma.
-                armTurnTimeout()
             }
 
             is UiEvent.TurnCompleted -> {
@@ -801,6 +857,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
             is UiEvent.Approval -> {
                 turnMachine.onApprovalRequested(event.requestId)
+                reArmIfAlive(event, true)
                 // P2-1: o codex layer emite IDENTIFICADOR estável — o título e o
                 // motivo-padrão são resolvidos AQUI (UI/VM) por recursos; o
                 // motivo do servidor, quando existe, segue como detalhe técnico.
@@ -846,12 +903,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 _approval.value = null
                 _thinking.value = false
                 _busy.value = false
+                restorePendingDrafts()
                 _toast.value = appContext.getString(R.string.oc_toast_runtime_exited, event.code)
             }
 
             is UiEvent.Error -> {
                 _thinking.value = false
                 _toast.value = event.message
+                restorePendingDrafts()
             }
 
             is UiEvent.ThreadStarted -> {
@@ -897,7 +956,10 @@ fun reconcileUpsert(messages: List<ChatMessage>, rendered: ChatMessage): List<Ch
             optimistic.id.startsWith("u-") &&
                 optimistic.threadId == rendered.threadId &&
                 optimistic.fromUser &&
-                optimistic.body == rendered.body
+                // Achado A5a (R1): normaliza whitespace antes do match por
+                // corpo — o eco do servidor pode preservar espaços finais que
+                // `send()` trimou ("ola mundo " ≠ "ola mundo" virava 2 bolhas).
+                normalizeForMatch(optimistic.body) == normalizeForMatch(rendered.body)
         }
         if (pending >= 0) {
             return messages.mapIndexed { i, message -> if (i == pending) rendered else message }
@@ -905,6 +967,10 @@ fun reconcileUpsert(messages: List<ChatMessage>, rendered: ChatMessage): List<Ch
     }
     return messages + rendered
 }
+
+/** Match por corpo tolerante: trim + colapso de whitespace interno. */
+private fun normalizeForMatch(body: String): String =
+    body.trim().replace(Regex("\\s+"), " ")
 
 class AppViewModelFactory(private val container: AppContainer) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")

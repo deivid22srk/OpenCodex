@@ -185,11 +185,10 @@ class CodexClient(private val runtime: RuntimeManager) {
         // (paridade com "conversas salvas" do Codex).
         val result = call(
             "thread/list",
-            buildJsonObject {
-                put("limit", 50)
-                put("sortKey", "updated_at")
-                put("sortDirection", "desc")
-            },
+            // BUG-003: params centralizados em threadListParams() (Protocol.kt)
+            // — payload testável sem Android e sem `sourceKinds` (regressão
+            // guardada por ThreadListParamsTest).
+            threadListParams(),
         )
         return result.mapCatching { json.decodeFromJsonElement<ThreadListResult>(it).data }
     }

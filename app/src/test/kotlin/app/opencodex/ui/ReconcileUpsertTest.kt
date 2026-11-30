@@ -73,6 +73,21 @@ class ReconcileUpsertTest {
     }
 
     @Test
+    fun `whitespace divergente entre otimista e eco NÃO duplica bolha (A5a)`() {
+        val messages = listOf(user("u-1", "ola mundo"))
+        val result = reconcileUpsert(messages, user("srv-2", "ola mundo "))
+        assertEquals(1, result.size)
+        assertEquals("srv-2", result[0].id)
+    }
+
+    @Test
+    fun `whitespace interno divergente também é normalizado (A5a)`() {
+        val messages = listOf(user("u-1", "ola  mundo"))
+        val result = reconcileUpsert(messages, user("srv-2", "ola mundo"))
+        assertEquals(1, result.size)
+    }
+
+    @Test
     fun `item de comando nunca é reconciliado por conteúdo`() {
         val messages = listOf(user("u-1", "ls"))
         val commandItem = ChatMessage(

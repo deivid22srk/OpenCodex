@@ -24,8 +24,13 @@ class TurnStateMachine {
         /** The completed item text is authoritative; replace streamed deltas. */
         data class FinishStream(val itemId: String, val finalText: String) : Effect
         data class DropStream(val itemId: String) : Effect
-        /** Insert or replace by item id — a repeated completion never duplicates. */
-        data class UpsertItem(val item: ItemInfo) : Effect
+        /**
+         * Insert or replace by item id — a repeated completion never duplicates.
+         * [threadId] é o threadId REAL do evento (achado A5b do Crítico R1):
+         * propagado até o VM para a mensagem nascer na thread certa mesmo se
+         * `activeThread` mudou no meio do turno.
+         */
+        data class UpsertItem(val item: ItemInfo, val threadId: String? = null) : Effect
         data object EndTurn : Effect
     }
 
@@ -94,9 +99,12 @@ class TurnStateMachine {
         }
         when (item.type) {
             "agentMessage" -> {
-                if (item.effectiveText.isNotBlank() && streaming != item.id) effects += Effect.UpsertItem(item)
+                if (item.effectiveText.isNotBlank() && streaming != item.id) {
+                    effects += Effect.UpsertItem(item, threadId)
+                }
             }
-            "userMessage", "commandExecution", "fileChange" -> effects += Effect.UpsertItem(item)
+            "userMessage", "commandExecution", "fileChange" ->
+                effects += Effect.UpsertItem(item, threadId)
         }
         state = state.copy(seenItems = state.seenItems + item.id)
         return effects
@@ -147,4 +155,11 @@ class TurnStateMachine {
         if (turnId != null && current.turnId != null && turnId != current.turnId) return false
         return true
     }
+
+    /**
+     * Achado A2 do Crítico (R1): expõe a regra de aceitação para o VM
+     * condicionar o REARM do watchdog aos eventos que pertencem de fato ao
+     * turno ativo — eventos órfãos de outro thread/turno NÃO provam vida.
+     */
+    fun ownsEvent(threadId: String?, turnId: String?): Boolean = accepts(threadId, turnId)
 }

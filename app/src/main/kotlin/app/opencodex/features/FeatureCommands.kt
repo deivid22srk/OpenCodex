@@ -101,3 +101,25 @@ fun filterSlashCommands(commands: List<FeatureCommand>, query: String): List<Fea
     }
     return prefix + rest
 }
+
+/**
+ * Achado A3 do Crítico (R1): a SUBMISSÃO do texto (botão Enviar/IME) com o
+ * menu `/` aberto deve EXECUTAR o comando — no Codex TUI submeter `/new`
+ * executa, nunca envia o literal ao modelo. Regra pura e testável: o texto
+ * trimado casa EXATAMENTE com o label de um comando selecionável do popup
+ * (habilitado) → retorna o comando; caso contrário → null (envio normal).
+ * A rota por Enter/tab do teclado físico usa o índice selecionado; por toque/
+ * IME usa o texto exato — as duas rotas convergem em `pickSlash`.
+ */
+fun resolveSlashSubmission(
+    text: String,
+    commands: List<FeatureCommand>,
+    popupOpen: Boolean,
+): FeatureCommand? {
+    if (!popupOpen) return null
+    val submitted = text.trim()
+    if (submitted.isEmpty()) return null
+    return commands
+        .filter { it.enabled }
+        .firstOrNull { it.id.label.equals(submitted, ignoreCase = true) }
+}

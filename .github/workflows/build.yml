@@ -41,6 +41,29 @@ jobs:
             --binary /tmp/codex-x86_64-unknown-linux-musl \
             --env fixed --assert-core
 
+      # Fidelidade do repro (achado A-CI do Crítico R1): o modo host não é
+      # env -i — o repro REAL é proot + rootfs Debian. Roda os mesmos passos
+      # de rootfs/build-rootfs.sh para amd64 (debootstrap) e executa a matriz
+      # DENTRO do rootfs com o env exato do RuntimeManager.buildCommand.
+      - name: Matriz em proot+rootfs Debian (repro fiel, BUG-001a/c)
+        run: |
+          sudo apt-get install -y debootstrap
+          sudo debootstrap --variant=minbase --arch=amd64 trixie /tmp/rootfs http://deb.debian.org/debian
+          sudo chroot /tmp/rootfs /bin/bash -c '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y --no-install-recommends bash coreutils ca-certificates git curl ripgrep less procps openssh-client libtalloc2
+            rm -rf /var/lib/apt/lists/*'
+          sudo chown -R $(id -u):$(id -g) /tmp/rootfs
+          mkdir -p /tmp/rootfs/root/workspace
+          curl -sSL -o /tmp/proot https://github.com/proot-me/proot/releases/download/v5.5.0/proot
+          echo "db185300a9daabbce86aca7632d8c7fdc4249f6f153171954013b70c5f491ec0  /tmp/proot" | sha256sum -c -
+          chmod +x /tmp/proot
+          python3 scripts/bugfix/app_server_matrix.py \
+            --binary /tmp/codex-x86_64-unknown-linux-musl \
+            --env fixed --proot /tmp/proot --rootfs /tmp/rootfs \
+            --report-dir /tmp/bugfix-matrix-proot --assert-core
+
       - name: Persistência e listagem de conversas (BUG-003)
         run: |
           python3 scripts/bugfix/thread_persistence_test.py /tmp/codex-x86_64-unknown-linux-musl
@@ -52,6 +75,7 @@ jobs:
           name: protocol-parity-reports
           path: |
             /tmp/bugfix-matrix-fixed/report.json
+            /tmp/bugfix-matrix-proot/report.json
           if-no-files-found: ignore
           retention-days: 7
 

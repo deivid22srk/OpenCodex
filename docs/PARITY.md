@@ -147,3 +147,15 @@ Branch publicada apenas para execução do CI (sem merge em `main`):
 Para `docs/ARCHITECTURE.md`: registrar que preferências de modelo/aprovação/sandbox são persistidas pelo próprio app-server via `config/batchWrite` (não por `Prefs`), e que `/diff`, `/init` e `/status` são implementados com `thread/turns/list`, `fs/writeFile` e `config/read` respectivamente.
 
 Para `docs/DESIGN.md`: a barra de comandos usa `SmallPill`/`SurfaceHigh` existentes; nenhum token novo foi introduzido.
+
+## 7. Nota de segurança — chave do provedor no env dos comandos (R1, Crítico)
+
+A chave do provedor customizado é passada ao `codex app-server` por variável de
+ambiente (`ProviderConfig.ENV_KEY`, `RuntimeManager.buildCommand`) — design do
+próprio Codex (`env_key` no config.toml). Consequência registrada: comandos que
+o modelo executa dentro do rootfs herdam o env do app-server e, portanto, o
+modelo PODE ler essa chave com `env`/`printenv`. O sandbox de verdade é o
+sandbox de apps do Android (D8); a aprovação na UI é a barreira por ação. Não é
+regressão desta caçada — é superfície herdada do design do Codex — mas fica
+documentada: nunca definir `env_key` com credenciais que não precisam estar lá,
+e revisar `config/read` antes de trocar de provedor.

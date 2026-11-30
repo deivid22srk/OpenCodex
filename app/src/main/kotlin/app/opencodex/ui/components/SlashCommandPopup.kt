@@ -126,8 +126,10 @@ fun SlashCommandPopup(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        // Achado A9 (R1): reusa `desc` (resolvido 1× por row)
+                        // em vez de recomputar `descriptionOf` aqui.
                         Text(
-                            descriptionOf(command),
+                            desc,
                             style = OCType.labelSmall,
                             color = c.textMuted,
                             maxLines = 2,

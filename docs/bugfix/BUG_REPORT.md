@@ -15,34 +15,48 @@ Legenda de severidade: **BLOQUEADOR** (impede uso) · **MAIOR** (funcionalidade 
 - **BUG-001b [MAIOR] Timeout não interrompe no servidor.** `armTurnTimeout()` limpa estado local sem `turn/interrupt` → processo órfão dentro do rootfs consumindo CPU/rede e turno `inProgress` no app-server; a próxima mensagem pode falhar ou misturar turns. Esperado: interrupt + limpeza de estado consistente.
 - **BUG-001c [MENOR] Env de execução sem blindagem não-interativa.** `RuntimeManager.buildCommand` não define `DEBIAN_FRONTEND=noninteractive`, `TMPDIR`, `USER/LOGNAME`, `SHELL`. A matriz passou sem eles, mas conffiles/debconf podem pedir entrada e travar o turno (o codex oficial normaliza ambiente; paridade = blindagem). Esperado: env determinístico e não-interativo.
 
-**Correção:** rearmar watchdog em `CommandOutput`/`ItemStarted`/`ItemCompleted`; timeout 180 s → 600 s; no timeout enviar `turn/interrupt`; env endurecido no `buildCommand`. **Testes:** `TurnWatchdogTest` (VM: fluxo só com CommandOutput não estoura; timeout envia interrupt), matriz `scripts/bugfix/app_server_matrix.py` como evidência de ambiente (relatório no fim deste arquivo).
+**Correção:** rearmar watchdog em `CommandOutput`/`ItemStarted`/`ItemCompleted` (condicionado a `TurnStateMachine.ownsEvent` — eventos órfãos não provam vida, achado A2 R1), timeout 180 s → 600 s, no timeout enviar `turn/interrupt`, env endurecido no `buildCommand`, `noteActivity()` nos eventos do turno ativo (achado A7 R1: colisão com o idle-killer de 10 min do proot).
+**Testes:** `TurnWatchdogPolicyTest` (política PURA de rearm — JVM), matriz `scripts/bugfix/app_server_matrix.py` no CI em DOIS modos (host + proot/rootfs Debian — repro fiel), `turn/interrupt` verificado por revisão do caminho `armTurnTimeout` (sem suíte de VM — registrado como limitação sem Robolectric).
 
 ### BUG-002 (BLOQUEADOR→corrigido) — Mensagem do usuário aparece duplicada
 **Causa raiz (provada por eventos reais):** o app anexa a mensagem otimista com id local `u-<epochMillis>`; o app-server faz **eco** do `userMessage` em `item/started` + `item/completed` com **ID estável do servidor** (evidência: events-*.jsonl da matriz). `TurnStateMachine` → `Effect.UpsertItem` → `AppViewModel.upsertItem()` procura `it.id == serverId`, não acha (o id local é diferente) e **anexa de novo** → 2 bolhas para 1 envio. O armazenamento não duplica (persistência é do app-server); é duplicação de ESTADO na UI.
 **Passos:** enviar "ola" → 2 bolhas idênticas. **Esperado:** 1 bolha; 1 item persistido; 1 requisição.
-**Correção:** reconciliação na origem — `upsertItem` de `userMessage` sem correspondência por id substitui a mensagem otimista pendente (mesma thread, mesmo corpo, autoria do usuário) pelo item do servidor; FIFO para envios repetidos ("ola","ola"). **Teste:** `AppViewModelSendMessageTest` (eco simples, duplo rápido, reload de histórico).
+**Correção:** reconciliação na origem — `reconcileUpsert` (função PURA, AppViewModel.kt) faz upsert por id; para userMessage sem match de id, o eco substitui a otimista pendente com match de corpo NORMALIZADO (trim + colapso de whitespace — achado A5a R1) e na thread DO EVENTO (achado A5b R1: `Effect.UpsertItem` carrega `threadId`); FIFO para envios repetidos ("ola","ola"). **Testes:** `ReconcileUpsertTest` (8 casos: eco simples, FIFO, whitespace divergente, outra thread, comando nunca reconciliado por conteúdo…).
 
 ### BUG-003 (BLOQUEADOR→corrigido) — Tela inicial mostra só "Nova conversa"
 **Causa raiz (provada no binário real):** `CodexClient.listThreads()` envia `sourceKinds: ["appServer","cli"]`, mas threads criadas pelo app-server ficam com **`source = "vscode"`** (mesmo com `originator: opencodex`). O filtro exclui as próprias conversas do usuário → `thread/list` responde `data: []` → Home mostra vazio ("Nova conversa" como única ação). Reprodução: `scripts/bugfix/thread_persistence_test.py` → `3 threads criadas, 0 listadas` (sessão 1 e pós-restart); sem o filtro → `1` thread listada. Variantes válidas do parâmetro (erro -32600): `cli, vscode, exec, appServer, subAgent*, unknown`.
-**Correção:** remover o filtro `sourceKinds` (lista todas as fontes — as conversas do app e as criadas por CLI no rootfs aparecem, paridade com o Codex).
-**Demais critérios de aceite já atendidos pela base (verificação desta rodada):** ordenação desc por updatedAt (param existente), título por nome→preview→fallback (P2-4), prévia da última mensagem, retomada com histórico (`thread/turns/list`), persistência pós-restart (rollouts JSONL — provado no teste), estados skeleton/vazio/erro (redesign), renomear/arquivar/excluir via `thread/name/set`/`thread/archive`/`thread/delete` (features/). **Teste:** `CodexClientListThreadsTest` (payload sem `sourceKinds`; parse de lista com threads `vscode`).
+**Correção:** remover o filtro `sourceKinds` (lista todas as fontes — as conversas do app e as criadas por CLI no rootfs aparecem, paridade com o Codex); payload centralizado em `threadListParams()` (Protocol.kt).
+**Testes:** `ThreadListParamsTest` (JVM: payload sem `sourceKinds`, ordenação/limite corretos) + CI `thread_persistence_test.py` (3 threads criadas → listadas → restart → 3/3 retomadas com histórico completo via `thread/turns/list`).
 
 ### BUG-004 (MAIOR→corrigido) — Falta o menu de comandos ao digitar `/`
 **Causa raiz:** o chat tem só a barra de chips sempre-visível (`CommandChipsRow`); não há popup acionado por digitação, filtro, navegação por teclado ou toque no item para executar. Comportamento esperado e paridade: docs/bugfix/01_CODEX_REFERENCE.md §2.
-**Correção:** popup ancorado ao composer que abre com `/` no início do campo, filtra em tempo real (`/mo` → `/model`), navegação ↑/↓/Enter/Esc + toque, rows ≥48 dp, estado vazio localizado, animação sutil (respeita reduced-motion), seleção **executa a ação real** via `FeatureViewModel.runCommand` (registro `featureCommands` já extensível). **Testes:** `SlashMenuFilterTest` (filtro/ordem/vazio), teste de composição com Robolectric apenas se `-Pscreenshots` (fora do CI).
+**Correção (rodada 2, após Crítico R1):** popup `SlashCommandPopup` ancorado ao composer que abre com `/` no início do campo, filtra em tempo real (`/mo` → `/model`), navegação ↑/↓/Enter/Esc + toque, rows ≥48 dp, estado vazio localizado, animação sutil (respeita reduced-motion), seleção **executa a ação real** via `FeatureViewModel.runCommand` (registro `featureCommands` extensível). Paridade de SUBMISSÃO (achado A3 R1): **enviar com o popup aberto executa o comando** (`resolveSlashSubmission` — rota de toque/IME e de teclado convergem); popup lista **só habilitados** (achado A4 R1 — paridade com o TUI, que oculta indisponíveis; os chips continuam com o motivo); modos `/` e `@` são mutuamente exclusivos (achado A8 R1).
+**Testes:** `SlashCommandFilterTest` (8 casos) + `SlashSubmissionTest` (6 casos: execução por texto exato, caixa/IME, não-interceptação com popup fechado, comandos desabilitados/thread ausente/turno ocupado).
 
 ---
 
 ## Varredura além dos conhecidos (Fase 2)
 
 ### BUG-005 [MAIOR] — Threads/lista sem reação a `thread/started` de outra origem
-`UiEvent.ThreadStarted` é ignorado no `AppViewModel.handle` (`-> Unit`); a thread criada por `thread/start` do features (`/new`) já é tratada no fluxo `newThread`, mas threads criadas pelo painel (FeatureViewModel) não atualizam a Home (só reaparecem no refresh manual). **Correção:** em `ThreadStarted`, disparar `refreshThreads()` quando a tela atual for Home. **Teste:** incluído no teste de VM de threads.
+`UiEvent.ThreadStarted` era ignorado no `AppViewModel.handle` (`-> Unit`): a thread criada por outro fluxo (painel de recursos, fork do app-server) só aparecia no refresh manual. **Correção (R1):** `ThreadStarted` dispara `refreshThreads()` — INCONDICIONAL (achado A10 do Crítico R1: o doc dizia "quando a tela atual for Home", mas o código correto é incondicional — o refresh é idempotente e mantém o preview semeado; doc alinhado ao código). **Verificação:** revisão de código + compilação CI; suíte de VM exigiria Robolectric — registrado como limitação (00_BASELINE §6).
 
-### BUG-006 [MENOR] — `send()` não limpa rascunho se `startTurn` falha
-O ComposerBar limpa `input = ""` **antes** de `onSend` concluir (`FeatureChatScreen`): se `turn/start` falha (rede), a mensagem some da UI sem estar no histórico (só a mensagem otimista permanece… que foi anexada, então o texto não se perde — mas o usuário não pode reenviar editando). **Correção:** mover a limpeza para depois do resultado (`send` retorna Result/bool) — preserva o rascunho em falha. **Teste:** coberto no teste de VM de envio com falha (rascunho preservado).
+### BUG-006 [MENOR→corrigido R2] — Envio falho “engole” o texto do usuário (rascunho não restaurado)
+Caminhos de falha DEPOIS do `turn/start` aceito (`ensureConnected`, `resumeThread`, `startTurn`, `Error` não-retryable, `RuntimeExited`) deixavam a mensagem otimista órfã sem permitir reenvio editável. **Correção (R1 + achado A6 R1):** `sendFailed()` remove a otimista e alimenta `_draftRestore` (a tela restaura o composer); `Error`/`RuntimeExited` chamam `restorePendingDrafts()` — o mapa `pendingOptimistic` (id → texto) é limpo quando o eco chega (`upsertItem`) e no fim do turno (`EndTurn`), para nunca desfazer mensagem já reconciliada. **Verificação:** revisão de código + compilação CI (mesma limitação de VM acima).
 
 ### BUG-007 [MENOR] — `threadTitle` não reage a rename
-`threadTitle(id)` lê `_threads` no momento da composição; renomear via painel não dispara recomposição do título do chat (a lista é substituída, mas o título lido por função pode cache-á-la). **Correção:** expor `threadTitle` como estado derivado (`map` de `_threads`). (Paridade `/rename` do Codex.)
+`threadTitle(id)` lê `_threads` no momento da composição; renomear via painel não dispara recomposição do título do chat (a lista é substituída, mas o título lido por função pode cache-á-la). **Correção:** expor `threadTitle` como estado derivado (`map` de `_threads`). (Paridade `/rename` do Codex.) Status: ABERTO (p3).
+
+### BUG-008 [MENOR→corrigido R2] — Colisão TURN_TIMEOUT × idle-killer do proot (achado A7 R1)
+`TURN_TIMEOUT_MS` (600 s) era igual ao `RuntimeConfig.IDLE_TIMEOUT_MS` (10 min), e o idle-killer do `RuntimeManager` só vê tráfego JSON-RPC: comando silencioso >10 min matava o PROCESSO inteiro (`RuntimeExited`) mesmo com o rearm do BUG-001a. **Correção:** `reArmIfAlive()` chama `container.runtime.noteActivity()` em todo evento do turno ativo — o idle-killer enxerga a atividade do turno.
+
+### BUG-009 [MENOR→corrigido R2] — Popups `/` e `@` sobrepostos (achado A8 R1)
+Input "/foo@bar" satisfazia os dois modos ao mesmo tempo. **Correção:** `slashActive` exige `mentionQuery == null` — modos mutuamente exclusivos.
+
+### BUG-010 [MENOR→corrigido R2] — Paridade de submissão do menu `/` (achados A3/A4 R1)
+Botão Enviar/IME mandava o literal "/cmd" ao modelo com o popup aberto; popup listava/executava comandos desabilitados. **Correção:** `resolveSlashSubmission` (pura) intercepta texto EXATO de comando habilitado quando o popup está aberto → `pickSlash` (mesma rota do teclado); popup lista só `enabled` (chips mantêm o motivo localizado).
+
+### BUG-011 [MENOR→corrigido R2] — rearm incondicional em eventos órfãos + ItemStarted sem rearm (achado A2 R1)
+`CommandOutput`/`ItemCompleted` rearmavam mesmo com evento de outro thread/turno; `ItemStarted` não rearmava (contradizia a spec). **Correção:** política PURA `TurnWatchdogPolicy.reArmAfter(event, accepted, turnActive)` — única porta de rearm (`reArmIfAlive`), com `TurnStateMachine.ownsEvent` para aceitação; ItemStarted agora rearma.
 
 ### Observações sem ação (registradas para honestidade)
 - `warning` ("Model metadata not found") e `thread/tokenUsage/updated` são ignorados — comportamento aceitável; token usage segue como pendência documentada em docs/PARITY.md.
@@ -55,11 +69,11 @@ O ComposerBar limpa `input = ""` **antes** de `onSend` concluir (`FeatureChatScr
 
 | Bug | Status | Evidência |
 |---|---|---|
-| BUG-001a/b | Corrigido (aguardando Crítico) | TurnWatchdogTest + eventos da matriz |
-| BUG-001c | Corrigido (blindagem) | buildCommand + matriz vanilla/fixed |
-| BUG-002 | Corrigido (aguardando Crítico) | events-100.jsonl (eco real) + teste VM |
-| BUG-003 | Corrigido (aguardando Crítico) | thread_persistence_test.py antes/depois |
-| BUG-004 | Corrigido (aguardando Crítico) | SlashMenuFilterTest + paridade §2 |
+| BUG-001a/b | Corrigido (R2) | `TurnWatchdogPolicyTest` (7 casos) + matriz host+proot com `--assert-core` no CI |
+| BUG-001c | Corrigido (R1) | `buildCommand` + matriz proot (`env \| sort` mostra env completo no repro fiel) |
+| BUG-002 | Corrigido (R2) | `ReconcileUpsertTest` (8 casos) + eco real em events-*.jsonl |
+| BUG-003 | Corrigido (R2) | `ThreadListParamsTest` + CI `thread_persistence_test.py` (3/3 pós-restart) |
+| BUG-004 | Corrigido (R2) | `SlashCommandFilterTest` (8) + `SlashSubmissionTest` (6) + paridade de submissão |
 
 ---
 
