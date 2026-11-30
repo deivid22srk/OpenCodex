@@ -105,6 +105,9 @@ class RootfsInstaller(private val context: Context) {
 
         onProgress(InstallProgress(SetupPhase.CONFIG, 0.5f))
         configure()
+        // GitHub helpers (credential helper + gh shim) are secret-free and
+        // reference $GITHUB_TOKEN from the process env at runtime.
+        runCatching { app.opencodex.github.GitHubAuthFiles.install(rootfs) }
         onProgress(InstallProgress(SetupPhase.CONFIG, 1f))
     }
 

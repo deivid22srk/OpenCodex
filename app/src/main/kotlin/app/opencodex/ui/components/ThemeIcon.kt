@@ -11,10 +11,9 @@ import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCSize
 
 /**
- * Ícone do app: o blob mascote em tamanho pequeno (24 dp por padrão), com as
- * cores do tema atual. Sem `contentDescription` ele é decorativo (oculto do
- * TalkBack); com ele, entra na árvore de acessibilidade (top bars/estados
- * vazios).
+ * Ícone do app: a marca (squircle + glifo de prompt) em tamanho pequeno (24 dp
+ * por padrão), nas cores do tema. Sem `contentDescription` é decorativa (oculta
+ * do TalkBack); com ele, entra na árvore de acessibilidade (top bars/estados).
  */
 @Composable
 fun ThemeIcon(
@@ -24,15 +23,16 @@ fun ThemeIcon(
     contentDescription: String? = null,
 ) {
     val c = OCColors.current
-    val iconColor = if (color == Color.Unspecified) c.accent else color
+    val tint = if (color == Color.Unspecified) c.accent else color
     val a11y = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
     } else {
         Modifier.clearAndSetSemantics { }
     }
-    BlobAvatar(
-        color = iconColor,
+    BrandMark(
         modifier = modifier.then(a11y),
         size = size,
+        tint = tint,
+        glyphColor = if (c.isDark) Color(0xFF080A0E) else Color.White,
     )
 }

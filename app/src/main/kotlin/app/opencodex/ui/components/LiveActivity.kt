@@ -7,9 +7,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -48,7 +51,6 @@ import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.rememberReducedMotion
-import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
 
 /**
@@ -59,11 +61,10 @@ import kotlinx.coroutines.delay
  *   └ Executando comando · git status
  * ```
  *
- * - O rótulo faz um **shimmer** (varredura de luminosidade) enquanto trabalha,
- *   como o `shimmer` oficial — desligado com `reduce-motion`.
+ * - O rótulo faz um **shimmer** enquanto trabalha (desligado com reduce-motion).
  * - O tempo sobe a cada segundo (`Working (12s)`).
  * - `detail` mostra o comando/caminho em mono, como a linha `└` do Codex.
- * - `onStop` vira um botão "Interromper" (ação real, não só decoração).
+ * - `onStop` vira um botão "Interromper" (ação real).
  */
 @Composable
 fun LiveActivityIndicator(
@@ -74,7 +75,6 @@ fun LiveActivityIndicator(
     val c = OCColors.current
     val reducedMotion = rememberReducedMotion()
 
-    // Relógio de 1 s enquanto o indicador existe (efeito, nunca na composição).
     var elapsedSec by remember { mutableLongStateOf(0L) }
     LaunchedEffect(activity.startedAtMs) {
         while (true) {
@@ -84,41 +84,46 @@ fun LiveActivityIndicator(
         }
     }
 
-    Row(
+    Column(
         modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm)
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.accentTint)
+            .border(OCSize.divider, c.accent.copy(alpha = 0.18f), RoundedCornerShape(OCRadius.md))
+            .padding(horizontal = OCSpace.md, vertical = OCSpace.sm)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShimmerDot(color = c.accent, animated = !reducedMotion)
-        Spacer(Modifier.width(OCSpace.sm))
-        Row(
-            Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
-        ) {
-            ShimmerText(
-                text = stringResource(R.string.oc_activity_header, "${elapsedSec}s"),
-                base = c.textMuted,
-                highlight = c.text,
-                animated = !reducedMotion,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ShimmerDot(color = c.accent, animated = !reducedMotion)
+            Spacer(Modifier.width(OCSpace.sm))
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(OCSpace.xs),
+            ) {
+                ShimmerText(
+                    text = stringResource(R.string.oc_activity_header, "${elapsedSec}s"),
+                    base = c.textMuted,
+                    highlight = c.text,
+                    animated = !reducedMotion,
+                )
+            }
+            if (onStop != null) {
+                StopPill(onStop)
+            }
         }
-        if (onStop != null) {
-            StopPill(onStop)
-        }
-    }
-    if (!activity.detail.isNullOrBlank()) {
-        Row(Modifier.fillMaxWidth().padding(start = OCSpace.xl + OCSpace.xs, end = OCSpace.lg)) {
-            Text("└ ", style = OCType.monoSmall, color = c.textFaint)
-            Text(
-                activity.detail.orEmpty(),
-                style = OCType.monoSmall,
-                color = c.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (!activity.detail.isNullOrBlank()) {
+            Row(Modifier.fillMaxWidth().padding(top = OCSpace.xxs, start = OCSpace.lg)) {
+                Text("└ ", style = OCType.monoSmall, color = c.textFaint)
+                Text(
+                    activity.detail.orEmpty(),
+                    style = OCType.monoSmall,
+                    color = c.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -130,7 +135,8 @@ private fun StopPill(onStop: () -> Unit) {
         Modifier
             .heightIn(min = OCSize.touch)
             .clip(RoundedCornerShape(OCRadius.pill))
-            .background(c.surfaceHigh)
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.pill))
             .clickable(role = Role.Button, onClick = onStop)
             .padding(horizontal = OCSpace.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -155,17 +161,25 @@ private fun ShimmerDot(color: Color, animated: Boolean) {
     } else {
         1f
     }
-    Box(
-        Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(color.copy(alpha = alpha)),
-    )
+    Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = alpha * 0.22f)),
+        )
+        Box(
+            Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = alpha)),
+        )
+    }
 }
 
 /**
  * Texto com varredura de brilho: um gradiente horizontal desliza sobre o texto.
- * É o equivalente Compose do `shimmer` do Codex (sem biblioteca externa).
+ * Equivalente Compose do `shimmer` do Codex (sem biblioteca externa).
  */
 @Composable
 private fun ShimmerText(
@@ -190,7 +204,6 @@ private fun ShimmerText(
         start = androidx.compose.ui.geometry.Offset(x * 120f, 0f),
         end = androidx.compose.ui.geometry.Offset(x * 120f + 80f, 0f),
     )
-    // O gradiente é aplicado no próprio texto via `TextStyle.brush`.
     Text(
         text,
         style = OCType.labelMedium.copy(brush = brush),

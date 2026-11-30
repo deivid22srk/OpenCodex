@@ -6,60 +6,70 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Paleta de referência do **Codex Desktop** (ver `docs/design/CODEX_DESKTOP_REFERENCE.md`).
+ * Paleta do OpenCodex — evolução do sistema do Codex Desktop
+ * (`docs/design/CODEX_DESKTOP_REFERENCE.md`) para uma linguagem própria:
  *
- * Valores extraídos do sistema de tokens real do produto (`--token-*`, `--gray-*`,
- * `--blue-*` da folha de estilo do chatgpt.com/codex), das cores de diff dos temas
- * oficiais `.tmTheme` do repo openai/codex (#213A2B / #4A221D) e confirmados por
- * amostragem de pixels das screenshots oficiais do app (fundo #212121, elevado
- * #414141, seleção #2D2E37).
+ * - **canvas** profundo e neutro (azul-frio), não preto puro: menos fadiga e
+ *   mais percepção de profundidade;
+ * - **um** acento vivo (azul) + um secundário violeta usado só em gradientes
+ *   decorativos (marca/hero), nunca em texto pequeno;
+ * - bordas de 1 dp por alpha (hairlines), sem sombras pesadas no escuro;
+ * - no claro, canvas cinza-suave com cards brancos (hierarquia por superfície).
  *
- * [OC] mantém aliases estáveis por compatibilidade; todo o código de UI deve usar
- * [OCColors.current], que respeita claro/escuro.
+ * [OC] mantém os nomes históricos usados como default do tema escuro.
+ * Toda a UI lê [OCColors.current].
  */
 object OC {
-    // Superfícies (tema escuro do app desktop).
-    val Bg = Color(0xFF000000)       // main-surface-primary
-    val BgSoft = Color(0xFF0D0D0D)   // gray-950
-    val Surface = Color(0xFF212121)  // gray-800 / composer surface
-    val SurfaceHigh = Color(0xFF303030) // bg-secondary
-    val SurfaceSheet = Color(0xFF1B1B1B) // elevated-primary
-    val Stroke = Color(0x1AFFFFFF)   // --border-default (#ffffff1a)
-    val StrokeStrong = Color(0x40FFFFFF) // --border-xheavy
+    // Superfícies (tema escuro).
+    val Bg = Color(0xFF0B0D11)
+    val BgSoft = Color(0xFF0F1218)
+    val Surface = Color(0xFF141821)
+    val SurfaceElevated = Color(0xFF181D27)
+    val SurfaceHigh = Color(0xFF1E2431)
+    val SurfaceSunken = Color(0xFF0C0F14)
+    val SurfaceSheet = Color(0xFF141821)
+    val Stroke = Color(0x14FFFFFF)
+    val StrokeStrong = Color(0x30FFFFFF)
+    val BorderSubtle = Color(0x0FFFFFFF)
+    val BorderStrong = Color(0x38FFFFFF)
 
-    val Text = Color(0xFFFFFFFF)
-    val TextMuted = Color(0xFFCDCDCD) // gray-300
-    // A11y: o token "tertiary" do produto é #8f8f8f, que sobre #212121 fica ~4.4:1
-    // (abaixo de AA para texto pequeno). Usamos #9B9B9B (~5.5:1) mantendo o mesmo
-    // degrau de hierarquia — desvio documentado por acessibilidade.
-    val TextFaint = Color(0xFF9B9B9B)
+    val Text = Color(0xFFF3F6FA)
+    val TextMuted = Color(0xFFAAB3C0)
+    // AA sobre `surface` (#141821): ~5.6:1, mantendo o degrau de hierarquia.
+    val TextFaint = Color(0xFF808A99)
 
-    // Acento interativo = azul Codex (blue-200 #63a8f8). Texto sobre ele é escuro.
-    val Accent = Color(0xFF63A8F8)
-    val OnAccent = Color(0xFF0D0D0D)
+    // Acento interativo (azul) + secundário (violeta, decorativo).
+    val Accent = Color(0xFF6BA8FF)
+    val AccentAlt = Color(0xFF9E86FF)
+    val OnAccent = Color(0xFF080A0E)
 
-    // Rampa semântica (hex oficiais).
-    val Pink = Color(0xFFF077AF)   // pink-400
-    val Purple = Accent            // interativo = azul Codex
-    val Indigo = Color(0xFF3A83F7) // blue-400
-    val Blue = Color(0xFF3A83F7)
-    val Amber = Color(0xFFF6C543)  // yellow-400 (warning)
-    val Orange = Color(0xFFEE7C37) // orange-400
-    val Green = Color(0xFF48A04C)  // green-500 (success)
-    val Teal = Color(0xFF5FD7FF)   // support.type (temas oficiais)
-    val Red = Color(0xFFFA423E)    // red-400 (error)
+    // Rampa semântica.
+    val Pink = Color(0xFFF07AB1)
+    val Purple = Color(0xFF6BA8FF)
+    val Indigo = Color(0xFF7FA9FF)
+    val Blue = Color(0xFF7FA9FF)
+    val Amber = Color(0xFFF5C451)
+    val Orange = Color(0xFFF39150)
+    val Green = Color(0xFF5ED281)
+    val Teal = Color(0xFF5FE0D2)
+    val Red = Color(0xFFFF6B6B)
 
-    // Diff (canônico: markup.inserted/deleted dos .tmTheme oficiais).
-    val DiffAddBg = Color(0xFF213A2B)
-    val DiffAddFg = Color(0xFF6BC67F) // verde legível sobre o fundo (AA)
-    val DiffDelBg = Color(0xFF4A221D)
-    val DiffDelFg = Color(0xFFFFA4A2) // vermelho legível sobre o fundo (AA)
+    // Diff (+/−).
+    val DiffAddBg = Color(0xFF10261B)
+    val DiffAddFg = Color(0xFF6FE08F)
+    val DiffDelBg = Color(0xFF2C1616)
+    val DiffDelFg = Color(0xFFFF9A98)
 
-    // Bolha do usuário no app desktop: cinza neutro com texto claro.
-    val UserBubble = Color(0xFF2E2E2E)
-    val OnUserBubble = Color(0xFFEDEDED)
+    // Editor de código.
+    val CodeBg = Color(0xFF0C0F14)
+    val CodeHeader = Color(0xFF121620)
+    val CodeGutter = Color(0xFF5A6371)
 
-    // Mantidos por compatibilidade (sem uso direto na UI do Codex).
+    // Bolha do usuário.
+    val UserBubble = Color(0xFF1E2431)
+    val OnUserBubble = Color(0xFFF3F6FA)
+
+    // Mantidos por compatibilidade (ilustrações do deserto no Welcome).
     val Sand0 = Color(0xFF7C4A3A)
     val Sand1 = Color(0xFFA9684E)
     val Sand2 = Color(0xFFD08B63)
@@ -70,6 +80,9 @@ object OC {
 /**
  * Conjunto completo de cores de um tema. Nenhuma tela deve usar `Color(...)`
  * diretamente: tudo vem daqui para garantir contraste e consistência.
+ *
+ * Campos novos entram com default (= valor de superfície) para não quebrar
+ * construções existentes fora deste arquivo.
  */
 data class OCColors(
     val bg: Color,
@@ -103,7 +116,7 @@ data class OCColors(
     val green: Color,
     val teal: Color,
     val red: Color,
-    // Diff (+/−) com fundo e texto próprios, como no Codex Desktop.
+    // Diff (+/−) com fundo e texto próprios.
     val diffAddBg: Color,
     val diffAddFg: Color,
     val diffDelBg: Color,
@@ -119,6 +132,33 @@ data class OCColors(
     val sand3: Color,
     val sand4: Color,
     val isDark: Boolean,
+    // ------------------------------------------------------------- extensões
+    /** Card sobre o canvas (levemente mais claro que `surface`). */
+    val surfaceElevated: Color = surface,
+    /** Poço afundado (editor/terminal). */
+    val surfaceSunken: Color = bgSoft,
+    /** Hairline de 1 dp para cards e divisores. */
+    val borderSubtle: Color = stroke,
+    val borderStrong: Color = strokeStrong,
+    /** Acento secundário (violeta) — apenas decoração/gradiente. */
+    val accentAlt: Color = accent,
+    /** Acento translúcido pronto (fundo de realce/pílulas). */
+    val accentTint: Color = accentSoft,
+    val successTint: Color = accentSoft,
+    val warningTint: Color = accentSoft,
+    val dangerTint: Color = accentSoft,
+    // Editor de código.
+    val codeBg: Color = bgSoft,
+    val codeHeader: Color = surface,
+    val codeGutter: Color = textFaint,
+    val codeFunction: Color = blue,
+    val codeType: Color = amber,
+    val codeProperty: Color = text,
+    val codeOperator: Color = textMuted,
+    /** Borda da bolha do usuário. */
+    val userBubbleBorder: Color = stroke,
+    /** Sombra (light com sombra suave; dark quase sem sombra). */
+    val shadowColor: Color = Color.Black,
 ) {
     companion object {
         /** Cores do tema atual. Uso: `OCColors.current`. */
@@ -127,14 +167,14 @@ data class OCColors(
     }
 }
 
-/** Tema escuro (padrão do Codex Desktop). */
+/** Tema escuro (padrão do produto). */
 val OCDarkColors = OCColors(
     bg = OC.Bg,
     bgSoft = OC.BgSoft,
     surface = OC.Surface,
     surfaceHigh = OC.SurfaceHigh,
     surfaceSheet = OC.SurfaceSheet,
-    onSurfaceSheet = Color(0xFFEDEDED),
+    onSurfaceSheet = OC.Text,
     surfaceSheetControl = OC.SurfaceHigh,
     stroke = OC.Stroke,
     strokeStrong = OC.StrokeStrong,
@@ -143,9 +183,7 @@ val OCDarkColors = OCColors(
     textFaint = OC.TextFaint,
     accent = OC.Accent,
     onAccent = OC.OnAccent,
-    accentSoft = Color(0x2699CEFF), // --interactive-bg-accent-hover (15%)
-    // Bolha do usuário: cinza neutro (#2E2E2E). Prosa do agente sem bolha: fundo
-    // igual ao da tela, texto pleno — como no app desktop.
+    accentSoft = Color(0x1F6BA8FF),
     authorUser = OC.UserBubble,
     onAuthorUser = OC.OnUserBubble,
     authorAgent = OC.Bg,
@@ -163,68 +201,102 @@ val OCDarkColors = OCColors(
     diffAddFg = OC.DiffAddFg,
     diffDelBg = OC.DiffDelBg,
     diffDelFg = OC.DiffDelFg,
-    // Realce de código dos temas oficiais (Ada/Curie): keyword azul, string verde,
-    // número roxo, comentário cinza — comentário em #808080 dá ~4.6:1 sobre #0d0d0d.
-    codeKeyword = Color(0xFF5FAFFF),
-    codeString = Color(0xFF87FF87),
-    codeNumber = Color(0xFFAF87FF),
-    codeComment = Color(0xFF8E8C9A),
+    codeKeyword = Color(0xFF8FB8FF),
+    codeString = Color(0xFF8FE3A6),
+    codeNumber = Color(0xFFE0A6FF),
+    codeComment = Color(0xFF7C8698),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,
     sand2 = OC.Sand2,
     sand3 = OC.Sand3,
     sand4 = OC.Sand4,
     isDark = true,
+    surfaceElevated = OC.SurfaceElevated,
+    surfaceSunken = OC.SurfaceSunken,
+    borderSubtle = OC.BorderSubtle,
+    borderStrong = OC.BorderStrong,
+    accentAlt = OC.AccentAlt,
+    accentTint = Color(0x266BA8FF),
+    successTint = Color(0x265ED281),
+    warningTint = Color(0x26F5C451),
+    dangerTint = Color(0x26FF6B6B),
+    codeBg = OC.CodeBg,
+    codeHeader = OC.CodeHeader,
+    codeGutter = OC.CodeGutter,
+    codeFunction = Color(0xFF7FD8FF),
+    codeType = Color(0xFFF5C451),
+    codeProperty = Color(0xFFC9D4E5),
+    codeOperator = Color(0xFFAAB3C0),
+    userBubbleBorder = Color(0x3D6BA8FF),
+    shadowColor = Color.Black,
 )
 
-/** Tema claro: mesmas superfícies neutras e acento escurecido para AA. */
+/**
+ * Tema claro: canvas cinza-suave + cards brancos (hierarquia por superfície) e
+ * acento escurecido para AA sobre papel.
+ */
 val OCLightColors = OCColors(
-    bg = Color(0xFFFFFFFF),
-    bgSoft = Color(0xFFF9F9F9),     // gray-50
-    surface = Color(0xFFF9F9F9),
-    surfaceHigh = Color(0xFFECECEC), // gray-100
+    bg = Color(0xFFF4F6F9),
+    bgSoft = Color(0xFFEDF0F5),
+    surface = Color(0xFFFFFFFF),
+    surfaceHigh = Color(0xFFEFF2F7),
     surfaceSheet = Color(0xFFFFFFFF),
-    onSurfaceSheet = Color(0xFF0D0D0D),
-    surfaceSheetControl = Color(0xFFF3F3F3),
-    stroke = Color(0x1A000000),     // --border-default
-    strokeStrong = Color(0x40000000),
-    text = Color(0xFF0D0D0D),
-    textMuted = Color(0xFF5D5D5D),  // gray-500 claro
-    // A11y: #8f8f8f sobre papel fica ~3.5:1; #6B6B6B dá ~5.4:1 preservando a
-    // hierarquia (mais apagado que textMuted).
-    textFaint = Color(0xFF6B6B6B),
-    // Acento: blue-500 (#2C67C5) garante branco ≥ 4.5:1 no botão (o blue-400
-    // puro #3a83f7 não passaria).
-    accent = Color(0xFF2C67C5),
+    onSurfaceSheet = Color(0xFF0D1117),
+    surfaceSheetControl = Color(0xFFF1F4F8),
+    stroke = Color(0x140F172A),
+    strokeStrong = Color(0x300F172A),
+    text = Color(0xFF0D1117),
+    textMuted = Color(0xFF4E5766),
+    textFaint = Color(0xFF6B7482),
+    // blue-600 escurecido: branco sobre ele dá ≥ 4.5:1.
+    accent = Color(0xFF2160C4),
     onAccent = Color(0xFFFFFFFF),
-    accentSoft = Color(0x2699CEFF),
-    authorUser = Color(0xFFEDEDED),
-    onAuthorUser = Color(0xFF0D0D0D),
+    accentSoft = Color(0x142160C4),
+    authorUser = Color(0xFFEAF1FD),
+    onAuthorUser = Color(0xFF0D1117),
     authorAgent = Color(0xFFFFFFFF),
-    onAuthorAgent = Color(0xFF0D0D0D),
-    pink = Color(0xFFAB4F7A),
-    purple = Color(0xFF2C67C5),
+    onAuthorAgent = Color(0xFF0D1117),
+    pink = Color(0xFFB0447E),
+    purple = Color(0xFF2160C4),
     indigo = Color(0xFF1F4E94),
-    blue = Color(0xFF1F4E94),
-    amber = Color(0xFF95611F),  // yellow-700 (AA sobre claro)
-    orange = Color(0xFFAC4F23),
-    green = Color(0xFF3A843F),  // green-600 (AA)
-    teal = Color(0xFF0E756C),
-    red = Color(0xFFBA2623),    // red-600 (AA)
-    diffAddBg = Color(0xFFDAFBE1),
-    diffAddFg = Color(0xFF1F6B34),
-    diffDelBg = Color(0xFFFFEBE9),
+    blue = Color(0xFF1A5FBF),
+    amber = Color(0xFF8A5A00),
+    orange = Color(0xFFA4471C),
+    green = Color(0xFF1F7A45),
+    teal = Color(0xFF0F766E),
+    red = Color(0xFFC0362C),
+    diffAddBg = Color(0xFFE7F7EC),
+    diffAddFg = Color(0xFF13703A),
+    diffDelBg = Color(0xFFFDECEA),
     diffDelFg = Color(0xFFB3261E),
     codeKeyword = Color(0xFF1F4E94),
-    codeString = Color(0xFF2C6732),
-    codeNumber = Color(0xFF95611F),
-    codeComment = Color(0xFF656070),
+    codeString = Color(0xFF1F7A45),
+    codeNumber = Color(0xFF8A5A00),
+    codeComment = Color(0xFF6B7482),
     sand0 = OC.Sand0,
     sand1 = OC.Sand1,
     sand2 = OC.Sand2,
     sand3 = OC.Sand3,
     sand4 = OC.Sand4,
     isDark = false,
+    surfaceElevated = Color(0xFFFFFFFF),
+    surfaceSunken = Color(0xFFF7F9FC),
+    borderSubtle = Color(0xFFE7EAF0),
+    borderStrong = Color(0xFFCDD3DD),
+    accentAlt = Color(0xFF7A5AF8),
+    accentTint = Color(0x142160C4),
+    successTint = Color(0x141F7A45),
+    warningTint = Color(0x14B7791F),
+    dangerTint = Color(0x14C0362C),
+    codeBg = Color(0xFFF8FAFD),
+    codeHeader = Color(0xFFF1F4F9),
+    codeGutter = Color(0xFF9AA4B2),
+    codeFunction = Color(0xFF0F6E8C),
+    codeType = Color(0xFF7A4B00),
+    codeProperty = Color(0xFF334155),
+    codeOperator = Color(0xFF4E5766),
+    userBubbleBorder = Color(0x332160C4),
+    shadowColor = Color(0xFF0F172A),
 )
 
 val LocalOCColors = compositionLocalOf { OCDarkColors }

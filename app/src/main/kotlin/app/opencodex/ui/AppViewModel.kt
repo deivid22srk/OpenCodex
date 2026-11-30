@@ -24,6 +24,8 @@ import app.opencodex.data.MessageKind
 import app.opencodex.data.TurnActivity
 import app.opencodex.data.ProviderConfig
 import app.opencodex.data.SecureStore
+import app.opencodex.github.GitHubFlowError
+import app.opencodex.github.GitHubFlowState
 import app.opencodex.runtime.InstallProgress
 import app.opencodex.runtime.RuntimeConfig
 import kotlinx.coroutines.Dispatchers
@@ -159,6 +161,21 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val _logs = MutableStateFlow<List<String>>(emptyList())
     val logs: StateFlow<List<String>> = _logs.asStateFlow()
 
+    // ---------- GitHub (conta + device flow) ----------
+
+    /** Login do GitHub conectado (nome apenas; o token nunca entra no estado). */
+    private val _githubAccount = MutableStateFlow<String?>(null)
+    val githubAccount: StateFlow<String?> = _githubAccount.asStateFlow()
+
+    /** Progresso do device flow / PAT; a tela resolve o erro para `oc_github_error_*`. */
+    private val _githubDeviceFlow = MutableStateFlow<GitHubFlowState>(GitHubFlowState.Idle)
+    val githubDeviceFlow: StateFlow<GitHubFlowState> = _githubDeviceFlow.asStateFlow()
+
+    private val _githubBusy = MutableStateFlow(false)
+    val githubBusy: StateFlow<Boolean> = _githubBusy.asStateFlow()
+
+    private var githubJob: Job? = null
+
     private var activeThread: String? = null
     private var pendingLoginId: String? = null
 
@@ -171,6 +188,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch {
             _provider.value = withContext(Dispatchers.IO) { currentProvider() }
+        }
+        viewModelScope.launch {
+            _githubAccount.value = withContext(Dispatchers.IO) {
+                prefs.githubLogin.takeIf { it.isNotBlank() }
+            }
         }
         refreshFiles()
     }
@@ -407,6 +429,158 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         container.secure.remove(SecureStore.PROVIDER_KEY)
         viewModelScope.launch { reloadProvider() }
         restartRuntime(appContext.getString(R.string.oc_toast_provider_removed))
+    }
+
+    // ---------- GitHub login / logout / account ----------
+
+    /**
+     * Valida um Personal Access Token e, em sucesso, persiste no Keystore e
+     * instala os helpers do rootfs. Nenhum token é logado.
+     */
+    fun githubLogin(token: String) {
+        if (token.isBlank() || _githubBusy.value) return
+        _githubBusy.value = true
+        _githubDeviceFlow.value = GitHubFlowState.Idle
+        githubJob?.cancel()
+        githubJob = viewModelScope.launch {
+            val result = container.github.loginWithToken(token)
+            result.onSuccess { account ->
+                withContext(Dispatchers.IO) {
+                    container.github.installRuntimeHelpers(container.installer.rootfs)
+                }
+                _githubAccount.value = account.login
+                _githubDeviceFlow.value = GitHubFlowState.Success(account)
+                _toast.value = appContext.getString(R.string.oc_github_login_ok, account.display)
+                restartRuntimeForGitHub()
+            }.onFailure { error ->
+                _githubDeviceFlow.value = GitHubFlowState.Failed(
+                    githubErrorOf(error),
+                    error.message,
+                )
+                _toast.value = appContext.getString(
+                    R.string.oc_github_login_failed,
+                    appContext.getString(githubErrorString(githubErrorOf(error))),
+                )
+            }
+            _githubBusy.value = false
+        }
+    }
+
+    /**
+     * Inicia o device flow oficial do GitHub. Sem `client_id` configurado, a
+     * tela deve oferecer o caminho PAT ([githubLogin]).
+     */
+    fun githubLoginWithDeviceFlow() {
+        if (_githubBusy.value) return
+        _githubBusy.value = true
+        _githubDeviceFlow.value = GitHubFlowState.Idle
+        githubJob?.cancel()
+        githubJob = viewModelScope.launch {
+            val result = container.github.loginWithDeviceFlow { state ->
+                _githubDeviceFlow.value = state
+            }
+            result.onSuccess { account ->
+                withContext(Dispatchers.IO) {
+                    container.github.installRuntimeHelpers(container.installer.rootfs)
+                }
+                _githubAccount.value = account.login
+                _toast.value = appContext.getString(R.string.oc_github_login_ok, account.display)
+                restartRuntimeForGitHub()
+            }.onFailure { error ->
+                if (error is kotlinx.coroutines.CancellationException) {
+                    _githubDeviceFlow.value = GitHubFlowState.Idle
+                } else {
+                    val kind = githubErrorOf(error)
+                    _githubDeviceFlow.value = GitHubFlowState.Failed(kind, error.message)
+                    _toast.value = appContext.getString(
+                        R.string.oc_github_login_failed,
+                        appContext.getString(githubErrorString(kind)),
+                    )
+                }
+            }
+            _githubBusy.value = false
+        }
+    }
+
+    fun cancelGitHubDeviceFlow() {
+        githubJob?.cancel()
+        githubJob = null
+        _githubBusy.value = false
+        _githubDeviceFlow.value = GitHubFlowState.Idle
+    }
+
+    /** Desconecta: limpa o token do Keystore e o estado do `gh` no rootfs. */
+    fun githubLogout() {
+        if (_githubBusy.value) return
+        _githubBusy.value = true
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                container.github.logout(container.installer.rootfs)
+            }
+            _githubAccount.value = null
+            _githubDeviceFlow.value = GitHubFlowState.Idle
+            _githubBusy.value = false
+            _toast.value = appContext.getString(R.string.oc_github_logout_ok)
+            restartRuntimeForGitHub()
+        }
+    }
+
+    /** Revalida o token atual e atualiza o login exibido (falha = estado deslogado). */
+    fun refreshGitHub() {
+        if (_githubBusy.value || container.github.token() == null) return
+        viewModelScope.launch {
+            container.github.refreshStatus()
+                .onSuccess { account ->
+                    _githubAccount.value = account.login
+                    prefs.githubLogin = account.login
+                    prefs.githubScopes = account.scopes.joinToString(",")
+                }
+                .onFailure { _githubAccount.value = null }
+        }
+    }
+
+    /** App-server é reiniciado para nascer com o ambiente GitHub injetado. */
+    private fun restartRuntimeForGitHub() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                container.runtime.stop()
+                container.codex.reset()
+            }
+            // Reabre o app-server já com GITHUB_TOKEN/GH_TOKEN (e restaura o
+            // turno visual) para que o próximo comando do agente use o token.
+            if (prefs.loggedIn) ensureConnected()
+        }
+    }
+
+    /** Nome do login conectado, sem tocar no Keystore na composição. */
+    fun githubLoginName(): String? = _githubAccount.value
+
+    private fun githubErrorOf(error: Throwable): GitHubFlowError = when (error) {
+        is app.opencodex.github.GitHubException -> error.error
+        is app.opencodex.github.GitHubOAuthException ->
+            app.opencodex.github.GitHubPollingPolicy.classify(error.error)
+        is java.net.UnknownHostException, is java.net.ConnectException, is java.io.IOException ->
+            GitHubFlowError.NETWORK
+        else -> GitHubFlowError.UNKNOWN
+    }
+
+    private fun githubErrorString(error: GitHubFlowError): Int = when (error) {
+        GitHubFlowError.MISSING_CLIENT_ID -> R.string.oc_github_error_missing_client_id
+        GitHubFlowError.DEVICE_FLOW_DISABLED -> R.string.oc_github_error_device_flow_disabled
+        GitHubFlowError.ACCESS_DENIED -> R.string.oc_github_error_access_denied
+        GitHubFlowError.EXPIRED_TOKEN -> R.string.oc_github_error_expired_token
+        GitHubFlowError.INVALID_CLIENT -> R.string.oc_github_error_invalid_client
+        GitHubFlowError.INVALID_DEVICE_CODE -> R.string.oc_github_error_invalid_device_code
+        GitHubFlowError.UNSUPPORTED_GRANT -> R.string.oc_github_error_unsupported_grant
+        GitHubFlowError.RATE_LIMITED -> R.string.oc_github_error_rate_limited
+        GitHubFlowError.UNAUTHORIZED -> R.string.oc_github_error_unauthorized
+        GitHubFlowError.FORBIDDEN -> R.string.oc_github_error_forbidden
+        GitHubFlowError.NOT_FOUND -> R.string.oc_github_error_not_found
+        GitHubFlowError.VALIDATION -> R.string.oc_github_error_validation
+        GitHubFlowError.NETWORK -> R.string.oc_github_error_network
+        GitHubFlowError.SERVER -> R.string.oc_github_error_server
+        GitHubFlowError.INVALID_TOKEN -> R.string.oc_github_error_invalid_token
+        GitHubFlowError.UNKNOWN -> R.string.oc_github_error_unknown
     }
 
     /** Re-lê o provedor persistido e publica no estado do VM (Keystore em IO). */

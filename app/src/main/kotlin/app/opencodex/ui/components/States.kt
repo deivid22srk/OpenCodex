@@ -1,7 +1,9 @@
 package app.opencodex.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
@@ -29,6 +32,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
@@ -37,8 +41,8 @@ import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 
 /**
- * Estado de erro com caminho de recuperação: título + detalhe + "Tentar
- * novamente". Ícone semântico (não emoji), cores do tema.
+ * Estado de erro com caminho de recuperação: ícone em círculo tintado, título,
+ * detalhe e "Tentar novamente". Ícone semântico (não emoji), cores do tema.
  */
 @Composable
 fun ErrorState(
@@ -54,12 +58,17 @@ fun ErrorState(
             .padding(horizontal = OCSpace.xxl, vertical = OCSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            Icons.Default.ErrorOutline,
-            contentDescription = null,
-            tint = c.red,
-            modifier = Modifier.size(OCSize.icon),
-        )
+        Box(
+            Modifier.size(56.dp).clip(CircleShape).background(c.dangerTint),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Default.ErrorOutline,
+                contentDescription = null,
+                tint = c.red,
+                modifier = Modifier.size(28.dp),
+            )
+        }
         Spacer(Modifier.height(OCSpace.lg))
         Text(
             title,
@@ -87,8 +96,7 @@ fun ErrorState(
 
 /**
  * Variante COMPACTA de [ErrorState] para espaços restritos (abas do painel):
- * mesma semântica (título + detalhe + "Tentar novamente"), layout em linha e
- * paddings menores. P1-3 (rodada 1, problema 3).
+ * mesma semântica, layout em linha, faixa tintada de erro.
  */
 @Composable
 fun ErrorStateCompact(
@@ -101,7 +109,11 @@ fun ErrorStateCompact(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
+            .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.dangerTint)
+            .border(OCSize.divider, c.red.copy(alpha = 0.25f), RoundedCornerShape(OCRadius.md))
+            .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -132,7 +144,7 @@ fun ErrorStateCompact(
     }
 }
 
-/** Banner discreto de offline: ícone + texto sobre `surfaceHigh`. */
+/** Banner discreto de offline: ícone + texto sobre superfície elevada. */
 @Composable
 fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
     if (!visible) return
@@ -141,7 +153,8 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surfaceHigh)
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
             .padding(horizontal = OCSpace.lg, vertical = OCSpace.md)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
@@ -150,7 +163,7 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
         Icon(
             Icons.Default.CloudOff,
             contentDescription = null,
-            tint = c.textMuted,
+            tint = c.amber,
             modifier = Modifier.size(OCSize.iconInline),
         )
         Text(
@@ -165,12 +178,8 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
 
 /**
  * Banner discreto de FALHA DE SYNC com dados já em tela: a lista stale
- * permanece visível e este banner ocupa o TOPO com o erro (texto já
- * localizado na origem via `uiErrorFor`) + ação "Tentar novamente".
- * P2-3 (rodada 2, problema 3): fecha o contrato §4 — o [ErrorState] em tela
- * cheia continua reservado para lista vazia. Mesmo padrão visual do
- * [OfflineBanner] (superfície alta, cantos md) e do [PendingApprovalBanner]
- * (ação em TextButton); anunciado por TalkBack via `liveRegion` polite.
+ * permanece visível e este banner ocupa o TOPO com o erro + "Tentar
+ * novamente". Mesmo padrão visual do [OfflineBanner]; anunciado por TalkBack.
  */
 @Composable
 fun SyncErrorBanner(
@@ -184,7 +193,8 @@ fun SyncErrorBanner(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surfaceHigh)
+            .background(c.dangerTint)
+            .border(OCSize.divider, c.red.copy(alpha = 0.22f), RoundedCornerShape(OCRadius.md))
             .padding(start = OCSpace.lg, end = OCSpace.xs, top = OCSpace.xs, bottom = OCSpace.xs)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +241,8 @@ fun PendingApprovalBanner(onReview: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surfaceHigh)
+            .background(c.warningTint)
+            .border(OCSize.divider, c.amber.copy(alpha = 0.22f), RoundedCornerShape(OCRadius.md))
             .padding(start = OCSpace.lg, end = OCSpace.xs, top = OCSpace.xs, bottom = OCSpace.xs)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,

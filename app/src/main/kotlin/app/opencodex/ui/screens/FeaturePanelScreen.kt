@@ -195,8 +195,8 @@ internal fun ModelCard(
     // §2.1) + borda `purple`. A diferença é visível nos dois temas (o painel
     // usa a paleta clara sempre).
     val cardShape = RoundedCornerShape(OCRadius.md)
-    val cardBackground = if (active) lerp(c.surface, c.accent, 0.12f) else c.surfaceHigh
-    val cardBorder = if (active) c.accent else c.stroke
+    val cardBackground = if (active) lerp(c.surface, c.accent, 0.10f) else c.surfaceElevated
+    val cardBorder = if (active) c.accent.copy(alpha = 0.6f) else c.borderSubtle
     Column(
         Modifier
             .fillMaxWidth()
@@ -323,8 +323,8 @@ private fun OptionRow(label: String, detail: String, active: Boolean, onClick: (
     // R3 problema 2: mesma escala de superfícies do [ModelCard] — o inativo
     // era `surface` sobre o sheet branco (invisível no tema claro).
     val rowShape = RoundedCornerShape(OCRadius.md)
-    val rowBackground = if (active) lerp(c.surface, c.accent, 0.12f) else c.surfaceHigh
-    val rowBorder = if (active) c.accent else c.stroke
+    val rowBackground = if (active) lerp(c.surface, c.accent, 0.10f) else c.surfaceElevated
+    val rowBorder = if (active) c.accent.copy(alpha = 0.6f) else c.borderSubtle
     Row(
         Modifier
             .fillMaxWidth()
@@ -345,7 +345,7 @@ private fun OptionRow(label: String, detail: String, active: Boolean, onClick: (
                 .background(if (active) c.accent else c.surfaceHigh)
                 .then(
                     if (!active) {
-                        Modifier.border(OCSize.divider, c.strokeStrong, CircleShape)
+                        Modifier.border(OCSize.divider, c.borderStrong, CircleShape)
                     } else {
                         Modifier
                     },
@@ -514,7 +514,8 @@ private fun ThreadRowCard(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(OCRadius.md))
-                .background(c.surfaceHigh)
+                .background(c.surfaceElevated)
+                .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
                 .clickable(role = Role.Button, onClick = onOpen)
                 .heightIn(min = OCSize.row)
                 .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
@@ -684,8 +685,8 @@ private fun FileMatchRow(match: FileMatch, onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.xs)
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surfaceHigh)
-            .border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = OCSize.touch)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.xs),
@@ -725,7 +726,8 @@ private fun OpenReaderEntry(onOpen: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.surfaceHigh)
+            .background(c.accentTint)
+            .border(OCSize.divider, c.accent.copy(alpha = 0.25f), RoundedCornerShape(OCRadius.md))
             .clickable(role = Role.Button, onClick = onOpen)
             .heightIn(min = OCSize.row)
             .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
@@ -850,34 +852,59 @@ internal fun StatusContent(
 @Composable
 private fun UsageCard(usage: UsageView) {
     val c = OCColors.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.md)) {
-        Text(
-            stringResource(R.string.oc_panel_usage_header),
-            style = OCType.titleSmall,
-            color = c.textMuted,
-        )
+    val progress = (usage.usedPercent / 100f).coerceIn(0f, 1f)
+    val tone = when {
+        usage.usedPercent >= 80 -> c.red
+        usage.usedPercent >= 60 -> c.amber
+        else -> c.green
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OCSpace.xl, vertical = OCSpace.sm)
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
+            .padding(OCSpace.lg),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.oc_panel_usage_header),
+                style = OCType.titleSmall,
+                color = c.textMuted,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "${usage.usedPercent}%",
+                style = OCType.titleLarge,
+                color = tone,
+            )
+        }
         Spacer(Modifier.height(OCSpace.sm))
         LinearProgressIndicator(
-            progress = { (usage.usedPercent / 100f).coerceIn(0f, 1f) },
+            progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(OCSize.progress)
-                .clip(RoundedCornerShape(OCRadius.sm)),
-            color = if (usage.usedPercent >= 80) c.red else c.green,
+                .clip(RoundedCornerShape(OCRadius.pill)),
+            color = tone,
             trackColor = c.surfaceHigh,
         )
         Spacer(Modifier.height(OCSpace.xs))
-        Text(
-            stringResource(R.string.oc_panel_usage_percent, usage.usedPercent),
-            style = OCType.labelMedium,
-            color = c.text,
-        )
-        usage.windowMinutes?.let { minutes ->
+        Row {
             Text(
-                stringResource(R.string.oc_panel_usage_window, minutes),
+                stringResource(R.string.oc_panel_usage_percent, usage.usedPercent),
                 style = OCType.labelSmall,
                 color = c.textMuted,
+                modifier = Modifier.weight(1f),
             )
+            usage.windowMinutes?.let { minutes ->
+                Text(
+                    stringResource(R.string.oc_panel_usage_window, minutes),
+                    style = OCType.labelSmall,
+                    color = c.textFaint,
+                )
+            }
         }
     }
 }
@@ -907,7 +934,7 @@ private fun PanelHeader(title: String, action: String? = null, onAction: () -> U
         Modifier.fillMaxWidth().padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = OCType.titleSmall, color = c.textMuted)
+        Text(title, style = OCType.overline, color = c.textFaint)
         Spacer(Modifier.weight(1f))
         if (currentAction != null) {
             Text(
@@ -949,8 +976,9 @@ private fun Warning(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = OCSpace.xl, vertical = OCSpace.xs)
-            .clip(RoundedCornerShape(OCRadius.sm))
-            .background(c.amber.copy(alpha = 0.14f))
+            .clip(RoundedCornerShape(OCRadius.md))
+            .background(c.warningTint)
+            .border(OCSize.divider, c.amber.copy(alpha = 0.22f), RoundedCornerShape(OCRadius.md))
             .padding(OCSpace.md),
         style = OCType.labelSmall,
         color = c.amber,

@@ -1,32 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Squishy agent blob -->
+    <!-- Marca do OpenCodex: squircle com gradiente acento→violeta e glifo de
+         prompt (">_" ) em traço arredondado. Dentro da safe-zone do adaptive
+         icon (66dp centrais). -->
+    <path android:pathData="M33,25 L75,25 A16,16 0 0 1 91,41 L91,67 A16,16 0 0 1 75,83 L33,83 A16,16 0 0 1 17,67 L17,41 A16,16 0 0 1 33,25 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="17"
+                android:startY="25"
+                android:endX="91"
+                android:endY="83">
+                <item android:offset="0" android:color="#FF4D9BFF" />
+                <item android:offset="1" android:color="#FF9E86FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Brilho superior -->
     <path
-        android:fillColor="#F0ABFC"
-        android:pathData="M54,24 C71,24 84,37 84,54 C84,71 71,84 54,84 C37,84 24,71 24,54 C24,37 37,24 54,24 Z" />
-    <!-- cheeks -->
+        android:fillColor="#33FFFFFF"
+        android:pathData="M33,25 L75,25 A16,16 0 0 1 91,41 L91,50 L17,50 L17,41 A16,16 0 0 1 33,25 Z" />
+    <!-- Glifo: chevron > -->
     <path
-        android:fillColor="#F9A8D4"
-        android:pathData="M37,62 a5,3 0 1,0 10,0 a5,3 0 1,0 -10,0" />
+        android:pathData="M38,41 L52,54 L38,67"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Glifo: underscore _ -->
     <path
-        android:fillColor="#F9A8D4"
-        android:pathData="M61,62 a5,3 0 1,0 10,0 a5,3 0 1,0 -10,0" />
-    <!-- eyes -->
-    <path
-        android:fillColor="#2A1024"
-        android:pathData="M43,49 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0" />
-    <path
-        android:fillColor="#2A1024"
-        android:pathData="M57,49 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0" />
-    <!-- smile -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:pathData="M48,67 Q54,72 60,67"
-        android:strokeColor="#2A1024"
-        android:strokeWidth="2"
+        android:pathData="M57,67 L72,67"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
         android:strokeLineCap="round" />
 </vector>

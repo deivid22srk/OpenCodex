@@ -177,8 +177,8 @@ private fun ReadinessCard(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.lg))
-            .background(c.surface)
-            .border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.lg))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.lg))
             .padding(OCSpace.lg),
     ) {
         Text(
@@ -232,8 +232,8 @@ private fun InstallCard(busy: Boolean, onInstall: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.lg))
-            .background(c.surface)
-            .border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.lg))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.lg))
             .padding(OCSpace.lg),
     ) {
         Text(
@@ -284,8 +284,8 @@ private fun VirtualAppRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.lg))
-            .background(c.surface)
-            .border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.lg))
+            .background(c.surfaceElevated)
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.lg))
             .padding(OCSpace.lg),
     ) {
         Text(title, style = OCType.titleSmall, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -347,7 +347,7 @@ private fun ConsoleCard(json: String) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.lg))
             .background(c.bgSoft)
-            .border(OCSize.divider, c.stroke, RoundedCornerShape(OCRadius.lg))
+            .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.lg))
             .padding(OCSpace.lg),
     ) {
         Text(
@@ -373,7 +373,8 @@ private fun InlineError(detail: String, onDismiss: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(OCRadius.md))
-            .background(c.red.copy(alpha = if (c.isDark) 0.18f else 0.12f))
+            .background(c.dangerTint)
+            .border(OCSize.divider, c.red.copy(alpha = 0.22f), RoundedCornerShape(OCRadius.md))
             .padding(OCSpace.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -386,9 +387,9 @@ private fun InlineError(detail: String, onDismiss: () -> Unit) {
 private fun SectionLabel(text: String) {
     Text(
         text,
-        style = OCType.labelSmall,
-        color = OCColors.current.textMuted,
-        modifier = Modifier.padding(top = OCSpace.md, bottom = OCSpace.xxs),
+        style = OCType.overline,
+        color = OCColors.current.textFaint,
+        modifier = Modifier.padding(top = OCSpace.lg, bottom = OCSpace.xs),
     )
 }
 

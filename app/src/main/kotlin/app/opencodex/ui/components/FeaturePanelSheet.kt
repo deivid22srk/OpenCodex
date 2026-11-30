@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
 import app.opencodex.ui.theme.OCRadius
@@ -100,8 +101,8 @@ fun FeaturePanelSheet(
                 .padding(horizontal = OCSpace.xl, vertical = OCSpace.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ThemeIcon(size = OCSize.icon)
-            Spacer(Modifier.width(OCSpace.sm))
+            BrandMark(size = 34.dp)
+            Spacer(Modifier.width(OCSpace.md))
             Column {
                 Text(
                     stringResource(R.string.oc_panel_title),
@@ -166,7 +167,7 @@ fun FeaturePanelSheet(
                     .heightIn(min = OCSize.touch)
                     .imePadding()
                     .clip(RoundedCornerShape(OCRadius.md))
-                    .background(c.surfaceHigh)
+                    .background(c.accentTint)
                     .clickable(onClick = onDismissMessage)
                     .padding(horizontal = OCSpace.md, vertical = OCSpace.sm),
                 verticalAlignment = Alignment.CenterVertically,

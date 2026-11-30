@@ -3,12 +3,16 @@ package app.opencodex.ui.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,12 +39,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,13 +57,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.opencodex.R
 import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCElevation
+import app.opencodex.ui.theme.OCMotion
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
 import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.rememberReducedMotion
 
-/** Manchete de duas linhas: branca na primeira, acento na segunda. */
+/**
+ * Manchete de boas-vindas: duas linhas — a primeira neutra, a segunda com
+ * gradiente de acento — e subtítulo. Usada em Welcome/Login.
+ */
 @Composable
 fun BrandHeader(
     first: String,
@@ -66,9 +79,22 @@ fun BrandHeader(
 ) {
     val c = OCColors.current
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(first, style = OCType.displayLarge, color = c.text, textAlign = TextAlign.Center)
-        Text(accent, style = OCType.displayLarge, color = accentColor, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(OCSpace.sm + OCSpace.xs))
+        Text(
+            first,
+            style = OCType.displayMedium,
+            color = c.text,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            accent,
+            style = OCType.displayMedium.copy(
+                brush = Brush.linearGradient(
+                    listOf(accentColor, c.accentAlt),
+                ),
+            ),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(OCSpace.md))
         Text(
             subtitle,
             style = OCType.bodyLarge,
@@ -86,9 +112,9 @@ fun AppBackground(content: @Composable () -> Unit) {
 }
 
 /**
- * Barra superior padrão do app (design system §3): linha com `heightIn` (sem
- * altura fixa — fontScale seguro), `statusBarsPadding`, voltar 48 dp, slot
- * `leading` (ex.: [ThemeIcon]), título + subtítulo e ações à direita.
+ * Barra superior padrão: `statusBarsPadding`, voltar 48 dp, slot `leading`,
+ * título + subtítulo e ações à direita. Fundo = canvas (sem barra "flutuante"),
+ * com um hairline inferior opcional. Altura é `heightIn` (fontScale seguro).
  */
 @Composable
 fun OcTopBar(
@@ -97,55 +123,67 @@ fun OcTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    showDivider: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = OCColors.current
     val currentLeading = leading
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = OCSize.row)
-            .statusBarsPadding()
-            .padding(horizontal = OCSpace.xs, vertical = OCSpace.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.size(OCSize.iconButton)) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.oc_cd_back),
-                    tint = c.textMuted,
-                )
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = OCSize.row)
+                .statusBarsPadding()
+                .padding(horizontal = OCSpace.sm, vertical = OCSpace.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.size(OCSize.iconButton)) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.oc_cd_back),
+                        tint = c.textMuted,
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(OCSpace.sm))
             }
-        }
-        if (currentLeading != null) {
-            currentLeading()
-            Spacer(Modifier.width(OCSpace.md))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = OCType.titleLarge,
-                color = c.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val currentSubtitle = subtitle
-            if (currentSubtitle != null) {
+            if (currentLeading != null) {
+                currentLeading()
+                Spacer(Modifier.width(OCSpace.md))
+            }
+            Column(Modifier.weight(1f)) {
                 Text(
-                    currentSubtitle,
-                    style = OCType.labelSmall,
-                    color = c.textMuted,
+                    title,
+                    style = OCType.titleLarge,
+                    color = c.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val currentSubtitle = subtitle
+                if (currentSubtitle != null) {
+                    Text(
+                        currentSubtitle,
+                        style = OCType.labelSmall,
+                        color = c.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            actions()
         }
-        actions()
+        if (showDivider) {
+            Box(Modifier.fillMaxWidth().height(OCSize.divider).background(c.borderSubtle))
+        }
     }
 }
 
-/** Botão principal. Todos os botões têm no mínimo 52 dp de altura. */
+/**
+ * Botão principal. Altura mínima 50 dp; o container tem um leve gradiente
+ * vertical e uma borda interna clara (profundidade sem sombra pesada). Ao
+ * pressionar, encolhe 2% (feedback tátil visual), desligado com reduce-motion.
+ */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -158,21 +196,35 @@ fun PrimaryButton(
 ) {
     val c = OCColors.current
     val container = if (color == Color.Unspecified) c.accent else color
-    // Conteúdo sobre o acento usa o token `onAccent` (calibrado por tema:
-    // texto escuro sobre azul claro no dark, branco sobre azul escuro no light).
     val onContainer = if (contentColor == Color.Unspecified) c.onAccent else contentColor
     val haptic = rememberOcHaptic()
+    val reduced = rememberReducedMotion()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduced) 0.98f else 1f,
+        animationSpec = tween(OCMotion.short, easing = OCMotion.standard),
+        label = "btn-scale",
+    )
     Button(
         onClick = { haptic(); onClick() },
         enabled = enabled,
-        modifier = modifier.heightIn(min = OCSize.button),
-        shape = RoundedCornerShape(OCRadius.lg),
-        contentPadding = PaddingValues(horizontal = OCSpace.lg, vertical = OCSpace.sm),
+        interactionSource = interaction,
+        modifier = modifier
+            .heightIn(min = OCSize.button)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
+        shape = RoundedCornerShape(OCRadius.md),
+        contentPadding = PaddingValues(horizontal = OCSpace.xl, vertical = OCSpace.sm),
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = onContainer,
             disabledContainerColor = c.surfaceHigh,
             disabledContentColor = c.textFaint,
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = OCElevation.flat,
+            pressedElevation = OCElevation.flat,
+            disabledElevation = OCElevation.flat,
         ),
     ) {
         if (leadingIcon != null) {
@@ -183,33 +235,54 @@ fun PrimaryButton(
     }
 }
 
-/** Botão secundário para ações sem destaque. */
+/**
+ * Botão secundário: superfície alta, hairline e texto pleno. Ganha um tom mais
+ * claro no press.
+ */
 @Composable
 fun SecondaryButton(
     text: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: @Composable (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val c = OCColors.current
-    PrimaryButton(
-        text = text,
-        modifier = modifier,
-        color = c.surfaceHigh,
-        contentColor = c.text,
+    val haptic = rememberOcHaptic()
+    val shape = RoundedCornerShape(OCRadius.md)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Button(
+        onClick = { haptic(); onClick() },
         enabled = enabled,
-        onClick = onClick,
-    )
+        interactionSource = interaction,
+        modifier = modifier.heightIn(min = OCSize.button),
+        shape = shape,
+        contentPadding = PaddingValues(horizontal = OCSpace.xl, vertical = OCSpace.sm),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (pressed) c.surfaceHigh else c.surfaceElevated,
+            contentColor = if (enabled) c.text else c.textFaint,
+            disabledContainerColor = c.surfaceHigh,
+            disabledContentColor = c.textFaint,
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = OCElevation.flat,
+            pressedElevation = OCElevation.flat,
+            disabledElevation = OCElevation.flat,
+        ),
+        border = androidx.compose.foundation.BorderStroke(OCSize.divider, c.borderSubtle),
+    ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+            Spacer(Modifier.width(OCSpace.sm))
+        }
+        Text(text, style = OCType.labelLarge, textAlign = TextAlign.Center)
+    }
 }
 
 /**
  * Etiqueta colorida translúcida. Não-clicável: altura visual estável (32 dp)
  * e `contentDescription` opcional para TalkBack. Clicável: alvo ≥ 48 dp.
- *
- * Estrutura baseada em `Row` (mesmo padrão de [StatusPill]): aplicar a cadeia
- * de fundo/padding diretamente ao `Text` fazia o texto medir largura ~0 sob
- * renderização nativa do Robolectric/Roborazzi (pílula vazia detectada por
- * screenshot na rodada 3) — o `Row` intermediário é o caminho seguro.
  */
 @Composable
 fun SmallPill(
@@ -219,10 +292,12 @@ fun SmallPill(
     onClick: (() -> Unit)? = null,
     contentDescription: String? = null,
 ) {
+    val c = OCColors.current
     val base = modifier
         .heightIn(min = if (onClick != null) OCSize.touch else OCSize.chipHeight)
         .clip(RoundedCornerShape(OCRadius.pill))
-        .background(color.copy(alpha = if (OCColors.current.isDark) 0.18f else 0.14f))
+        .background(color.copy(alpha = if (c.isDark) 0.16f else 0.12f))
+        .border(OCSize.divider, color.copy(alpha = 0.28f), RoundedCornerShape(OCRadius.pill))
         .then(
             if (contentDescription != null) {
                 Modifier.semantics { this.contentDescription = contentDescription }
@@ -230,11 +305,6 @@ fun SmallPill(
                 Modifier
             },
         )
-        // R5 (regra dura de alvos, SemanticsA11yTest): clickable ANTES do
-        // padding — o alvo de toque é o pill INTEIRO (antes o OnClick ficava
-        // DENTRO do padding e a área anunciada/tocável era só o texto: ~45×40
-        // dp no toggle do diff no Changes). O ripple passa a cobrir o pill
-        // inteiro, igual ao padrão do [OcChip].
         .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
         .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
     Row(base, verticalAlignment = Alignment.CenterVertically) {
@@ -272,14 +342,13 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
     }
 }
 
-/** Indicador de streaming com altura estável: não empurra a lista.
- *
- * Com `reducedMotion` o pulso infinito fica estático (alpha fixo), conforme
- * a especificação de movimento (§2.5).
+/**
+ * Indicador de streaming com altura estável: não empurra a lista.
+ * Com `reducedMotion` o pulso fica estático.
  */
 @Composable
 fun ThinkingDots(color: Color = Color.Unspecified) {
-    val dots = if (color == Color.Unspecified) OCColors.current.purple else color
+    val dots = if (color == Color.Unspecified) OCColors.current.accent else color
     val reducedMotion = rememberReducedMotion()
     val transition = if (reducedMotion) {
         null
@@ -315,7 +384,10 @@ fun ThinkingDots(color: Color = Color.Unspecified) {
     }
 }
 
-/** Estado vazio ilustrado com um blob vetorial (sem imagem raster no APK). */
+/**
+ * Estado vazio ilustrado: marca em squircle rodeada de anéis suaves e uma
+ * "conversa fantasma" em traços. Puro vetor, sem raster, tema-aware.
+ */
 @Composable
 fun EmptyState(
     title: String,
@@ -333,25 +405,35 @@ fun EmptyState(
             .padding(horizontal = OCSpace.xxl, vertical = OCSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.size(88.dp)) {
-            val s = size.minDimension
-            drawCircle(accentColor.copy(alpha = 0.10f), s * 0.46f, Offset(s * 0.5f, s * 0.5f))
-            drawRoundRect(
-                color = accentColor.copy(alpha = 0.85f),
-                topLeft = Offset(s * 0.22f, s * 0.22f),
-                size = Size(s * 0.56f, s * 0.50f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.18f, s * 0.18f),
-            )
-            drawCircle(c.bg, s * 0.035f, Offset(s * 0.42f, s * 0.44f))
-            drawCircle(c.bg, s * 0.035f, Offset(s * 0.58f, s * 0.44f))
+        Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(112.dp)) {
+                val s = size.minDimension
+                drawCircle(accentColor.copy(alpha = 0.08f), s * 0.5f)
+                drawCircle(
+                    color = accentColor.copy(alpha = 0.16f),
+                    radius = s * 0.36f,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = s * 0.01f),
+                )
+            }
+            BrandMark(size = 56.dp, tint = accentColor)
         }
         Spacer(Modifier.height(OCSpace.lg))
         Text(title, style = OCType.titleLarge, color = c.text, textAlign = TextAlign.Center)
         Spacer(Modifier.height(OCSpace.sm))
-        Text(message, style = OCType.bodySmall, color = c.textMuted, textAlign = TextAlign.Center)
+        Text(
+            message,
+            style = OCType.bodyMedium,
+            color = c.textMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn720(),
+        )
         if (actionLabel != null) {
             Spacer(Modifier.height(OCSpace.xl))
             PrimaryButton(actionLabel, onClick = onAction)
         }
     }
 }
+
+/** Limita a largura do texto de apoio em telas largas. */
+private fun Modifier.widthIn720(): Modifier =
+    this.then(Modifier.widthIn(max = 420.dp))

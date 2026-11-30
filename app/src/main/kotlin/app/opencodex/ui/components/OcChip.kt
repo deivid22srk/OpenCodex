@@ -1,5 +1,7 @@
 package app.opencodex.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCMotion
 import app.opencodex.ui.theme.OCRadius
 import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
@@ -28,9 +32,8 @@ import app.opencodex.ui.theme.OCType
 
 /**
  * Chip acessível: altura VISUAL ~32 dp, área de toque ≥ 48 dp (a caixa
- * clicável usa [OCSize.chipMinHeight] e o pill interno mantém [OCSize.chipHeight]).
- * Estados por cor + texto: selecionado = `purple` translúcido/texto `purple`;
- * desabilitado = `textFaint` com borda `stroke` (sem affordance falsa).
+ * clicável usa [OCSize.chipMinHeight] e o pill interno mantém
+ * [OCSize.chipHeight]). Estado por cor + texto + borda; transição animada.
  */
 @Composable
 fun OcChip(
@@ -42,19 +45,24 @@ fun OcChip(
     onClick: () -> Unit = {},
 ) {
     val c = OCColors.current
-    val containerColor = when {
-        !enabled -> Color.Transparent
-        selected -> c.accent.copy(alpha = 0.18f)
-        else -> c.surfaceHigh
-    }
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> Color.Transparent
+            selected -> c.accentTint
+            else -> c.surfaceHigh
+        },
+        animationSpec = tween(OCMotion.short),
+        label = "chip-container",
+    )
     val contentColor = when {
         !enabled -> c.textFaint
         selected -> c.accent
         else -> c.text
     }
     val borderColor = when {
-        selected && enabled -> c.accent.copy(alpha = 0.45f)
-        else -> c.stroke
+        selected && enabled -> c.accent.copy(alpha = 0.5f)
+        !enabled -> c.borderSubtle
+        else -> c.borderSubtle
     }
     val pillShape = RoundedCornerShape(OCRadius.pill)
     Box(

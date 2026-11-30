@@ -66,5 +66,11 @@ class SecureStore(context: Context) {
         const val OPENAI_KEY = "openai_api_key"
         const val CODEX_AUTH = "codex_auth_json"
         const val PROVIDER_KEY = "custom_provider_key"
+
+        /** GitHub OAuth/PAT access token (Keystore-encrypted; never logged). */
+        const val GITHUB_TOKEN = "github_access_token"
+
+        /** Optional GitHub refresh token (only for expiring-token OAuth apps). */
+        const val GITHUB_REFRESH_TOKEN = "github_refresh_token"
     }
 }

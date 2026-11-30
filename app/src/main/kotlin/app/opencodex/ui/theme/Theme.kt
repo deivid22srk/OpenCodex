@@ -44,7 +44,7 @@ private fun schemeFor(c: OCColors): ColorScheme {
     val containerAlpha = if (c.isDark) 0.18f else 0.14f
 
     val secondaryContainer = containerTint(c.accent, containerBase, containerAlpha)
-    val tertiaryContainer = containerTint(c.amber, containerBase, containerAlpha)
+    val tertiaryContainer = containerTint(c.accentAlt, containerBase, containerAlpha)
     val errorContainer = containerTint(c.red, containerBase, containerAlpha)
 
     val surfaceLowest = if (c.isDark) c.bg else c.surface
@@ -68,7 +68,7 @@ private fun schemeFor(c: OCColors): ColorScheme {
             onSecondary = onAccent,
             secondaryContainer = secondaryContainer,
             onSecondaryContainer = onAccentContainer,
-            tertiary = c.amber,
+            tertiary = c.accentAlt,
             onTertiary = if (c.isDark) c.onAccent else ColorOnAccent,
             tertiaryContainer = tertiaryContainer,
             onTertiaryContainer = onAccentContainer,
@@ -107,7 +107,7 @@ private fun schemeFor(c: OCColors): ColorScheme {
             onSecondary = onAccent,
             secondaryContainer = secondaryContainer,
             onSecondaryContainer = onAccentContainer,
-            tertiary = c.amber,
+            tertiary = c.accentAlt,
             onTertiary = if (c.isDark) c.onAccent else ColorOnAccent,
             tertiaryContainer = tertiaryContainer,
             onTertiaryContainer = onAccentContainer,

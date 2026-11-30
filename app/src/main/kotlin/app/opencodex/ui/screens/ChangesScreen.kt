@@ -2,20 +2,31 @@ package app.opencodex.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,7 +38,10 @@ import app.opencodex.ui.components.DiffCard
 import app.opencodex.ui.components.EmptyState
 import app.opencodex.ui.components.OcTopBar
 import app.opencodex.ui.theme.OCColors
+import app.opencodex.ui.theme.OCRadius
+import app.opencodex.ui.theme.OCSize
 import app.opencodex.ui.theme.OCSpace
+import app.opencodex.ui.theme.OCType
 import app.opencodex.ui.theme.OCWindow
 
 /**
@@ -66,6 +80,41 @@ fun ChangesScreen(diffs: List<DiffInfo>, onBack: () -> Unit) {
                         )
                     }
                 } else {
+                    item(key = "changes-summary") {
+                        val added = diffs.sumOf { it.added }
+                        val removed = diffs.sumOf { it.removed }
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = OCSpace.lg, vertical = OCSpace.sm)
+                                .clip(RoundedCornerShape(OCRadius.md))
+                                .background(c.surfaceElevated)
+                                .border(OCSize.divider, c.borderSubtle, RoundedCornerShape(OCRadius.md))
+                                .padding(horizontal = OCSpace.lg, vertical = OCSpace.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Default.CompareArrows,
+                                contentDescription = null,
+                                tint = c.accent,
+                                modifier = Modifier.size(OCSize.icon),
+                            )
+                            Spacer(Modifier.width(OCSpace.md))
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.oc_changes_file_count,
+                                    diffs.size,
+                                    diffs.size,
+                                ),
+                                style = OCType.titleSmall,
+                                color = c.text,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("+$added", color = c.diffAddFg, style = OCType.labelLarge)
+                            Spacer(Modifier.width(OCSpace.sm))
+                            Text("−$removed", color = c.diffDelFg, style = OCType.labelLarge)
+                        }
+                    }
                     items(diffs, key = { it.path + it.patch.hashCode() }) { DiffCard(it) }
                 }
                 item(key = "changes-bottom") { Spacer(Modifier.height(OCSpace.xxl)) }

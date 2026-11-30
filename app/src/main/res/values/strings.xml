@@ -17,6 +17,9 @@
     <string name="oc_welcome_preview_user">Lançamos na quinta. O que ainda está em aberto?</string>
     <string name="oc_welcome_preview_agent">Dois itens: o ajuste de preços e a nota de imprensa. Builder cuida do ajuste, Research confere os números.</string>
     <string name="oc_welcome_preview_reply">Research: ajustando a nota agora.</string>
+    <string name="oc_welcome_value_local">Codex roda no seu aparelho</string>
+    <string name="oc_welcome_value_real">Executa comandos reais no workspace</string>
+    <string name="oc_welcome_value_secure">Aprovações controladas por você</string>
 
     <!-- Setup -->
     <string name="oc_setup_title">Preparando seu ambiente</string>
@@ -85,6 +88,8 @@
     </plurals>
     <string name="oc_home_threads">Conversas</string>
 <string name="oc_home_thread_count_plain">3</string>
+    <string name="oc_home_recent">Recentes</string>
+    <string name="oc_home_search_results">Resultados da busca</string>
     <string name="oc_home_empty_title">Nenhuma conversa ainda</string>
     <string name="oc_home_empty_message">Toque em “Nova conversa” para começar a programar com o Codex.</string>
     <string name="oc_home_search_empty_title">Nenhum resultado</string>
@@ -442,6 +447,8 @@
     <string name="oc_settings_repair_env">Reinstalar ambiente (execução de comandos)</string>
     <string name="oc_settings_repair_env_ok">Ambiente reparado: execução de comandos disponível</string>
     <string name="oc_chat_hint">Pergunte ao Codex · / comandos · @ arquivos</string>
+    <string name="oc_chat_hint_commands">comandos</string>
+    <string name="oc_chat_hint_files">arquivos</string>
 
     <!-- Indicador de atividade / resumo de turno (estilo Codex) -->
     <string name="oc_activity_thinking">Analisando</string>
@@ -457,4 +464,104 @@
     <string name="oc_command_exited">Saiu (%1$s)</string>
     <string name="oc_command_omit">… %1$d linhas omitidas</string>
     <string name="oc_command_output_lines">%1$d linhas</string>
+
+    <!-- Customize: skills e plugins (prefixo oc_cz_ — só esta tela) -->
+    <string name="oc_cz_title">Personalizar</string>
+    <string name="oc_cz_tab_skills">Skills</string>
+    <string name="oc_cz_tab_plugins">Plugins</string>
+    <string name="oc_cz_tab_hooks">Hooks</string>
+    <string name="oc_cz_search_skills">Buscar skills</string>
+    <string name="oc_cz_search_plugins">Buscar plugins</string>
+    <string name="oc_cz_refresh">Atualizar</string>
+    <string name="oc_cz_refreshing">Atualizando…</string>
+    <string name="oc_cz_load_more">Carregar mais</string>
+    <string name="oc_cz_install">Instalar</string>
+    <string name="oc_cz_uninstall">Remover</string>
+    <string name="oc_cz_installed">Instalado</string>
+    <string name="oc_cz_enabled">Ativada</string>
+    <string name="oc_cz_disabled">Desativada</string>
+    <string name="oc_cz_enable">Ativar</string>
+    <string name="oc_cz_disable">Desativar</string>
+    <string name="oc_cz_installing">Instalando %1$s…</string>
+    <string name="oc_cz_enable_requires_server">Ativar/desativar exige o app-server do Codex; esta lista foi lida do disco.</string>
+    <string name="oc_cz_skills_empty_title">Nenhuma skill encontrada</string>
+    <string name="oc_cz_skills_empty_message">Skills ficam em %1$s. Instale um plugin com skills para vê-las aqui.</string>
+    <string name="oc_cz_plugins_empty_title">Nenhum plugin disponível</string>
+    <string name="oc_cz_plugins_empty_message">Entre com sua conta ChatGPT para ver o catálogo remoto, ou adicione um marketplace local.</string>
+    <string name="oc_cz_hooks_empty_title">Nenhum hook configurado</string>
+    <string name="oc_cz_hooks_empty_message">Hooks vêm de plugins ou de configuração. Eles são exibidos aqui apenas para consulta.</string>
+    <string name="oc_cz_search_empty">Nenhum plugin corresponde a “%1$s”.</string>
+    <string name="oc_cz_search_hint_remote">Resultados remotos exigem login com ChatGPT.</string>
+    <string name="oc_cz_source_server">Lista do app-server do Codex</string>
+    <string name="oc_cz_source_disk">Lista lida do disco (skills/list indisponível)</string>
+    <string name="oc_cz_source_remote_badge">Catálogo remoto</string>
+    <string name="oc_cz_source_local_badge">Local</string>
+    <string name="oc_cz_skill_scope_user">Usuário</string>
+    <string name="oc_cz_skill_scope_repo">Projeto</string>
+    <string name="oc_cz_skill_scope_system">Sistema</string>
+    <string name="oc_cz_skill_scope_admin">Administrador</string>
+    <string name="oc_cz_skill_scope_unknown">Desconhecido</string>
+    <string name="oc_cz_hook_event">Evento</string>
+    <string name="oc_cz_hook_handler">Manipulador</string>
+    <string name="oc_cz_hook_matcher">Correspondência</string>
+    <string name="oc_cz_hook_source">Origem</string>
+    <string name="oc_cz_hook_trust">Confiança</string>
+    <string name="oc_cz_install_toast">%1$s instalado</string>
+    <string name="oc_cz_uninstall_toast">%1$s removido</string>
+    <string name="oc_cz_install_needs_auth">Instalado. Autorize os apps: %1$s</string>
+    <string name="oc_cz_errors_title">Avisos de carregamento</string>
+    <string name="oc_cz_errors_count">%1$d aviso(s)</string>
+    <string name="oc_cz_error_unsupported">Este recurso não existe nesta versão do Codex.</string>
+    <string name="oc_cz_error_experimental">O Codex recusou o método experimental (plugin/search).</string>
+    <string name="oc_cz_error_auth">Entre com sua conta ChatGPT para usar o catálogo remoto.</string>
+    <string name="oc_cz_error_feature_disabled">Plugins estão desativados na configuração do Codex.</string>
+    <string name="oc_cz_error_invalid_request">Pedido inválido para o app-server.</string>
+    <string name="oc_cz_error_marketplace">Não foi possível ler um marketplace local.</string>
+    <string name="oc_cz_error_transport">Sem conexão com o ambiente do Codex.</string>
+    <string name="oc_cz_error_unknown">Falha ao falar com o Codex.</string>
+    <!-- GitHub (login OAuth/PAT, conta e repositórios) -->
+    <string name="oc_github_title">GitHub</string>
+    <string name="oc_github_subtitle">Conecte sua conta para o agente clonar, dar push, criar repositórios e abrir PRs.</string>
+    <string name="oc_github_connected_as">Conectado como %1$s</string>
+    <string name="oc_github_scopes">Escopos: %1$s</string>
+    <string name="oc_github_login_with_token">Usar Personal Access Token</string>
+    <string name="oc_github_token_label">ghp_… ou github_pat_…</string>
+    <string name="oc_github_token_save">Validar e salvar token</string>
+    <string name="oc_github_token_invalid">Token inválido ou sem permissão.</string>
+    <string name="oc_github_token_hint">Crie um token fine-grained com acesso a Contents, Pull requests e Metadata (ou um classic com escopos repo, read:org, workflow).</string>
+    <string name="oc_github_device_login">Entrar com o GitHub (device flow)</string>
+    <string name="oc_github_device_unavailable">Login por dispositivo indisponível: configure um client_id de OAuth App nas configurações.</string>
+    <string name="oc_github_device_code_label">Digite este código em %1$s</string>
+    <string name="oc_github_device_waiting">Aguardando autorização no GitHub…</string>
+    <string name="oc_github_device_copy_code">Copiar código</string>
+    <string name="oc_github_device_open_browser">Abrir github.com/login/device</string>
+    <string name="oc_github_device_cancel">Cancelar</string>
+    <string name="oc_github_logout">Desconectar GitHub</string>
+    <string name="oc_github_logout_ok">GitHub desconectado. O token foi removido do dispositivo.</string>
+    <string name="oc_github_login_ok">GitHub conectado: %1$s</string>
+    <string name="oc_github_login_failed">Falha ao conectar o GitHub: %1$s</string>
+    <string name="oc_github_repos_title">Seus repositórios</string>
+    <string name="oc_github_repo_create">Criar repositório</string>
+    <string name="oc_github_repo_name">Nome do repositório</string>
+    <string name="oc_github_repo_private">Privado</string>
+    <string name="oc_github_repo_created">Repositório criado: %1$s</string>
+    <string name="oc_github_repo_create_failed">Não foi possível criar o repositório: %1$s</string>
+    <string name="oc_github_repos_empty">Nenhum repositório encontrado.</string>
+    <string name="oc_github_error_missing_client_id">Client ID do OAuth App não configurado. Use um Personal Access Token.</string>
+    <string name="oc_github_error_device_flow_disabled">O device flow não está habilitado no OAuth App.</string>
+    <string name="oc_github_error_access_denied">Autorização cancelada no GitHub.</string>
+    <string name="oc_github_error_expired_token">O código expirou. Gere um novo.</string>
+    <string name="oc_github_error_invalid_client">Client ID inválido.</string>
+    <string name="oc_github_error_invalid_device_code">Código de dispositivo inválido. Gere um novo.</string>
+    <string name="oc_github_error_unsupported_grant">Tipo de concessão não suportado.</string>
+    <string name="oc_github_error_rate_limited">Muitas tentativas. Aguarde alguns segundos.</string>
+    <string name="oc_github_error_unauthorized">Token não autorizado. Entre novamente.</string>
+    <string name="oc_github_error_forbidden">Acesso negado pelo GitHub (escopos insuficientes?).</string>
+    <string name="oc_github_error_not_found">Recurso não encontrado.</string>
+    <string name="oc_github_error_validation">Dados inválidos para o GitHub.</string>
+    <string name="oc_github_error_network">Sem conexão com o GitHub.</string>
+    <string name="oc_github_error_server">O GitHub retornou um erro. Tente novamente.</string>
+    <string name="oc_github_error_invalid_token">Token inválido.</string>
+    <string name="oc_github_error_unknown">Falha desconhecida no GitHub.</string>
+
 </resources>

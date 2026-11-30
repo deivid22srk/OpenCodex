@@ -4,6 +4,8 @@ import android.content.Context
 import app.opencodex.codex.CodexClient
 import app.opencodex.data.Prefs
 import app.opencodex.data.SecureStore
+import app.opencodex.github.GitHubAuth
+import app.opencodex.github.GitHubClient
 import app.opencodex.runtime.RootfsInstaller
 import app.opencodex.runtime.RuntimeManager
 import app.opencodex.runtime.RuntimeService
@@ -15,8 +17,19 @@ class AppContainer(context: Context) {
     val prefs = Prefs(app)
     val secure = SecureStore(app)
     val installer = RootfsInstaller(app)
-    val runtime = RuntimeManager(app) { secure.get(SecureStore.PROVIDER_KEY) }
+    val runtime = RuntimeManager(
+        context = app,
+        providerKey = { secure.get(SecureStore.PROVIDER_KEY) },
+        githubToken = { secure.get(SecureStore.GITHUB_TOKEN) },
+    )
     val codex = CodexClient(runtime)
+
+    /** GitHub login/logout/status (device flow + PAT). */
+    val github = GitHubAuth(secure, prefs)
+
+    /** REST client for the currently stored token; null when logged out. */
+    fun githubClient(): GitHubClient? =
+        secure.get(SecureStore.GITHUB_TOKEN)?.takeIf { it.isNotBlank() }?.let(::GitHubClient)
 
     /** Keeps the app process alive while the environment is downloaded. */
     fun keepAlive() = RuntimeService.start(app)

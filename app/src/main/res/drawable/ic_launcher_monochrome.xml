@@ -4,13 +4,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Blob monocromático (silhueta + furos dos olhos) para o launcher temático.
-         O sistema aplica o tint: um único path branco, fillType evenOdd para
-         perfurar os olhos dentro do blob. -->
+    <!-- Marca monocromática (máscara de alpha p/ o launcher temático): contorno
+         do squircle + glifo ">_" em traço. O sistema aplica o tint por cima. -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M54,24 C71,24 84,37 84,54 C84,71 71,84 54,84 C37,84 24,71 24,54 C24,37 37,24 54,24 Z
-            M43,49 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0
-            M57,49 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0" />
+        android:pathData="M33,25 L75,25 A16,16 0 0 1 91,41 L91,67 A16,16 0 0 1 75,83 L33,83 A16,16 0 0 1 17,67 L17,41 A16,16 0 0 1 33,25 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M40,42 L53,54 L40,66"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M58,66 L71,66"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
 </vector>

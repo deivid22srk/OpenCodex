@@ -1,6 +1,7 @@
 package app.opencodex.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,9 +32,9 @@ import app.opencodex.ui.theme.OCType
 enum class OcStatusTone { Info, Warn, Error }
 
 /**
- * Pill de status NÃO-clicável com ícone semântico pequeno + label
- * (`labelSmall`), mesmo padrão visual de [SmallPill]: fundo translúcido
- * 0.18 (escuro) / 0.14 (claro), altura visual 32 dp, sem área de clique.
+ * Pill de status NÃO-clicável com ícone semântico pequeno + label. Fundo
+ * tintado + hairline na mesma cor (nível de status, acima do [SmallPill]
+ * puramente informativo), altura visual 32 dp, sem área de clique.
  */
 @Composable
 fun StatusPill(
@@ -46,9 +46,14 @@ fun StatusPill(
 ) {
     val c = OCColors.current
     val toneColor = when (tone) {
-        OcStatusTone.Info -> c.indigo
+        OcStatusTone.Info -> c.accent
         OcStatusTone.Warn -> c.amber
         OcStatusTone.Error -> c.red
+    }
+    val toneBg = when (tone) {
+        OcStatusTone.Info -> c.accentTint
+        OcStatusTone.Warn -> c.warningTint
+        OcStatusTone.Error -> c.dangerTint
     }
     val defaultIcon = when (tone) {
         OcStatusTone.Info -> Icons.Default.Info
@@ -56,10 +61,12 @@ fun StatusPill(
         OcStatusTone.Error -> Icons.Default.ErrorOutline
     }
     val resolvedIcon = icon ?: defaultIcon
+    val shape = RoundedCornerShape(OCRadius.pill)
     val base = modifier
         .heightIn(min = OCSize.chipHeight)
-        .clip(RoundedCornerShape(OCRadius.pill))
-        .background(toneColor.copy(alpha = if (c.isDark) 0.18f else 0.14f))
+        .clip(shape)
+        .background(toneBg)
+        .border(OCSize.divider, toneColor.copy(alpha = 0.25f), shape)
         .padding(horizontal = OCSpace.md, vertical = OCSpace.xs)
     Row(
         base.then(
@@ -70,7 +77,7 @@ fun StatusPill(
             },
         ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OCSpace.xxs),
+        horizontalArrangement = Arrangement.spacedBy(OCSpace.xxs + OCSpace.xxs),
     ) {
         Icon(
             resolvedIcon,

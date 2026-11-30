@@ -8,17 +8,15 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
 /**
- * Escala tipográfica do **Codex Desktop** (`docs/design/CODEX_DESKTOP_REFERENCE.md` §2).
+ * Escala tipográfica do OpenCodex.
  *
- * Fonte do produto: SF Pro Text / system-ui (no Android: Roboto, a sans de
- * sistema) e ui-monospace para código. Medidas-centrais:
- * - corpo de conversa: 16 sp / 26 sp, peso 400 (legibilidade de leitura);
- * - corpo pequeno: 14 sp / 20 sp;
- * - rótulo/caption: 12 sp / 16 sp, peso 500;
- * - mono (código/diff): 13 sp / 20 sp.
+ * Base: system-ui (Roboto no Android) com uma escala de **display apertada**
+ * (tracking negativo nos tamanhos grandes — o detalhe que separa uma UI
+ * genérica de uma polida) e corpo de leitura 16/26 para o chat. Código usa a
+ * mono do sistema.
  *
  * As cores NÃO são fixadas aqui: o texto herda `LocalContentColor` e cada
- * componente informa a cor do tema (claro/escuro).
+ * componente informa a cor do tema.
  */
 private fun style(
     size: Int,
@@ -43,25 +41,28 @@ private fun monoStyle(
 ) = style(size, weight, lineHeight).copy(fontFamily = FontFamily.Monospace)
 
 object OCType {
-    val displayLarge = style(34, FontWeight.Bold, 40)
-    val displayMedium = style(28, FontWeight.Bold, 34)
-    val headlineLarge = style(24, FontWeight.SemiBold, 32)
-    val headlineMedium = style(20, FontWeight.SemiBold, 28)
-    // Título de thread / header de painel: 18 sp semibold (Codex usa ~17–18).
-    val titleLarge = style(18, FontWeight.SemiBold, 24)
+    // Display: manchetes de boas-vindas (tracking negativo, peso forte).
+    val displayLarge = style(38, FontWeight.Bold, 42, letterSpacing = (-0.8))
+    val displayMedium = style(30, FontWeight.Bold, 36, letterSpacing = (-0.5))
+    val headlineLarge = style(26, FontWeight.SemiBold, 32, letterSpacing = (-0.3))
+    val headlineMedium = style(21, FontWeight.SemiBold, 28, letterSpacing = (-0.2))
+    // Título de thread / header de painel.
+    val titleLarge = style(19, FontWeight.SemiBold, 26, letterSpacing = (-0.1))
     val titleMedium = style(16, FontWeight.SemiBold, 22)
-    val titleSmall = style(14, FontWeight.Medium, 20)
-    // Prosa da conversa: 16/26 é o ritmo de leitura do Codex.
+    val titleSmall = style(15, FontWeight.SemiBold, 21)
+    // Prosa da conversa: 16/26 é o ritmo de leitura.
     val bodyLarge = style(16, FontWeight.Normal, 26)
-    val bodyMedium = style(14, FontWeight.Normal, 20)
-    val bodySmall = style(13, FontWeight.Normal, 18)
+    val bodyMedium = style(14, FontWeight.Normal, 21)
+    val bodySmall = style(13, FontWeight.Normal, 19)
     val labelLarge = style(14, FontWeight.Medium, 20)
-    val labelMedium = style(12, FontWeight.Medium, 16, letterSpacing = 0.1)
-    // Rótulos de seção ("Pinned"/"Recents"): 11–12 sp, levemente espaçado.
-    val labelSmall = style(12, FontWeight.Medium, 16, letterSpacing = 0.2)
-    // Texto de apoio mais apagado (timestamps, contadores): 11 sp.
+    val labelMedium = style(12, FontWeight.Medium, 17, letterSpacing = 0.1)
+    // Rótulos de seção ("FIXADAS"/"RECENTES"): 11–12 sp, espaçados.
+    val labelSmall = style(12, FontWeight.Medium, 16, letterSpacing = 0.3)
+    /** Rótulo de seção em caixa alta e tracking amplo (overlines). */
+    val overline = style(11, FontWeight.SemiBold, 14, letterSpacing = 1.0)
+    // Texto de apoio (timestamps, contadores).
     val caption = style(11, FontWeight.Normal, 14, letterSpacing = 0.2)
-    val mono = monoStyle(13, lineHeight = 20)
+    val mono = monoStyle(13, lineHeight = 21)
     val monoSmall = monoStyle(12, lineHeight = 18)
     val monoLarge = monoStyle(14, FontWeight.Medium, lineHeight = 22)
 }
