@@ -158,12 +158,24 @@ class RuntimeManager(
     }
 
     private fun buildCommand(proot: File, rootfs: File): List<String> {
+        // BUG-001c: ambiente NÃO-interativo e determinístico (paridade com o
+        // codex oficial, que normaliza o env dos execs). O PATH completo com
+        // /usr/sbin:/sbin cobre ferramentas de administração; o PATH efetivo
+        // dos comandos vem do login shell (/etc/profile), mas o env do
+        // app-server em si não deve depender disso. DEBIAN_FRONTEND impede
+        // debconf/conffile de travar `apt-get` esperando TTY.
         val env = mutableListOf(
             "HOME=/root",
             "LANG=C.UTF-8",
+            "LC_ALL=C.UTF-8",
             "TERM=dumb",
-            "PATH=/usr/local/bin:/usr/bin:/bin",
+            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "CODEX_HOME=/root/.codex",
+            "USER=root",
+            "LOGNAME=root",
+            "SHELL=/bin/bash",
+            "TMPDIR=/tmp",
+            "DEBIAN_FRONTEND=noninteractive",
         )
         // The custom provider key is passed only through the child's
         // environment (never written to config.toml or logs).
