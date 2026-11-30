@@ -69,9 +69,9 @@ class RuntimeManager(
                 // Self-heal: installs created before this fix lack the code-mode
                 // host, so shell commands (apt/git) would fail until a reinstall.
                 // Ensure the companion binary is present next to `codex`.
-                val host = File(installer.codexBinary.parentFile, RootfsInstaller.CODE_MODE_HOST_NAME)
+                val host = File(installer.codexBinary.parentFile, CODE_MODE_HOST_NAME)
                 if (!host.isFile) {
-                    installer.codeModeHostOnStartup()?.onFailure { error ->
+                    installer.codeModeHostOnStartup().onFailure { error ->
                         logs.tryEmit("code-mode host auto-install failed: ${error.message}")
                     }
                 }

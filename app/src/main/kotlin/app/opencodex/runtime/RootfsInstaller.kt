@@ -196,9 +196,9 @@ class RootfsInstaller(private val context: Context) {
      * created before the code-mode host was downloaded. Returns null when the
      * host is already present (nothing to do), or a Result for the install.
      */
-    suspend fun codeModeHostOnStartup(): Result<Unit>? = withContext(Dispatchers.IO) {
+    suspend fun codeModeHostOnStartup(): Result<Unit> = withContext(Dispatchers.IO) {
         val hostBinary = File(codexBinary.parentFile, CODE_MODE_HOST_NAME)
-        if (hostBinary.isFile) return@withContext null
+        if (hostBinary.isFile) return@withContext Result.success(Unit)
         runCatching {
             cache.mkdirs()
             installCodeModeHost()
@@ -333,7 +333,8 @@ class RootfsInstaller(private val context: Context) {
     private companion object {
         const val MIN_CODEX_SIZE = 1_000_000L
 
-        /** Executable name Codex looks for next to `codex` (see its InstallContext). */
-        const val CODE_MODE_HOST_NAME = "codex-code-mode-host"
     }
 }
+
+/** Executable name Codex looks for next to `codex` (see its InstallContext). */
+const val CODE_MODE_HOST_NAME = "codex-code-mode-host"
