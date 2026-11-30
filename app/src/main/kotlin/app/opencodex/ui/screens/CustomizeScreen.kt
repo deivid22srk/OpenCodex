@@ -190,7 +190,7 @@ fun CustomizeScreen(
                         OcCard(Modifier.padding(horizontal = OCSpace.xl, vertical = OCSpace.xxs)) {
                             Column(Modifier.padding(OCSpace.md)) {
                                 Text(plugin.displayName.orEmpty(), style = OCType.titleSmall, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                plugin.description.takeIf { it.isNotBlank() }?.let {
+                                plugin.description?.takeIf { it.isNotBlank() }?.let {
                                     Spacer(Modifier.height(OCSpace.xxs))
                                     Text(it, style = OCType.bodySmall, color = c.textMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                 }
