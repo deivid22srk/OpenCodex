@@ -16,6 +16,7 @@ import app.opencodex.virtualenv.model.SnapshotInfo
 import app.opencodex.virtualenv.model.StagedApp
 import app.opencodex.virtualenv.model.VirtualEnvErrorCode
 import app.opencodex.virtualenv.model.VirtualEnvException
+import app.opencodex.virtualenv.sandbox.AndroidPackageParser
 import app.opencodex.virtualenv.sandbox.SandboxPaths
 import app.opencodex.virtualenv.sandbox.SandboxStore
 import app.opencodex.virtualenv.sandbox.SnapshotManager

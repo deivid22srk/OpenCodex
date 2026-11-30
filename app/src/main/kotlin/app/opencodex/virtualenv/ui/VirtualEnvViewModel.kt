@@ -7,12 +7,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.opencodex.virtualenv.control.AccessibilityController
 import app.opencodex.virtualenv.control.CaptureConsentActivity
+import app.opencodex.virtualenv.control.CaptureService
 import app.opencodex.virtualenv.control.CaptureController
 import app.opencodex.virtualenv.model.ExecutionMode
 import app.opencodex.virtualenv.model.StagedApp
 import app.opencodex.virtualenv.model.VirtualEnvErrorCode
 import app.opencodex.virtualenv.model.VirtualEnvException
 import app.opencodex.virtualenv.session.AndroidVirtualEnvSession
+import app.opencodex.virtualenv.session.InstallRequest
 import app.opencodex.virtualenv.tools.VirtualEnvTools
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,7 +92,7 @@ class VirtualEnvViewModel(container: app.opencodex.AppContainer) : ViewModel() {
 
     /** Stops the capture service, revoking the current session. */
     fun stopCapture() {
-        app.stopService(Intent(app, app.opencodex.virtualenv.control.CaptureService::class.java))
+        app.stopService(Intent(app, CaptureService::class.java))
         _captureReady.value = false
     }
 
@@ -107,7 +109,7 @@ class VirtualEnvViewModel(container: app.opencodex.AppContainer) : ViewModel() {
             _busy.value = true
             runCatching {
                 session.install(
-                    app.opencodex.virtualenv.session.InstallRequest(
+                    InstallRequest(
                         baseSource = baseSource,
                         splitSources = splits,
                         obbSources = obb,

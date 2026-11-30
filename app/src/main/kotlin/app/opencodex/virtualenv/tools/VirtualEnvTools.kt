@@ -152,9 +152,12 @@ class VirtualEnvTools(
     }
 
     private fun coerce(value: String, type: String): JsonElement = when (type) {
-        "integer" -> JsonPrimitive(value.toLongOrNull() ?: value)
-        "number" -> JsonPrimitive(value.toDoubleOrNull() ?: value)
-        "boolean" -> JsonPrimitive(value.toBooleanStrictOrNull() ?: value)
+        // Cuidado: `Long? ?: String` tem tipo comum `Any`, e NAO existe
+        // JsonPrimitive(Any) -> o compilador cai no construtor protegido.
+        // Por isso cada ramo converte explicitamente (Number/Boolean/String).
+        "integer" -> value.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(value)
+        "number" -> value.toDoubleOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(value)
+        "boolean" -> value.toBooleanStrictOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(value)
         else -> JsonPrimitive(value)
     }
 
